@@ -10,7 +10,7 @@ import { useAuthStore } from '@/store/authStore'
 import { WIDGET_CATALOG, WIDGET_TYPES } from '@/lib/widgetCatalog'
 import { NOTIFICATION_EVENTS, type NotificationEvent } from '@/lib/notificationCatalog'
 import { isNotificationEventEnabled } from '@/store/notificationPrefsStore'
-import { applyOffset, dueOccurrence, fieldsFromTemplate, isSkipped, offsetDays, ruleForNextCycle } from '@/lib/recurrence'
+import { applyOffset, dueOccurrence, fieldsFromTemplate, isSkipped, offsetDays, ruleForNextCycle, taskCycleAnchor, dueTaskCycle } from '@/lib/recurrence'
 import { dateKey, keyToDate } from '@/lib/calendar'
 import type {
   ChatMessage,
@@ -474,15 +474,16 @@ async function generateDueRecurrences(userId: string) {
   for (const task of state.tasks) {
     if (!task.recurrence) continue
     try {
-      const appearance = dueOccurrence(task.recurrence, localMidnightAnchor(task.createdAt), today)
+      // Com prazo, a série segue os dias do prazo (ver taskCycleAnchor).
+      const cycle = taskCycleAnchor(task)
+      const { dueOffset: offset, startOffset } = cycle
+      const appearance = dueTaskCycle(task.recurrence, cycle, today)
       if (!appearance) continue
       if (isSkipped(task.recurrence, appearance)) continue
       const cycleCreatedAt = appearance.toISOString()
       // "Só esta" numa ocorrência anterior: os próximos ciclos usam o modelo
       // guardado na regra, e não os valores editados da tarefa atual.
       const template = task.recurrence.template
-      const offset = template ? template.dueOffset : task.dueDate ? offsetDays(task.dueDate, task.createdAt) : undefined
-      const startOffset = template ? template.startOffset : task.startDate ? offsetDays(task.startDate, task.createdAt) : undefined
       newTasks.push({
         ...task,
         ...(template ? fieldsFromTemplate(template, uuid) : {

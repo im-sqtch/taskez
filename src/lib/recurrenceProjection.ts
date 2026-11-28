@@ -4,7 +4,7 @@
 // em que dias os próximos ciclos vão cair, usando a mesma regra (nextMatch) e o
 // mesmo deslocamento de prazo (offsetDays) da geração.
 import { addDays, dateKey, dueDateToLocalDate, keyToDate, keyToDueDate } from './calendar.ts'
-import { fieldsFromTemplate, isSkipped, nextMatch, offsetDays } from './recurrence.ts'
+import { fieldsFromTemplate, isSkipped, nextMatch, offsetDays, taskCycleAnchor } from './recurrence.ts'
 import type { Project, RecurrenceRule, Task } from '@/types'
 
 export const PROJECTION_DAYS = 60
@@ -39,7 +39,7 @@ function appearances(rule: RecurrenceRule, anchor: Date, limit: Date): Date[] {
   return result
 }
 
-function occurrence(task: Task, due: Date, cycleKey: string, source: OccurrenceInfo['occurrenceSource']): ProjectedTask {
+function occurrence(task: Task, due: Date, cycleKey: string, source: OccurrenceInfo['occurrenceSource'], start?: Date): ProjectedTask {
   const template = source.kind === 'task' ? task.recurrence?.template : undefined
   return {
     ...task,
@@ -49,6 +49,7 @@ function occurrence(task: Task, due: Date, cycleKey: string, source: OccurrenceI
     occurrenceKey: cycleKey,
     occurrenceSource: source,
     dueDate: keyToDueDate(dateKey(due)),
+    startDate: start ? keyToDueDate(dateKey(start)) : undefined,
     status: 'todo',
     notFulfilled: false,
     completedAt: undefined,
@@ -69,14 +70,17 @@ export function projectRecurringTasks(tasks: Task[], projects: Project[], today:
   for (const task of tasks) {
     if (!task.recurrence || !task.dueDate) continue
     try {
-      const template = task.recurrence.template
-      const offset = template ? template.dueOffset : offsetDays(task.dueDate, task.createdAt)
+      const { anchor, ruleOnDue, dueOffset: offset, startOffset } = taskCycleAnchor(task)
       if (offset === undefined) continue
-      for (const appearance of appearances(task.recurrence, localMidnight(task.createdAt), addDays(horizon, Math.max(0, -offset)))) {
+      // Com a regra no prazo, as datas da regra são os prazos; o ciclo nasce
+      // `offset` dias antes. Sem isso, as datas da regra são os nascimentos.
+      const limit = ruleOnDue ? horizon : addDays(horizon, Math.max(0, -offset))
+      for (const match of appearances(task.recurrence, anchor, limit)) {
+        const appearance = ruleOnDue ? addDays(match, -offset) : match
         // Ciclos que já "apareceram" são gerados de verdade pela store.
         if (appearance <= start || isSkipped(task.recurrence, appearance)) continue
         const due = addDays(appearance, offset)
-        if (inWindow(due)) result.push(occurrence(task, due, dateKey(appearance), { kind: 'task', id: task.id }))
+        if (inWindow(due)) result.push(occurrence(task, due, dateKey(appearance), { kind: 'task', id: task.id }, startOffset !== undefined ? addDays(appearance, startOffset) : undefined))
       }
     } catch (error) {
       console.error(`Falha ao projetar recorrência da tarefa ${task.id}:`, error)
