@@ -18,6 +18,7 @@ import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { Avatar } from '@/components/ui/Avatar'
 import { WorkspaceSwitcherSheet } from '@/components/workspace/WorkspaceSwitcherSheet'
+import { GameHudSlot } from '@/components/game'
 import { useAuthStore } from '@/store/authStore'
 import { usePendingInvites } from '@/store/contactsStore'
 import { useCurrentWorkspace, useCurrentWorkspaceNotifications } from '@/store/dataStore'
@@ -165,6 +166,8 @@ export function Sidebar() {
           <SidebarItem key={item.to} {...item} collapsed={collapsed} onClick={handleNavigate} />
         ))}
       </nav>
+
+      <GameHudSlot variant="sidebar" collapsed={collapsed} className="w-full" />
 
       <button
         onClick={toggleSidebar}

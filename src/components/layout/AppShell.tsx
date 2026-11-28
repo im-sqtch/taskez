@@ -13,6 +13,8 @@ import { useUiStore } from '@/store/uiStore'
 import { useAuthStore } from '@/store/authStore'
 import { saveLastScreen } from '@/lib/lastScreen'
 import { FocusYouTubePlayer } from '@/components/widgets/FocusYouTubePlayer'
+import { GameLayerSlot } from '@/components/game'
+import { useGameStore } from '@/store/gameStore'
 
 type TabSlide = { direction: number; isMobile: boolean }
 
@@ -67,6 +69,12 @@ export function AppShell() {
   // está saindo (o antigo <Outlet /> causava o flash antes do slide).
   const outlet = useOutlet()
   const currentUserId = useAuthStore((s) => s.currentUserId)
+  const loadGame = useGameStore((s) => s.load)
+  const refreshGame = useGameStore((s) => s.refresh)
+
+  useEffect(() => {
+    void loadGame(currentUserId)
+  }, [currentUserId, loadGame])
 
   useEffect(() => {
     if (currentUserId) {
@@ -106,7 +114,9 @@ export function AppShell() {
   // segundo plano passando da meia-noite, sem depender de reabrir do zero.
   useEffect(() => {
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') checkDueRecurrences()
+      if (document.visibilityState !== 'visible') return
+      checkDueRecurrences()
+      void refreshGame()
     }
     document.addEventListener('visibilitychange', onVisibilityChange)
     window.addEventListener('focus', onVisibilityChange)
@@ -114,7 +124,7 @@ export function AppShell() {
       document.removeEventListener('visibilitychange', onVisibilityChange)
       window.removeEventListener('focus', onVisibilityChange)
     }
-  }, [checkDueRecurrences])
+  }, [checkDueRecurrences, refreshGame])
 
   if (loading || !hasWorkspace) {
     return (
@@ -182,6 +192,7 @@ export function AppShell() {
       <NotificationsSheet />
       <SearchOverlay />
       <FocusYouTubePlayer />
+      <GameLayerSlot />
     </div>
   )
 }

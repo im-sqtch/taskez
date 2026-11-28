@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CustomizeDashboardSheet } from '@/components/dashboard/CustomizeDashboardSheet'
 import { DashboardHeader } from '@/components/layout/DashboardHeader'
+import { GameHudSlot } from '@/components/game'
 import { CalendarWidget } from '@/components/widgets/CalendarWidget'
 import { ProfileCardWidget } from '@/components/widgets/ProfileCardWidget'
 import { ProjectsWidget } from '@/components/widgets/ProjectsWidget'
@@ -37,6 +38,7 @@ export function DashboardPage() {
   return (
     <div className="flex flex-col gap-5">
       <DashboardHeader onCustomize={() => setCustomizeOpen(true)} />
+      <GameHudSlot variant="compact" className="px-5 lg:hidden" />
       <div className="grid grid-cols-1 gap-4 px-5 lg:grid-cols-2">
         {visibleWidgets.map((w) => {
           const Widget = widgetComponents[w.type]
