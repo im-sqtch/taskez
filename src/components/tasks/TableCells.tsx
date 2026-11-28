@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Circle, CircleCheck, CircleX, Copy, ExternalLink, Paperclip, Plus, Upload, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { cellMoveFor, moveFromCell } from '@/lib/tableKeyboard'
 import { FilePreviewDialog } from '@/components/files/FilePreviewDialog'
 import { FileThumbnail } from '@/components/files/FileThumbnail'
 import { Avatar } from '@/components/ui/Avatar'
@@ -245,7 +246,15 @@ function TextCell({ value, label, link, wrap, onChange }: { value: string; label
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={commit}
-        onKeyDown={(event) => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }}
+        onKeyDown={(event) => {
+          const move = cellMoveFor(event)
+          if (move || event.key === 'Escape') {
+            event.preventDefault()
+            const input = event.currentTarget
+            if (move) moveFromCell(input, move)
+            input.blur()
+          }
+        }}
         placeholder="https://"
         aria-label={`${label}, linha`}
         className={inlineInputClass}
@@ -257,6 +266,7 @@ function TextCell({ value, label, link, wrap, onChange }: { value: string; label
     <div className="flex min-h-5 min-w-0 items-center gap-1">
       <button
         type="button"
+        data-cell-edit
         onClick={() => setEditing(true)}
         aria-label={`Editar ${label}${value ? `: ${value}` : ''}`}
         className={cn(
@@ -295,10 +305,14 @@ function TextAreaCell({ value, label, onChange, onDone }: { value: string; label
       onChange={(event) => onChange(event.target.value)}
       onBlur={onDone}
       onKeyDown={(event) => {
-        // Shift+Enter pula linha (comportamento padrão do campo); Enter sozinho conclui.
-        if ((event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) || event.key === 'Escape') {
+        // Shift+Enter pula linha (comportamento padrão do campo); Enter conclui e
+        // desce para a célula de baixo; Tab vai para a do lado.
+        const move = cellMoveFor(event)
+        if (move || event.key === 'Escape') {
           event.preventDefault()
-          event.currentTarget.blur()
+          const area = event.currentTarget
+          if (move) moveFromCell(area, move)
+          area.blur()
         }
       }}
       aria-label={`${label}, linha`}
@@ -334,7 +348,16 @@ function NumberCell({ type, value, label, onChange }: { type: 'number' | 'usd' |
           inputMode="decimal"
           onChange={(event) => setDraft(event.target.value)}
           onBlur={commit}
-          onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') setDraft(null) }}
+          onKeyDown={(event) => {
+            const move = cellMoveFor(event)
+            if (move) {
+              event.preventDefault()
+              const input = event.currentTarget
+              moveFromCell(input, move)
+              input.blur()
+            }
+            if (event.key === 'Escape') setDraft(null)
+          }}
           placeholder={type === 'usd' ? '0.00' : '0,00'}
           aria-label={`${label}, linha`}
           className={cn(inlineInputClass, 'min-w-0 text-right tabular-nums')}
@@ -345,6 +368,7 @@ function NumberCell({ type, value, label, onChange }: { type: 'number' | 'usd' |
   return (
     <button
       type="button"
+      data-cell-edit
       onClick={() => setDraft(numberDraft(type, value))}
       aria-label={`Editar ${label}${value ? `: ${formatNumber(type, value)}` : ''}`}
       className="block min-h-5 w-full min-w-0 truncate text-right text-sm leading-5 tabular-nums text-text outline-none focus-visible:outline-2 focus-visible:outline-accent"

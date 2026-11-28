@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type InputHTMLAttributes } from 'react'
 
 interface DraftInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> {
   value: string
@@ -13,7 +13,9 @@ interface DraftInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'v
 export function DraftInput({ value, onCommit, onFocus, onBlur, onKeyDown, ...props }: DraftInputProps) {
   const [draft, setDraft] = useState<string | null>(null)
   const pending = useRef<{ draft: string | null; value: string; onCommit: (value: string) => void }>({ draft, value, onCommit })
-  pending.current = { draft, value, onCommit }
+  useLayoutEffect(() => {
+    pending.current = { draft, value, onCommit }
+  })
 
   function commit() {
     const { draft: text, value: current, onCommit: save } = pending.current

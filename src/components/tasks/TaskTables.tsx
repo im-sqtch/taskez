@@ -3,6 +3,7 @@ import { SortableContext, horizontalListSortingStrategy, useSortable, verticalLi
 import { ArrowDown, ArrowUp, BetweenHorizontalStart, CopyPlus, GripVertical, MoreHorizontal, Plus, Trash2, WrapText } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { CopyableCell, TableCell, type TableContext } from '@/components/tasks/TableCells'
+import { moveFromCell } from '@/lib/tableKeyboard'
 import { DraftInput } from '@/components/ui/DraftInput'
 import { SelectOptionsSheet, TableColumnMenu } from '@/components/tasks/TableColumnMenu'
 import { DropdownMenu, MenuItem } from '@/components/ui/DropdownMenu'
@@ -373,8 +374,18 @@ function TableBlock({ table, index, context, update, onDelete, onEditOptions }: 
                             onDelete={() => update((current) => ({ ...current, rows: current.rows.filter((item) => item.id !== row.id) }))}
                           />
                         </td>
-                        {table.columns.map((column) => (
-                          <td key={column.id} className={cn('h-px border-b border-r border-border-soft p-0', wrap ? 'align-top' : 'align-middle')}>
+                        {table.columns.map((column, columnIndex) => (
+                          <td
+                            key={column.id}
+                            data-cell={`${rowIndex}:${columnIndex}`}
+                            onKeyDown={(event) => {
+                              // Célula selecionada (botão em foco, sem edição): Tab anda entre células.
+                              if (event.key !== 'Tab' || !(event.target instanceof HTMLButtonElement)) return
+                              event.preventDefault()
+                              moveFromCell(event.target, event.shiftKey ? 'left' : 'right')
+                            }}
+                            className={cn('h-px border-b border-r border-border-soft p-0', wrap ? 'align-top' : 'align-middle')}
+                          >
                             <CopyableCell text={cellText(column, row.cells[column.id], lookup)}>
                               <TableCell
                                 column={column}

@@ -62,6 +62,11 @@ async function setup(contextOptions) {
 }
 
 const lastTable = (patches) => patches.findLast((patch) => patch.tables)?.tables[0]
+// A escrita é interceptada de forma assíncrona: espera até a condição valer.
+async function eventually(check, message) {
+  for (let i = 0; i < 40 && !check(); i++) await new Promise((resolve) => setTimeout(resolve, 25))
+  assert.ok(check(), message)
+}
 
 try {
   // Desktop
@@ -119,7 +124,7 @@ try {
     await page.waitForTimeout(100)
     assert.equal(patches.length, patchesBeforeTyping, 'digitar não salva a cada tecla')
     await itemInput.press('Enter')
-    assert.equal(lastTable(patches).rows[1].cells['c-name'], 'Domínio .com com um texto bem comprido que não cabe na coluna\nsegunda linha')
+    await eventually(() => lastTable(patches).rows[1].cells['c-name'] === 'Domínio .com com um texto bem comprido que não cabe na coluna\nsegunda linha', 'Domínio .com com um texto bem comprido que não cabe na coluna\nsegunda linha')
     await itemCell.hover()
     await itemCell.getByRole('button', { name: 'Copiar valor' }).waitFor()
     assert.equal((await itemCell.boundingBox()).width, widthBefore, 'o botão de copiar não muda a largura')
@@ -143,7 +148,7 @@ try {
     await page.getByRole('button', { name: /^Editar Item: Domínio/ }).click()
     await itemInput.fill('Domínio .com')
     await page.keyboard.press('Enter')
-    assert.equal(lastTable(patches).rows[1].cells['c-name'], 'Domínio .com')
+    await eventually(() => lastTable(patches).rows[1].cells['c-name'] === 'Domínio .com', 'Enter salva a célula')
     await page.screenshot({ path: path.join(process.env.TEMP, 'taskTables-inline.png') })
     console.log('PASS desktop: edição direta na célula, sem mudar o fundo')
 
@@ -160,7 +165,7 @@ try {
     await page.keyboard.press('Escape')
     await page.getByRole('textbox', { name: 'Título da tabela' }).fill('Orçamento 2027')
     await page.keyboard.press('Enter')
-    assert.equal(lastTable(patches).title, 'Orçamento 2027')
+    await eventually(() => lastTable(patches).title === 'Orçamento 2027', 'Orçamento 2027')
     console.log('PASS desktop: clique em qualquer parte da célula')
 
     // Menu do cabeçalho: renomear, mover e trocar o tipo.
@@ -243,6 +248,33 @@ try {
     assert.equal(lastTable(patches).columns[0].width, 256)
     await page.screenshot({ path: path.join(process.env.TEMP, 'taskTables-edit.png') })
     console.log('PASS desktop: arrastar e redimensionar colunas')
+
+    // Teclado como planilha: Tab vai para a célula do lado, Enter para a de baixo.
+    const waitCell = (cell) => page.waitForFunction((cell) => document.activeElement?.closest('td[data-cell]')?.dataset.cell === cell, cell)
+    // Duas células editáveis lado a lado na primeira linha (os tipos e a ordem
+    // das colunas mudaram nos passos anteriores).
+    const start = await page.evaluate(() => {
+      const cells = [...document.querySelectorAll('tbody tr:first-child td[data-cell]')]
+      return cells.find((cell, i) => cell.querySelector('[data-cell-edit]') && cells[i + 1]?.querySelector('[data-cell-edit]'))?.dataset.cell
+    })
+    assert.ok(start, 'há duas células editáveis lado a lado')
+    const startCol = Number(start.split(':')[1])
+    const editor = () => page.evaluate(() => document.activeElement?.tagName)
+    await page.locator(`td[data-cell="${start}"] [data-cell-edit]`).click()
+    await page.keyboard.press('End')
+    await page.keyboard.type('7')
+    await page.keyboard.press('Tab')
+    await waitCell(`0:${startCol + 1}`)
+    assert.match(await editor(), /INPUT|TEXTAREA/, 'Tab abre a célula do lado em edição')
+    await eventually(() => String(Object.values(lastTable(patches).rows[0].cells).find((value) => /7$/.test(String(value)))), 'Tab salva a célula')
+    await page.keyboard.press('Enter')
+    await waitCell(`1:${startCol + 1}`)
+    assert.match(await editor(), /INPUT|TEXTAREA/, 'Enter abre a célula de baixo em edição')
+    await page.keyboard.press('Shift+Tab')
+    await waitCell(`1:${startCol}`)
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    console.log('PASS desktop: Tab e Enter andam entre as células')
 
     assert.deepEqual(errors, [])
     await context.close()

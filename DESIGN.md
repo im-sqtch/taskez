@@ -141,7 +141,9 @@ Inspiradas nas tabelas do Notion. Ficam em `src/components/tasks/` (`TaskTables`
   - Colunas: clicar no cabeçalho abre o menu (renomear, tipo, inserir à esquerda/direita, duplicar, mover, excluir); arrastar o cabeçalho reordena; arrastar a borda direita muda a largura (salva na coluna). O "+" no fim do cabeçalho cria uma coluna.
 - Cada coluna tem um tipo: Texto, Número, Dólar, Real, Select, Multi-select, Data, Pessoa, Arquivos, Checkbox e Link. Números ficam alinhados à direita.
 - Chips de select e de arquivos são `rounded-md` (como no Notion, exceção aos badges `rounded-full`), com a cor escolhida misturada à superfície (`color-mix`, 32 %).
-- Colunas com largura fixa (`table-fixed`): digitar ou passar o mouse nunca muda o tamanho da célula. No texto, Shift+Enter pula linha e Enter conclui. "Quebrar texto" faz as células crescerem na vertical.
+- Colunas com largura fixa (`table-fixed`): digitar ou passar o mouse nunca muda o tamanho da célula. No texto, Shift+Enter pula linha.
+- Teclado como planilha: Tab vai para a célula da direita (Shift+Tab, esquerda; no fim da linha, pula para a próxima) e Enter conclui e desce para a de baixo. Texto e número já abrem em edição.
+- O texto em edição fica num rascunho local e só é salvo ao concluir (`DraftInput` para campos de uma linha): salvar a cada tecla fazia letras sumirem. "Quebrar texto" faz as células crescerem na vertical.
 - Copiar: no desktop, o botão aparece sobreposto ao valor ao passar o mouse; no celular, segurar o dedo copia. Os dois mostram "Copiado".
 
 ## Arquivos e anexos
