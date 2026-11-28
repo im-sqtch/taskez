@@ -3,6 +3,7 @@ import { SortableContext, horizontalListSortingStrategy, useSortable, verticalLi
 import { ArrowDown, ArrowUp, BetweenHorizontalStart, CopyPlus, GripVertical, MoreHorizontal, Plus, Trash2, WrapText } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { CopyableCell, TableCell, type TableContext } from '@/components/tasks/TableCells'
+import { DraftInput } from '@/components/ui/DraftInput'
 import { SelectOptionsSheet, TableColumnMenu } from '@/components/tasks/TableColumnMenu'
 import { DropdownMenu, MenuItem } from '@/components/ui/DropdownMenu'
 import { cellText, columnType, columnTypeLabel, convertColumn, emptyCell, isEmptyCell, moveItem, type TableLookup } from '@/lib/taskTables'
@@ -252,9 +253,9 @@ function TableBlock({ table, index, context, update, onDelete, onEditOptions }: 
   return (
     <section className="flex flex-col gap-1">
       <div className="flex items-center gap-1" style={{ paddingLeft: GUTTER_WIDTH }}>
-        <input
+        <DraftInput
           value={table.title ?? ''}
-          onChange={(event) => update((current) => ({ ...current, title: event.target.value }))}
+          onCommit={(title) => update((current) => ({ ...current, title }))}
           onKeyDown={(event) => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }}
           placeholder={`Tabela ${index + 1}`}
           aria-label="Título da tabela"
