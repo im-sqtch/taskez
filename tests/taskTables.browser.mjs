@@ -276,6 +276,29 @@ try {
     await page.keyboard.press('Escape')
     console.log('PASS desktop: Tab e Enter andam entre as células')
 
+    // Rodapé: "Calcular" aparece ao passar o mouse; Mais opções > Soma na coluna de valor.
+    const calcButton = page.getByRole('button', { name: 'Calcular Valor', exact: true })
+    assert.equal(await calcButton.evaluate((el) => getComputedStyle(el).opacity), '0', 'escondido sem hover')
+    await calcButton.hover()
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('[aria-label="Calcular Valor"]')).opacity === '1')
+    await calcButton.click()
+    assert.equal(await page.getByRole('menuitem', { name: 'Mais opções' }).count(), 1)
+    await page.getByRole('menuitem', { name: 'Mais opções' }).click()
+    await page.getByRole('menuitemradio', { name: 'Soma' }).click()
+    await eventually(() => lastTable(patches).columns.find((column) => column.id === 'c-price')?.calc === 'sum', 'cálculo salvo na coluna')
+    const sumButton = page.getByRole('button', { name: /^Cálculo de Valor: Soma R\$/ })
+    await sumButton.waitFor()
+    const expected = lastTable(patches).rows.reduce((acc, row) => acc + (Number(row.cells['c-price']) || 0), 0)
+    assert.match(await sumButton.innerText(), new RegExp(new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2 }).format(expected).replace('.', '\\.')))
+    await page.locator('tfoot').hover()
+    await page.screenshot({ path: path.join(process.env.TEMP, 'taskTables-calc.png') })
+    // Coluna de texto não tem "Mais opções".
+    const textCalc = page.getByRole('button', { name: /^Calcular / }).first()
+    await textCalc.click({ force: true })
+    await page.getByRole('menuitem', { name: 'Contar' }).waitFor()
+    await page.keyboard.press('Escape')
+    console.log('PASS desktop: cálculos no rodapé das colunas')
+
     assert.deepEqual(errors, [])
     await context.close()
   }
