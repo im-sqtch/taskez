@@ -38,7 +38,15 @@ export interface TableColumn {
   options?: TableSelectOption[]
   // Largura em px escolhida ao arrastar a borda do cabeçalho.
   width?: number
+  // Cálculo mostrado no rodapé da coluna (ver src/lib/tableCalc.ts).
+  calc?: TableCalc
 }
+
+export type TableCalc =
+  | 'countAll' | 'countValues' | 'countUnique' | 'countEmpty' | 'countNotEmpty' | 'percentEmpty' | 'percentNotEmpty'
+  | 'sum' | 'average' | 'median' | 'min' | 'max' | 'range'
+  | 'earliest' | 'latest' | 'dateRange'
+  | 'checked' | 'failed' | 'unchecked' | 'percentChecked' | 'percentFailed' | 'percentUnchecked'
 
 // Valor de uma célula, conforme o tipo da coluna:
 // texto e link: o texto; número, dólar e real: o número em formato canônico ("1234.5");

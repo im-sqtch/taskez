@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
@@ -123,10 +124,12 @@ interface MenuItemProps {
   danger?: boolean
   // Opção atualmente escolhida (seletores): destaque roxo.
   selected?: boolean
+  // Abre um submenu: mostra a seta à direita.
+  submenu?: boolean
 }
 
 // Item de menu: ícone num quadradinho `rounded-lg bg-surface-alt` + texto semibold.
-export function MenuItem({ icon, label, onClick, danger, selected }: MenuItemProps) {
+export function MenuItem({ icon, label, onClick, danger, selected, submenu }: MenuItemProps) {
   return (
     <button
       type="button"
@@ -139,7 +142,8 @@ export function MenuItem({ icon, label, onClick, danger, selected }: MenuItemPro
       )}
     >
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-alt">{icon}</span>
-      <span className="min-w-0 truncate text-sm font-semibold">{label}</span>
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{label}</span>
+      {submenu && <ChevronRight size={14} className="shrink-0 text-text-faint" aria-hidden="true" />}
     </button>
   )
 }

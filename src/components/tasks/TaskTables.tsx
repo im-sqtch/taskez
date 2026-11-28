@@ -3,6 +3,8 @@ import { SortableContext, horizontalListSortingStrategy, useSortable, verticalLi
 import { ArrowDown, ArrowUp, BetweenHorizontalStart, CopyPlus, GripVertical, MoreHorizontal, Plus, Trash2, WrapText } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { CopyableCell, TableCell, type TableContext } from '@/components/tasks/TableCells'
+import { TableCalcMenu } from '@/components/tasks/TableCalcMenu'
+import { computeCalc } from '@/lib/tableCalc'
 import { moveFromCell } from '@/lib/tableKeyboard'
 import { DraftInput } from '@/components/ui/DraftInput'
 import { SelectOptionsSheet, TableColumnMenu } from '@/components/tasks/TableColumnMenu'
@@ -407,15 +409,30 @@ function TableBlock({ table, index, context, update, onDelete, onEditOptions }: 
             <tfoot>
               <tr>
                 <td className="p-0" />
-                <td colSpan={table.columns.length + 1} className="p-0">
-                  <button
-                    type="button"
-                    onClick={() => update((current) => ({ ...current, rows: [...current.rows, newRow(current.columns)] }))}
-                    className="flex min-h-11 w-full items-center gap-1.5 px-2 text-left text-sm text-text-faint transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent lg:min-h-9"
-                  >
-                    <Plus size={15} /> Nova linha
-                  </button>
-                </td>
+                {/* "+ Nova linha" e, abaixo de cada coluna, o cálculo (como no Notion). */}
+                {table.columns.map((column, columnIndex) => (
+                  <td key={column.id} className="group/calc p-0 align-middle">
+                    <div className="flex min-w-0 items-center">
+                      {columnIndex === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => update((current) => ({ ...current, rows: [...current.rows, newRow(current.columns)] }))}
+                          className="flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap px-2 text-left text-sm text-text-faint transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent lg:min-h-9"
+                        >
+                          <Plus size={15} /> Nova linha
+                        </button>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <TableCalcMenu
+                          column={column}
+                          result={computeCalc(column, table.rows.map((row) => row.cells[column.id]))}
+                          onChange={(calc) => updateColumn(column.id, (current) => ({ ...current, calc }))}
+                        />
+                      </div>
+                    </div>
+                  </td>
+                ))}
+                <td className="p-0" />
               </tr>
             </tfoot>
           </table>
