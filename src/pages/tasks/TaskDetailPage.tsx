@@ -84,7 +84,6 @@ export function TaskDetailPage() {
   }
 
   const overdue = isOverdue(task.dueDate, task.dueTime) && task.status !== 'done'
-  const doneCount = task.subtasks.filter((s) => s.done).length
 
   function handleDelete() {
     if (!task) return
@@ -226,10 +225,12 @@ export function TaskDetailPage() {
       )}
 
       <div className="flex flex-col gap-3 px-5">
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-bold text-text">
-            Subtarefas {task.subtasks.length > 0 && `(${doneCount}/${task.subtasks.length})`}
-          </p>
+        <div className="flex items-center">
+          <AddSubItemMenu
+            onSubtask={() => setAddingSubtask(true)}
+            onTable={handleAddTable}
+            onAttachment={() => setShowAttachments(true)}
+          />
         </div>
         <div className="flex flex-col gap-1">
           {task.subtasks.map((s) =>
@@ -291,13 +292,6 @@ export function TaskDetailPage() {
 
       {(task.tables?.length ?? 0) > 0 && <div className="px-5"><TaskTables taskId={task.id} tables={task.tables ?? []} /></div>}
       {(showAttachments || files.some((file) => (file.taskIds ?? []).includes(task.id))) && <TaskAttachments taskId={task.id} />}
-      <div className="px-5">
-        <AddSubItemMenu
-          onSubtask={() => setAddingSubtask(true)}
-          onTable={handleAddTable}
-          onAttachment={() => setShowAttachments(true)}
-        />
-      </div>
 
       <div className="flex flex-col gap-3 px-5 pb-2">
         <p className="text-sm font-bold text-text">Comentários</p>
