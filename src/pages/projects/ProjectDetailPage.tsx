@@ -59,6 +59,11 @@ const slideVariants = {
   exit: (direction: number) => ({ opacity: 0, x: direction > 0 ? -48 : 48 }),
 }
 
+// Botões "Ordenar tarefas" e "Agrupar concluídas no fim" da aba Tarefas:
+// ocultos desde que as visualizações (filtros e ordenação) chegaram. O código
+// fica para o caso de voltarem; basta trocar para true.
+const SHOW_LEGACY_TASK_CONTROLS = false
+
 export function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
@@ -128,7 +133,7 @@ export function ProjectDetailPage() {
   const activeView = project.taskViews.find((view) => view.id === searchParams.get('view'))
   const displayedTasks = activeView
     ? applyTaskView(tasks, activeView, new Date())
-    : groupDoneLast
+    : SHOW_LEGACY_TASK_CONTROLS && groupDoneLast
       ? [...tasks].sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done'))
       : tasks
 
@@ -335,7 +340,7 @@ export function ProjectDetailPage() {
               <Button variant="secondary" size="sm" icon={<Plus size={15} />} onClick={() => setTaskFormOpen(true)} className="shrink-0">
                 Nova tarefa
               </Button>
-              {!activeView && tasks.length > 1 && (
+              {SHOW_LEGACY_TASK_CONTROLS && !activeView && tasks.length > 1 && (
                 <button
                   onClick={() => setReorderOpen(true)}
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-alt text-text"
@@ -344,7 +349,7 @@ export function ProjectDetailPage() {
                   <SlidersHorizontal size={16} />
                 </button>
               )}
-              {!activeView && tasks.length > 1 && (
+              {SHOW_LEGACY_TASK_CONTROLS && !activeView && tasks.length > 1 && (
                 <button
                   onClick={() => toggleGroupDoneLast(project.id)}
                   className={cn(
