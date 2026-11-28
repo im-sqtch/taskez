@@ -331,9 +331,8 @@ export function ProjectDetailPage() {
 
         {tab === 'tasks' && (
           <div className="flex flex-col gap-3">
-            <TaskViewTabs project={project} team={team} activeId={activeView?.id} onSelect={selectView} />
-            <div className="flex items-center gap-2">
-              <Button variant="secondary" size="sm" icon={<Plus size={15} />} onClick={() => setTaskFormOpen(true)} className="self-start">
+            <TaskViewTabs project={project} team={team} activeId={activeView?.id} onSelect={selectView}>
+              <Button variant="secondary" size="sm" icon={<Plus size={15} />} onClick={() => setTaskFormOpen(true)} className="shrink-0">
                 Nova tarefa
               </Button>
               {!activeView && tasks.length > 1 && (
@@ -358,7 +357,7 @@ export function ProjectDetailPage() {
                   <ListChecks size={16} />
                 </button>
               )}
-            </div>
+            </TaskViewTabs>
             {tasks.length === 0 ? (
               <EmptyState icon={<Calendar size={22} />} title="Nenhuma tarefa neste projeto" />
             ) : displayedTasks.length === 0 ? (
