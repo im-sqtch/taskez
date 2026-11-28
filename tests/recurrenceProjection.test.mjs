@@ -47,3 +47,11 @@ test('"só esta": as próximas ocorrências usam o modelo guardado na regra', ()
   assert.ok(result.every((t) => t.title === 'Original' && t.dueTime === '09:00' && t.subtasks[0].title === 'Passo'))
   assert.deepEqual(result.map((t) => t.occurrenceKey), ['2026-11-27', '2026-11-28', '2026-11-29'])
 })
+
+test('regra semanal: os dias da regra são os dias do prazo, mesmo criada antes', () => {
+  // Criada no sábado (28/11) com prazo na segunda (30/11), repetindo seg, qua e sex.
+  const task = { ...base, id: 't-semana', dueDate: '2026-11-30T00:00:00.000Z', createdAt: '2026-11-28T12:00:00.000Z',
+    recurrence: { frequency: 'weekly', weekdays: [1, 3, 5] } }
+  const result = projectRecurringTasks([task], [], today, 12)
+  assert.deepEqual(keys(result), ['2026-12-02', '2026-12-04', '2026-12-07'])
+})
