@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, CheckCheck, Circle, Pencil, Repeat, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Check, CheckCheck, ChevronLeft, ChevronRight, Circle, Pencil, Repeat, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useLocation, useMatch, useNavigate, useParams } from 'react-router-dom'
 import { ListCollapseButton } from '@/components/layout/ListCollapseButton'
@@ -23,6 +23,7 @@ import { useAuthStore } from '@/store/authStore'
 import { confirmAction } from '@/store/confirmStore'
 import { useDataStore } from '@/store/dataStore'
 import { useCommentReadStore } from '@/store/commentReadStore'
+import { useTaskNavStore } from '@/store/taskNavStore'
 
 export function TaskDetailPage() {
   const params = useParams<{ id?: string; taskId?: string }>()
@@ -32,6 +33,13 @@ export function TaskDetailPage() {
   const { search } = useLocation()
   const closeTo = calendarContext ? `/calendar${search}` : projectContext ? `/projects/${projectContext.params.projectId}` : '/tasks'
   const navigate = useNavigate()
+  // Setas anterior/próxima: seguem a lista de onde a tarefa foi aberta.
+  const navContext = projectContext ? `project:${projectContext.params.projectId}` : calendarContext ? null : 'tasks'
+  const navIds = useTaskNavStore((s) => (s.context === navContext ? s.ids : null))
+  const navIndex = navIds && id ? navIds.indexOf(id) : -1
+  const prevId = navIndex > 0 ? navIds![navIndex - 1] : undefined
+  const nextId = navIndex >= 0 && navIds && navIndex < navIds.length - 1 ? navIds[navIndex + 1] : undefined
+  const taskPath = (taskId: string) => (projectContext ? `/projects/${projectContext.params.projectId}/tasks/${taskId}` : `/tasks/${taskId}`)
   const task = useDataStore((s) => s.tasks.find((t) => t.id === id))
   const project = useDataStore((s) => s.projects.find((p) => p.id === task?.projectId))
   // Filtra no corpo do componente (não dentro do seletor do zustand): um
@@ -147,6 +155,28 @@ export function TaskDetailPage() {
             {!calendarContext && <ListCollapseButton />}
           </div>
           <div className="flex gap-2">
+            {navIndex >= 0 && navIds!.length > 1 && (
+              <>
+                <button
+                  aria-label="Tarefa anterior"
+                  title="Tarefa anterior"
+                  disabled={!prevId}
+                  onClick={() => prevId && navigate(taskPath(prevId))}
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-muted hover:text-accent disabled:opacity-40 disabled:hover:text-text-muted"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <button
+                  aria-label="Próxima tarefa"
+                  title="Próxima tarefa"
+                  disabled={!nextId}
+                  onClick={() => nextId && navigate(taskPath(nextId))}
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-muted hover:text-accent disabled:opacity-40 disabled:hover:text-text-muted"
+                >
+                  <ChevronRight size={18} />
+                </button>
+              </>
+            )}
             <button aria-label="Editar tarefa" onClick={() => setEditOpen(true)} className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-muted">
               <Pencil size={16} />
             </button>

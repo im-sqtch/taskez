@@ -35,6 +35,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar'
 import { cn, formatDate } from '@/lib/utils'
 import { ownAuthorIds } from '@/lib/ownAuthorIds'
 import { applyTaskView } from '@/lib/taskViews'
+import { useRegisterTaskNav } from '@/store/taskNavStore'
 import { confirmAction } from '@/store/confirmStore'
 import { useChatReadStore, useLastChatReadAt } from '@/store/chatReadStore'
 import { useDataStore } from '@/store/dataStore'
@@ -121,6 +122,15 @@ export function ProjectDetailPage() {
     return () => document.removeEventListener('visibilitychange', markVisibleChatRead)
   }, [tab, currentUserId, id, latestChatMessageAt, markChatRead])
 
+  // Visualização salva escolhida na aba Tarefas (fica na URL, como a aba).
+  const activeView = project?.taskViews.find((view) => view.id === searchParams.get('view'))
+  const displayedTasks = activeView
+    ? applyTaskView(tasks, activeView, new Date())
+    : groupDoneLast
+      ? [...tasks].sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done'))
+      : tasks
+  useRegisterTaskNav(`project:${id}`, displayedTasks.map((t) => t.id))
+
   if (!project) {
     return (
       <div className="px-5 pt-[calc(env(safe-area-inset-top)+16px)]">
@@ -128,14 +138,6 @@ export function ProjectDetailPage() {
       </div>
     )
   }
-
-  // Visualização salva escolhida na aba Tarefas (fica na URL, como a aba).
-  const activeView = project.taskViews.find((view) => view.id === searchParams.get('view'))
-  const displayedTasks = activeView
-    ? applyTaskView(tasks, activeView, new Date())
-    : groupDoneLast
-      ? [...tasks].sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done'))
-      : tasks
 
   const done = tasks.filter((t) => t.status === 'done').length
   const pct = tasks.length === 0 ? 0 : Math.round((done / tasks.length) * 100)
