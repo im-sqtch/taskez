@@ -35,6 +35,7 @@ import { ProgressBar } from '@/components/ui/ProgressBar'
 import { cn, formatDate } from '@/lib/utils'
 import { ownAuthorIds } from '@/lib/ownAuthorIds'
 import { applyTaskView } from '@/lib/taskViews'
+import type { Task } from '@/types'
 import { confirmAction } from '@/store/confirmStore'
 import { useChatReadStore, useLastChatReadAt } from '@/store/chatReadStore'
 import { useDataStore } from '@/store/dataStore'
@@ -59,10 +60,18 @@ const slideVariants = {
   exit: (direction: number) => ({ opacity: 0, x: direction > 0 ? -48 : 48 }),
 }
 
-// Botões "Ordenar tarefas" e "Agrupar concluídas no fim" da aba Tarefas:
+// Botões "Ordenar tarefas" e "Agrupar concluídas no fim" da aba Tarefas
+// (o agrupamento agora é sempre ligado em "Todas", ver completionRank):
 // ocultos desde que as visualizações (filtros e ordenação) chegaram. O código
 // fica para o caso de voltarem; basta trocar para true.
 const SHOW_LEGACY_TASK_CONTROLS = false
+
+// "Todas": a fazer no topo, concluídas sem cumprir (X) no meio e cumpridas no
+// fim, mantendo a ordem manual dentro de cada grupo.
+function completionRank(task: Task): number {
+  if (task.status !== 'done') return 0
+  return task.notFulfilled ? 1 : 2
+}
 
 export function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -133,9 +142,7 @@ export function ProjectDetailPage() {
   const activeView = project.taskViews.find((view) => view.id === searchParams.get('view'))
   const displayedTasks = activeView
     ? applyTaskView(tasks, activeView, new Date())
-    : SHOW_LEGACY_TASK_CONTROLS && groupDoneLast
-      ? [...tasks].sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done'))
-      : tasks
+    : [...tasks].sort((a, b) => completionRank(a) - completionRank(b))
 
   const done = tasks.filter((t) => t.status === 'done').length
   const pct = tasks.length === 0 ? 0 : Math.round((done / tasks.length) * 100)
