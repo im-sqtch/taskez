@@ -195,6 +195,9 @@ export function TaskDetailPage() {
                 {project.name}
               </button>
             )}
+            {task.startDate && (
+              <span className="text-xs font-semibold text-text-faint">Início: {formatDate(task.startDate)}</span>
+            )}
             {task.dueDate && (
               <span className={cn('text-xs font-semibold', overdue ? 'text-danger' : 'text-text-faint')}>
                 Prazo: {formatDue(task.dueDate, task.dueTime, task.durationMinutes)}

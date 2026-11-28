@@ -86,7 +86,7 @@ try {
     // Clicar no espaço vazio de um dia (desktop) cria tarefa já com a data.
     if (desktop) {
       await page.locator('[data-calendar-day="2026-11-19"]').click({ position: { x: 60, y: 80 } })
-      await page.getByRole('button', { name: '19 de nov', exact: true }).waitFor()
+      await page.getByRole('button', { name: 'Prazo: 19 de nov', exact: true }).waitFor()
       await page.getByRole('button', { name: 'Fechar', exact: true }).click()
     }
 
@@ -96,7 +96,7 @@ try {
       const grid = page.locator('[data-calendar-zone="timed"]').nth(4)
       await grid.click({ position: { x: 30, y: 14 * 48 + 5 } })
       assert.equal(await page.locator('#task-due-time').inputValue(), '14:00')
-      await page.getByRole('button', { name: '26 de nov', exact: true }).waitFor()
+      await page.getByRole('button', { name: 'Prazo: 26 de nov', exact: true }).waitFor()
       await page.getByRole('button', { name: 'Fechar', exact: true }).click()
       await page.getByPlaceholder('Ex: Enviar proposta para o cliente').waitFor({ state: 'detached' })
     }
@@ -142,10 +142,10 @@ try {
     if (desktop) await page.getByRole('button', { name: 'Nova tarefa', exact: true }).click()
     else await page.getByRole('button', { name: 'Criar tarefa em Quinta-feira, 26 de novembro', exact: true }).click()
     await page.getByPlaceholder('Ex: Enviar proposta para o cliente').fill('Criada pelo calendário')
-    await page.getByRole('button', { name: '26 de nov', exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Prazo: 26 de nov', exact: true }).waitFor()
     await page.getByRole('button', { name: 'Criar tarefa', exact: true }).click()
     await page.waitForFunction(() => document.body.textContent.includes('Criada pelo calendário'))
-    assert.ok(writes.some((w) => w.url.includes('/tasks') && w.data.title === 'Criada pelo calendário' && w.data.due_date === '2026-11-26T00:00:00.000Z'))
+    assert.ok(writes.some((w) => w.url.includes('/tasks') && w.data.title === 'Criada pelo calendário' && w.data.due_date === '2026-11-26T00:00:00.000Z' && w.data.start_date === '2026-11-26T00:00:00.000Z'))
 
     // Arrastar uma etiqueta para outro dia muda o prazo (desktop).
     if (desktop) {

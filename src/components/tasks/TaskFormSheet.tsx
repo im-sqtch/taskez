@@ -51,7 +51,7 @@ function withoutTemplate(rule: RecurrenceRule): RecurrenceRule {
 function seriesFieldsChanged(task: Task, edit: Partial<Task>): boolean {
   const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
   return !same(task.title, edit.title) || !same(task.description, edit.description) || !same(task.priority, edit.priority)
-    || !same(task.assigneeIds, edit.assigneeIds) || !same(task.links, edit.links) || !same(task.dueDate, edit.dueDate)
+    || !same(task.assigneeIds, edit.assigneeIds) || !same(task.links, edit.links) || !same(task.dueDate, edit.dueDate) || !same(task.startDate, edit.startDate)
     || !same(task.dueTime, edit.dueTime) || !same(task.durationMinutes, edit.durationMinutes) || !same(task.reminderMinutes, edit.reminderMinutes)
 }
 
@@ -83,6 +83,23 @@ function TimeInput({ id, label, value, onChange }: { id: string; label: string; 
   )
 }
 
+function DateButton({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <FieldLabel>{label}</FieldLabel>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={`${label}: ${value ? formatShortDate(value) : 'Nenhum'}`}
+        className="flex h-13 items-center gap-2 rounded-2xl border border-border bg-surface px-3.5 text-left text-sm text-text outline-none transition-colors focus:border-accent"
+      >
+        <CalendarIcon size={16} className="shrink-0 text-text-faint" />
+        <span className={cn('flex-1 truncate', !value && 'text-text-faint')}>{value ? formatShortDate(value) : 'Nenhum'}</span>
+      </button>
+    </div>
+  )
+}
+
 export function TaskFormSheet({ open, onClose, task, defaultProjectId, defaultDueDate, defaultDueTime }: TaskFormSheetProps) {
   const projects = useWorkspaceProjects()
   const team = useWorkspaceTeam()
@@ -102,6 +119,7 @@ export function TaskFormSheet({ open, onClose, task, defaultProjectId, defaultDu
   const [priority, setPriority] = useState<Priority>('medium')
   const [projectId, setProjectId] = useState<string | undefined>(defaultProjectId)
   const [assigneeIds, setAssigneeIds] = useState<string[]>([])
+  const [startDate, setStartDate] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [dueTime, setDueTime] = useState('')
   const [pendingFiles, setPendingFiles] = useState<File[]>([])
@@ -114,7 +132,8 @@ export function TaskFormSheet({ open, onClose, task, defaultProjectId, defaultDu
   const [editingSubtaskIndex, setEditingSubtaskIndex] = useState<number | null>(null)
   const [editingSubtaskValue, setEditingSubtaskValue] = useState('')
   const [recurrence, setRecurrence] = useState<RecurrenceRule | undefined>(undefined)
-  const [dueSheetOpen, setDueSheetOpen] = useState(false)
+  // Qual data o calendário da sheet está escolhendo.
+  const [dateSheet, setDateSheet] = useState<'start' | 'due' | null>(null)
   const [projectSheetOpen, setProjectSheetOpen] = useState(false)
   const [calendarCursor, setCalendarCursor] = useState(() => new Date())
 
@@ -126,8 +145,11 @@ export function TaskFormSheet({ open, onClose, task, defaultProjectId, defaultDu
     setPriority(task?.priority ?? 'medium')
     setProjectId(task?.projectId ?? defaultProjectId)
     setAssigneeIds(task?.assigneeIds ?? (defaultAssigneeId ? [defaultAssigneeId] : []))
-    const initialDate = task?.dueDate?.slice(0, 10) ?? defaultDueDate ?? ''
+    // Tarefa nova: início e prazo no dia clicado no calendário, ou hoje.
+    const newTaskDay = defaultDueDate ?? dateKey(new Date())
+    const initialDate = task ? task.dueDate?.slice(0, 10) ?? '' : newTaskDay
     setDueDate(initialDate)
+    setStartDate(task ? task.startDate?.slice(0, 10) ?? '' : newTaskDay)
     const initialTime = task ? task.dueTime ?? '' : initialDate ? defaultDueTime ?? '' : ''
     setDueTime(initialTime)
     setEndTime(initialTime && task?.durationMinutes ? minutesToTime(timeToMinutes(initialTime) + task.durationMinutes) : '')
@@ -140,6 +162,12 @@ export function TaskFormSheet({ open, onClose, task, defaultProjectId, defaultDu
     setRecurrence(task?.recurrence)
     setPendingFiles([])
   })
+
+  function openDateSheet(which: 'start' | 'due') {
+    const current = which === 'start' ? startDate : dueDate
+    if (current) setCalendarCursor(keyToDate(current))
+    setDateSheet(which)
+  }
 
   function addSubtaskDraft() {
     if (!subtaskInput.trim()) return
@@ -218,6 +246,7 @@ export function TaskFormSheet({ open, onClose, task, defaultProjectId, defaultDu
       priority,
       projectId,
       assigneeIds,
+      startDate: startDate ? new Date(startDate).toISOString() : undefined,
       dueDate: dueDate ? new Date(dueDate).toISOString() : undefined,
       dueTime: dueDate && dueTime ? dueTime : undefined,
       durationMinutes: dueDate && dueTime && duration ? duration : undefined,
@@ -347,19 +376,8 @@ export function TaskFormSheet({ open, onClose, task, defaultProjectId, defaultDu
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1.5">
-            <FieldLabel>Prazo</FieldLabel>
-            <button
-              type="button"
-              onClick={() => setDueSheetOpen(true)}
-              className="flex h-13 items-center gap-2 rounded-2xl border border-border bg-surface px-3.5 text-left text-sm text-text outline-none transition-colors focus:border-accent"
-            >
-              <CalendarIcon size={16} className="shrink-0 text-text-faint" />
-              <span className={cn('flex-1 truncate', !dueDate && 'text-text-faint')}>
-                {dueDate ? formatShortDate(dueDate) : 'Nenhum'}
-              </span>
-            </button>
-          </div>
+          <DateButton label="Início" value={startDate} onClick={() => openDateSheet('start')} />
+          <DateButton label="Prazo" value={dueDate} onClick={() => openDateSheet('due')} />
           <div className="flex flex-col gap-1.5">
             <FieldLabel>Projeto</FieldLabel>
             <button
@@ -373,12 +391,8 @@ export function TaskFormSheet({ open, onClose, task, defaultProjectId, defaultDu
               </span>
             </button>
           </div>
-        </div>
-
-        {/* 2x2: Prazo | Projeto em cima, Começa às | Repetir aqui. */}
-        <div className="grid grid-cols-2 gap-3">
+          <div className="min-w-0"><RecurrenceField value={recurrence} onChange={setRecurrence} /></div>
           {dueDate && <TimeInput id="task-due-time" label="Começa às (opcional)" value={dueTime} onChange={setDueTime} />}
-          <div className={cn('min-w-0', !dueDate && 'col-span-2')}><RecurrenceField value={recurrence} onChange={setRecurrence} /></div>
           {dueDate && dueTime && <TimeInput id="task-end-time" label="Termina às (opcional)" value={endTime} onChange={setEndTime} />}
         </div>
 
@@ -473,16 +487,20 @@ export function TaskFormSheet({ open, onClose, task, defaultProjectId, defaultDu
     </Sheet>
 
     <Sheet
-      open={dueSheetOpen}
-      onClose={() => setDueSheetOpen(false)}
-      title="Prazo"
+      open={dateSheet !== null}
+      onClose={() => setDateSheet(null)}
+      title={dateSheet === 'start' ? 'Início' : 'Prazo'}
       headerAction={
-        dueDate ? (
+        (dateSheet === 'start' ? startDate : dueDate) ? (
           <button
             onClick={() => {
-              setDueDate('')
-              setDueTime('')
-              setDueSheetOpen(false)
+              if (dateSheet === 'start') {
+                setStartDate('')
+              } else {
+                setDueDate('')
+                setDueTime('')
+              }
+              setDateSheet(null)
             }}
             className="rounded-full px-2.5 py-1 text-xs font-semibold text-text-muted hover:text-danger"
           >
@@ -519,14 +537,21 @@ export function TaskFormSheet({ open, onClose, task, defaultProjectId, defaultDu
           ))}
           {monthGrid(calendarCursor).map((date) => {
             const key = dateKey(date)
-            const selected = key === dueDate
+            const selected = key === (dateSheet === 'start' ? startDate : dueDate)
             const muted = date.getMonth() !== calendarCursor.getMonth()
             return (
               <button
                 key={key}
                 onClick={() => {
-                  setDueDate(key)
-                  setDueSheetOpen(false)
+                  // O início nunca fica depois do prazo: empurra a outra data junto.
+                  if (dateSheet === 'start') {
+                    setStartDate(key)
+                    if (dueDate && dueDate < key) setDueDate(key)
+                  } else {
+                    setDueDate(key)
+                    if (startDate && startDate > key) setStartDate(key)
+                  }
+                  setDateSheet(null)
                 }}
                 className="flex items-center justify-center py-1"
               >
