@@ -156,7 +156,7 @@ export function AppShell() {
       </AnimatePresence>
 
       <div className="mx-auto flex w-full min-w-0 max-w-md flex-1 flex-col overflow-x-clip lg:min-h-0 lg:max-w-none">
-        <div className={`relative min-w-0 flex-1 overflow-clip pb-28 lg:mx-auto lg:h-full lg:min-h-0 lg:w-full lg:pb-0 ${isCalendar ? '' : 'lg:max-w-6xl'}`}>
+        <div className={`relative min-w-0 flex-1 overflow-clip pb-28 lg:mx-auto lg:h-full lg:min-h-0 lg:w-full lg:pb-0 ${hasSplitView ? '' : 'lg:max-w-6xl'}`}>
           <AnimatePresence initial={false} custom={slide} mode="sync">
             <motion.div
               key={currentTabIndex}
