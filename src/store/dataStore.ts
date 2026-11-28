@@ -26,6 +26,7 @@ import type {
   Task,
   TaskStatus,
   TaskTable,
+  TaskView,
   TeamMember,
   WidgetSize,
   Workspace,
@@ -101,6 +102,7 @@ interface ProjectRow {
   completion_ack: boolean
   recurrence: RecurrenceRule | null
   series_id: string | null
+  task_views: TaskView[] | null
   deleted_at: string | null
   deleted_by: string | null
 }
@@ -184,6 +186,7 @@ function mapProject(row: ProjectRow): Project {
     completionAck: row.completion_ack,
     recurrence: row.recurrence ?? undefined,
     seriesId: row.series_id ?? undefined,
+    taskViews: row.task_views ?? [],
     deletedAt: row.deleted_at ?? undefined,
     deletedBy: row.deleted_by ?? undefined,
   }
@@ -334,6 +337,7 @@ function projectPatchToRow(patch: Partial<Project>): Record<string, unknown> {
   // de verdade em vez de silenciosamente não tocar na coluna.
   if ('recurrence' in patch) row.recurrence = patch.recurrence ?? null
   if ('seriesId' in patch) row.series_id = patch.seriesId ?? null
+  if (patch.taskViews !== undefined) row.task_views = patch.taskViews
   return row
 }
 
@@ -540,6 +544,7 @@ async function generateDueRecurrences(userId: string) {
         created_at: project.createdAt,
         recurrence: project.recurrence ?? null,
         series_id: project.seriesId ?? null,
+        task_views: project.taskViews ?? [],
       }),
     ),
   )
@@ -768,7 +773,7 @@ interface DataState {
   transferOwnership: (workspaceId: string, newOwnerId: string) => Promise<{ ok: true } | { ok: false; error: string }>
 
   // Projects
-  addProject: (data: Omit<Project, 'id' | 'workspaceId' | 'createdAt' | 'order' | 'completionAck'>) => string
+  addProject: (data: Omit<Project, 'id' | 'workspaceId' | 'createdAt' | 'order' | 'completionAck' | 'taskViews'> & { taskViews?: TaskView[] }) => string
   updateProject: (id: string, patch: Partial<Project>) => void
   deleteProject: (id: string) => void
   reorderProjects: (orderedIds: string[]) => void
@@ -786,6 +791,8 @@ interface DataState {
   addTask: (data: Partial<Task> & { title: string }) => string
   updateTask: (id: string, patch: Partial<Task>) => void
   deleteTask: (id: string) => void
+  // Salva as visualizações da aba Tarefas do projeto, sem gerar notificação.
+  setProjectTaskViews: (projectId: string, views: TaskView[]) => void
   // Reordena as tarefas cujo id está em `orderedIds` (0..n-1, na ordem dada) —
   // quem chama já filtrou pelo projeto (ou grupo) que está sendo reordenado.
   reorderTasks: (orderedIds: string[]) => void
@@ -1503,7 +1510,7 @@ export const useDataStore = create<DataState>()(
         // é ligada — carregado adiante em todo ciclo gerado a partir daqui.
         const seriesId = data.recurrence ? id : undefined
         set((state) => ({
-          projects: [...state.projects, { ...data, id, workspaceId, createdAt: now(), order, completionAck: false, seriesId }],
+          projects: [...state.projects, { ...data, id, workspaceId, createdAt: now(), order, completionAck: false, seriesId, taskViews: data.taskViews ?? [] }],
           notifications: appendNotification(
             state.notifications,
             makeNotification(userId, workspaceId, 'project.created', 'Projeto criado', `"${data.name}" foi criado.`, { type: 'project', id }),
@@ -1922,6 +1929,10 @@ export const useDataStore = create<DataState>()(
         } else if (taskBeforePatch?.status !== 'done' && patch.status === 'done') {
           maybeAutoCompleteProject(get, taskBeforePatch?.projectId)
         }
+      },
+      setProjectTaskViews: (projectId, views) => {
+        set((state) => ({ projects: state.projects.map((p) => (p.id === projectId ? { ...p, taskViews: views } : p)) }))
+        fireAndForget(supabase.from('projects').update({ task_views: views }).eq('id', projectId))
       },
       // Vai para a lixeira (soft-delete) — ver Etapa 2 da correção #8.
       deleteTask: (id) => {
