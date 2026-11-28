@@ -1,5 +1,6 @@
 import { KanbanSquare, ListTodo, Rows3 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useRegisterTaskNav } from '@/store/taskNavStore'
 import { TaskKanban } from '@/components/tasks/TaskKanban'
 import { TaskRow } from '@/components/tasks/TaskRow'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -52,6 +53,10 @@ export function TasksPage({ selectedId }: { selectedId?: string } = {}) {
     filtered.forEach((t) => groups[t.status].push(t))
     return groups
   }, [filtered])
+
+  // Mesma ordem da tela (lista ou kanban), para as setas do detalhe.
+  const statusOrder: TaskStatus[] = view === 'kanban' ? ['todo', 'in_progress', 'done'] : ['in_progress', 'todo', 'done']
+  useRegisterTaskNav('tasks', statusOrder.flatMap((status) => grouped[status].map((t) => t.id)))
 
   return (
     <div className="flex flex-col gap-5">

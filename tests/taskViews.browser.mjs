@@ -68,6 +68,18 @@ try {
   await viewTab.click()
   await page.getByRole('menuitem', { name: 'Excluir' }).waitFor()
   console.log('PASS alternar visualizações e abrir o menu')
+
+  // Setas do detalhe seguem a lista da visualização em que a tarefa foi aberta.
+  await page.keyboard.press('Escape')
+  await detail.getByText('Urgente pendente').click()
+  await page.getByRole('heading', { name: 'Urgente pendente', level: 1 }).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Tarefa anterior' }).isDisabled(), true)
+  await page.getByRole('button', { name: 'Próxima tarefa' }).click()
+  await page.getByRole('heading', { name: 'Baixa pendente', level: 1 }).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Próxima tarefa' }).isDisabled(), true)
+  await page.getByRole('button', { name: 'Tarefa anterior' }).click()
+  await page.getByRole('heading', { name: 'Urgente pendente', level: 1 }).waitFor()
+  console.log('PASS setas anterior/próxima seguem a visualização')
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()
