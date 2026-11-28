@@ -85,6 +85,8 @@ export interface RecurrenceTemplate {
   reminderMinutes?: number
   // Dias entre o nascimento do ciclo e o prazo (ver offsetDays).
   dueOffset?: number
+  // Mesmo cálculo, para a data de início.
+  startOffset?: number
 }
 
 export interface Task {
@@ -101,6 +103,8 @@ export interface Task {
   notFulfilled?: boolean
   priority: Priority
   projectId?: string
+  // Dia de início (mesmo formato de `dueDate`). Nunca depois do prazo.
+  startDate?: string
   dueDate?: string
   // Horário opcional do prazo, "HH:MM" (24h). Sem ele, a tarefa é "de dia inteiro".
   dueTime?: string

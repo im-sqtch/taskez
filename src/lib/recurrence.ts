@@ -86,6 +86,7 @@ export function templateFromTask(task: Task): RecurrenceTemplate {
     durationMinutes: task.durationMinutes,
     reminderMinutes: task.reminderMinutes,
     dueOffset: task.dueDate ? offsetDays(task.dueDate, task.createdAt) : undefined,
+    startOffset: task.startDate ? offsetDays(task.startDate, task.createdAt) : undefined,
   }
 }
 

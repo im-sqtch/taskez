@@ -114,6 +114,7 @@ interface TaskRow {
   status: TaskStatus
   not_fulfilled: boolean
   priority: Priority
+  start_date: string | null
   due_date: string | null
   due_time: string | null
   duration_minutes: number | null
@@ -294,6 +295,7 @@ function mapTask(row: TaskRow): Task {
     notFulfilled: row.not_fulfilled,
     priority: row.priority,
     projectId: row.project_id ?? undefined,
+    startDate: row.start_date ?? undefined,
     dueDate: row.due_date ?? undefined,
     dueTime: row.due_time ?? undefined,
     durationMinutes: row.duration_minutes ?? undefined,
@@ -344,6 +346,7 @@ function taskPatchToRow(patch: Partial<Task>): Record<string, unknown> {
   if (patch.priority !== undefined) row.priority = patch.priority
   if (patch.projectId !== undefined) row.project_id = patch.projectId ?? null
   if (patch.dueDate !== undefined) row.due_date = patch.dueDate ?? null
+  if ('startDate' in patch) row.start_date = patch.startDate ?? null
   // Como `recurrence`: o formulário manda a chave com `undefined` para limpar.
   if ('dueTime' in patch) row.due_time = patch.dueTime ?? null
   if ('durationMinutes' in patch) row.duration_minutes = patch.durationMinutes ?? null
@@ -451,6 +454,7 @@ async function generateDueRecurrences(userId: string) {
           comments: [],
           subtasks: task.subtasks.map((s) => ({ ...s, done: false })),
           dueDate: task.dueDate ? applyOffset(appearance, offsetDays(task.dueDate, project.createdAt)) : undefined,
+          startDate: task.startDate ? applyOffset(appearance, offsetDays(task.startDate, project.createdAt)) : undefined,
           createdAt: cycleCreatedAt,
           updatedAt: cycleCreatedAt,
           recurrence: undefined,
@@ -478,6 +482,7 @@ async function generateDueRecurrences(userId: string) {
       // guardado na regra, e não os valores editados da tarefa atual.
       const template = task.recurrence.template
       const offset = template ? template.dueOffset : task.dueDate ? offsetDays(task.dueDate, task.createdAt) : undefined
+      const startOffset = template ? template.startOffset : task.startDate ? offsetDays(task.startDate, task.createdAt) : undefined
       newTasks.push({
         ...task,
         ...(template ? fieldsFromTemplate(template, uuid) : {
@@ -489,6 +494,7 @@ async function generateDueRecurrences(userId: string) {
         completedAt: undefined,
         comments: [],
         dueDate: offset !== undefined ? applyOffset(appearance, offset) : undefined,
+        startDate: startOffset !== undefined ? applyOffset(appearance, startOffset) : undefined,
         createdAt: cycleCreatedAt,
         updatedAt: cycleCreatedAt,
         recurrence: ruleForNextCycle(task.recurrence, appearance),
@@ -549,6 +555,7 @@ async function generateDueRecurrences(userId: string) {
         description: task.description ?? null,
         status: task.status,
         priority: task.priority,
+        start_date: task.startDate ?? null,
         due_date: task.dueDate ?? null,
         due_time: task.dueTime ?? null,
         duration_minutes: task.durationMinutes ?? null,
@@ -1796,6 +1803,7 @@ export const useDataStore = create<DataState>()(
           status: data.status ?? 'todo',
           priority: data.priority ?? 'medium',
           projectId: data.projectId,
+          startDate: data.startDate,
           dueDate: data.dueDate,
           dueTime: data.dueDate ? data.dueTime : undefined,
           durationMinutes: data.dueDate && data.dueTime ? data.durationMinutes : undefined,
@@ -1852,7 +1860,8 @@ export const useDataStore = create<DataState>()(
             status: task.status,
             priority: task.priority,
             project_id: task.projectId ?? null,
-            due_date: task.dueDate ?? null,
+            start_date: task.startDate ?? null,
+        due_date: task.dueDate ?? null,
             due_time: task.dueTime ?? null,
             duration_minutes: task.durationMinutes ?? null,
             reminder_minutes: task.reminderMinutes ?? null,
