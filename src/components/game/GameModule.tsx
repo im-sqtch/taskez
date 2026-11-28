@@ -1,0 +1,261 @@
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { Gamepad2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Switch } from '@/components/ui/Switch'
+import { LiquidXpBar } from '@/components/game/LiquidXpBar'
+import { levelForXp, levelName, levelProgress, levelTier, XP_BY_PRIORITY } from '@/lib/game'
+import { cn } from '@/lib/utils'
+import { useGameStore } from '@/store/gameStore'
+
+// Tudo o que é visual do modo game mora neste módulo, carregado sob demanda
+// (ver ./index.tsx): quem não ativou o modo nunca baixa este código.
+
+// Borda pixelada (cantos em degrau) feita só com sombras.
+const PIXEL_FRAME = [
+  '0 -3px 0 0 var(--color-game-ink)',
+  '0 3px 0 0 var(--color-game-ink)',
+  '-3px 0 0 0 var(--color-game-ink)',
+  '3px 0 0 0 var(--color-game-ink)',
+  '0 9px 0 0 rgb(0 0 0 / 0.25)',
+].join(', ')
+
+const NOTCHED = 'polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px))'
+
+export function LevelBadge({ level, size = 'md' }: { level: number; size?: 'sm' | 'md' }) {
+  const tier = levelTier(level)
+  return (
+    <span
+      className={cn(
+        'relative flex shrink-0 flex-col items-center justify-center bg-game-ink font-bold leading-none text-game-cream',
+        size === 'md' ? 'h-11 w-11 gap-0.5' : 'h-9 w-9 gap-px',
+      )}
+      style={{ clipPath: NOTCHED }}
+      title={`Nível ${level}`}
+    >
+      <span className={cn('uppercase tracking-wider opacity-70', size === 'md' ? 'text-[8px]' : 'text-[7px]')}>Nv</span>
+      <span className={size === 'md' ? 'text-[16px]' : 'text-sm'}>{level}</span>
+      <span className="absolute inset-x-[3px] bottom-0 h-[3px]" style={{ backgroundColor: `var(--color-game-${tier})` }} />
+    </span>
+  )
+}
+
+interface GameHudProps {
+  variant: 'card' | 'compact' | 'sidebar'
+  collapsed?: boolean
+}
+
+export function GameHud({ variant, collapsed }: GameHudProps) {
+  const xp = useGameStore((s) => s.profile?.xp ?? 0)
+  const progress = levelProgress(xp)
+
+  if (variant === 'sidebar' && collapsed) {
+    return (
+      <div className="mb-2 flex justify-center">
+        <LevelBadge level={progress.level} size="sm" />
+      </div>
+    )
+  }
+
+  const body = (
+    <div className={cn('flex flex-col', variant === 'card' ? 'gap-3.5' : 'gap-2.5')}>
+      <div className="flex items-center gap-2.5">
+        <LevelBadge level={progress.level} size={variant === 'card' ? 'md' : 'sm'} />
+        <div className="min-w-0 flex-1">
+          <p className={cn('truncate font-bold text-text', variant === 'card' ? 'text-[16px]' : 'text-sm')}>{progress.name}</p>
+          <p className="text-[11px] font-medium text-text-faint">
+            {variant === 'card' ? `${xp} XP · faltam ${progress.toNext} para o nível ${progress.level + 1}` : `${xp} XP · faltam ${progress.toNext}`}
+          </p>
+        </div>
+      </div>
+      <LiquidXpBar xp={xp} size={variant === 'card' ? 'md' : 'sm'} />
+    </div>
+  )
+
+  if (variant === 'card') return <Card>{body}</Card>
+  if (variant === 'sidebar') return <div className="mb-2 rounded-xl bg-surface px-3 pb-3 pt-2.5">{body}</div>
+  return body
+}
+
+interface FloatingChip {
+  id: number
+  delta: number
+}
+
+interface Celebration {
+  kind: 'welcome' | 'levelUp'
+  level: number
+}
+
+export function GameLayer() {
+  const lastChange = useGameStore((s) => s.lastChange)
+  const justActivated = useGameStore((s) => s.justActivated)
+  const dismissWelcome = useGameStore((s) => s.dismissWelcome)
+  const [chips, setChips] = useState<FloatingChip[]>([])
+  const [levelUp, setLevelUp] = useState<number | null>(null)
+  const [seenChange, setSeenChange] = useState(lastChange?.id ?? 0)
+  const reduceMotion = useReducedMotion()
+
+  // Cada mudança de XP vira um "+25 XP" que sobe e some; subir de nível abre a comemoração.
+  if (lastChange && lastChange.id !== seenChange) {
+    setSeenChange(lastChange.id)
+    setChips((current) => [...current, { id: lastChange.id, delta: lastChange.to - lastChange.from }])
+    const level = levelForXp(lastChange.to)
+    if (level > levelForXp(lastChange.from)) setLevelUp(level)
+  }
+
+  useEffect(() => {
+    if (chips.length === 0) return
+    const id = window.setTimeout(() => setChips((current) => current.slice(1)), 1800)
+    return () => window.clearTimeout(id)
+  }, [chips])
+
+  const celebration: Celebration | null = justActivated ? { kind: 'welcome', level: 1 } : levelUp ? { kind: 'levelUp', level: levelUp } : null
+
+  function closeCelebration() {
+    if (justActivated) dismissWelcome()
+    else setLevelUp(null)
+  }
+
+  useEffect(() => {
+    if (!celebration) return
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && closeCelebration()
+    document.addEventListener('keydown', onKey)
+    const auto = celebration.kind === 'levelUp' ? window.setTimeout(closeCelebration, 4000) : undefined
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      window.clearTimeout(auto)
+    }
+  })
+
+  return createPortal(
+    <>
+      <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+12px)] z-[65] flex flex-col items-center gap-2">
+        <AnimatePresence>
+          {chips.map((chip) => (
+            <motion.div
+              key={chip.id}
+              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -16 }}
+              transition={{ duration: 0.25, ease: 'easeOut' }}
+              role="status"
+              className={cn(
+                'bg-game-ink px-3.5 py-1.5 text-sm font-bold',
+                chip.delta > 0 ? 'text-game-verdant-light' : 'text-game-ember-light',
+              )}
+              style={{ clipPath: NOTCHED }}
+            >
+              {chip.delta > 0 ? `+${chip.delta}` : `−${Math.abs(chip.delta)}`} XP
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+
+      <AnimatePresence>
+        {celebration && (
+          <motion.div
+            key={`${celebration.kind}-${celebration.level}`}
+            className="fixed inset-0 z-[70] flex items-center justify-center px-8"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+          >
+            <div className="absolute inset-0 bg-black/55 backdrop-blur-sm" onClick={closeCelebration} />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={celebration.kind === 'welcome' ? 'Modo game ativado' : `Nível ${celebration.level}`}
+              initial={reduceMotion ? undefined : { scale: 0.8, y: 12 }}
+              animate={{ scale: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+              className="relative flex w-full max-w-xs flex-col items-center gap-4 bg-game-cream px-6 pb-6 pt-7 text-center text-game-ink"
+              style={{ boxShadow: PIXEL_FRAME }}
+            >
+              <Sparkles animate={!reduceMotion} />
+              <LevelBadge level={celebration.level} />
+              {celebration.kind === 'welcome' ? (
+                <>
+                  <div className="flex flex-col gap-1.5">
+                    <p className="text-xl font-black uppercase tracking-wide">Modo game ativado</p>
+                    <p className="text-sm leading-relaxed opacity-80">
+                      Conclua tarefas com prazo, dentro do prazo, para ganhar XP: {XP_BY_PRIORITY.low} na baixa, {XP_BY_PRIORITY.medium} na média,{' '}
+                      {XP_BY_PRIORITY.high} na alta e {XP_BY_PRIORITY.urgent} na urgente.
+                    </p>
+                    <p className="text-sm font-semibold">Você começa como {levelProgress(0).name}.</p>
+                  </div>
+                  <Button fullWidth size="md" onClick={closeCelebration}>
+                    Bora!
+                  </Button>
+                </>
+              ) : (
+                <div className="flex flex-col gap-1">
+                  <p className="text-xs font-bold uppercase tracking-[0.2em] opacity-60">Subiu de nível!</p>
+                  <p className="text-3xl font-black uppercase">Nível {celebration.level}</p>
+                  <p className="text-[16px] font-bold" style={{ color: `var(--color-game-${levelTier(celebration.level)}-dark)` }}>
+                    {levelName(celebration.level)}
+                  </p>
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>,
+    document.body,
+  )
+}
+
+// Estrelinhas pixeladas em volta do cartão de comemoração.
+function Sparkles({ animate }: { animate: boolean }) {
+  const spots = [
+    { left: '8%', top: '10%', delay: 0 },
+    { left: '88%', top: '14%', delay: 0.3 },
+    { left: '14%', top: '78%', delay: 0.6 },
+    { left: '84%', top: '70%', delay: 0.15 },
+    { left: '50%', top: '-6%', delay: 0.45 },
+  ]
+  return (
+    <>
+      {spots.map((spot, index) => (
+        <motion.span
+          key={index}
+          aria-hidden
+          className="pointer-events-none absolute h-3 w-3"
+          style={{ left: spot.left, top: spot.top, background: 'var(--color-game-gold)', clipPath: 'polygon(33% 0, 66% 0, 66% 33%, 100% 33%, 100% 66%, 66% 66%, 66% 100%, 33% 100%, 33% 66%, 0 66%, 0 33%, 33% 33%)' }}
+          animate={animate ? { opacity: [0, 1, 0], scale: [0.6, 1.2, 0.6] } : undefined}
+          transition={animate ? { duration: 1.2, repeat: Infinity, delay: spot.delay, ease: 'easeInOut' } : undefined}
+        />
+      ))}
+    </>
+  )
+}
+
+export function GameSettingsSection() {
+  const profile = useGameStore((s) => s.profile)
+  const setEnabled = useGameStore((s) => s.setEnabled)
+  if (!profile) return null
+  const progress = levelProgress(profile.xp)
+  return (
+    <div className="flex flex-col gap-2 px-5">
+      <p className="px-1 text-xs font-bold uppercase tracking-wide text-text-faint">Modo game</p>
+      <div className="flex flex-col overflow-hidden rounded-xl bg-surface">
+        <div className="flex items-center gap-3 px-4 py-3.5">
+          <Gamepad2 size={17} className="text-text-muted" />
+          <div className="flex-1">
+            <p className="text-sm font-medium text-text">Modo game</p>
+            <p className="text-xs text-text-faint">
+              {profile.enabled
+                ? `Nível ${progress.level} · ${progress.name} · ${profile.xp} XP`
+                : 'Desligado. Seu XP e seu nível ficam guardados.'}
+            </p>
+          </div>
+          <Switch checked={profile.enabled} onChange={() => setEnabled(!profile.enabled)} aria-label="Modo game" />
+        </div>
+      </div>
+    </div>
+  )
+}

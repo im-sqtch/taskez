@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { AddContactSheet } from '@/components/profile/AddContactSheet'
 import { AddTeamMemberSheet } from '@/components/profile/AddTeamMemberSheet'
 import { WorkspaceSwitcherSheet } from '@/components/workspace/WorkspaceSwitcherSheet'
+import { GameHudSlot } from '@/components/game'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -106,6 +107,8 @@ export function ProfilePage() {
           {usageModeLabels[user.usageMode]}
         </span>
       </div>
+
+      <GameHudSlot variant="card" className="px-5" />
 
       <div className="grid grid-cols-3 gap-3 px-5">
         <Card className="flex flex-col items-center gap-1 py-4">

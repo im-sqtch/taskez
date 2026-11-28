@@ -7,6 +7,7 @@ import { Sheet } from '@/components/ui/Sheet'
 import { Button } from '@/components/ui/Button'
 import { Switch } from '@/components/ui/Switch'
 import { DeleteAccountSheet } from '@/components/settings/DeleteAccountSheet'
+import { GameSettingsSlot } from '@/components/game'
 import { NotificationPrefsSheet } from '@/components/settings/NotificationPrefsSheet'
 import { cn } from '@/lib/utils'
 import { isPushSubscribed, isPushSupported, subscribeToPush, unsubscribeFromPush } from '@/lib/push'
@@ -242,6 +243,8 @@ export function SettingsPage() {
           </div>
         </div>
       </Section>
+
+      <GameSettingsSlot />
 
       <Section title="Fuso horário">
         <Row

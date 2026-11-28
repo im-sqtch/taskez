@@ -34,6 +34,29 @@
   --radius-xl: 24px;
 }
 
+/* Modo game: moldura pixelada (inspirada no Inku) e líquido da barra de XP
+   por faixa de nível. Iguais nos dois temas. `static` porque boa parte é
+   usada só via var() no SVG da barra, e o Tailwind descartaria. */
+@theme static {
+  --color-game-ink: #001929;
+  --color-game-cream: #fffbf2;
+  --color-game-cream-shade: #e8dcc0;
+  --color-game-trough: #0f2c3d;
+  --color-game-trough-shade: #081c28;
+  --color-game-verdant-light: #6fe0b4;
+  --color-game-verdant: #00976f;
+  --color-game-verdant-dark: #017b5f;
+  --color-game-arcane-light: #c2b0ff;
+  --color-game-arcane: #7c5cff;
+  --color-game-arcane-dark: #5638d1;
+  --color-game-ember-light: #ffa6d6;
+  --color-game-ember: #ec4899;
+  --color-game-ember-dark: #b0246f;
+  --color-game-gold-light: #ffe39a;
+  --color-game-gold: #f2b22a;
+  --color-game-gold-dark: #c2850c;
+}
+
 :root {
   color-scheme: dark;
 }
@@ -91,4 +114,11 @@ input,
 textarea,
 button {
   font-family: inherit;
+}
+
+/* Modo game: chacoalhar da barra de XP enquanto o líquido sobe. */
+@keyframes game-bar-shake {
+  0% { transform: translateX(0); }
+  50% { transform: translateX(1px); }
+  100% { transform: translateX(-1px); }
 }

@@ -4,7 +4,9 @@ import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Input'
 import { Sheet } from '@/components/ui/Sheet'
 import { useAuthStore } from '@/store/authStore'
+import { confirmAction } from '@/store/confirmStore'
 import { useContactsStore } from '@/store/contactsStore'
+import { useGameStore } from '@/store/gameStore'
 import { useOnChange } from '@/lib/useOnChange'
 
 interface AddContactSheetProps {
@@ -15,6 +17,8 @@ interface AddContactSheetProps {
 export function AddContactSheet({ open, onClose }: AddContactSheetProps) {
   const currentUser = useAuthStore((s) => s.currentUser())
   const inviteContact = useContactsStore((s) => s.inviteContact)
+  const checkCode = useGameStore((s) => s.checkCode)
+  const redeemCode = useGameStore((s) => s.redeemCode)
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
@@ -27,7 +31,22 @@ export function AddContactSheet({ open, onClose }: AddContactSheetProps) {
   })
 
   async function handleSubmit() {
-    if (!email.trim() || !currentUser) return
+    const value = email.trim()
+    if (!value || !currentUser) return
+    if (!value.includes('@')) {
+      const question = await checkCode(value)
+      if (question) {
+        confirmAction({
+          title: question,
+          confirmLabel: 'Sim',
+          cancelLabel: 'Não',
+          onConfirm: async () => {
+            if (await redeemCode(value)) onClose()
+          },
+        })
+        return
+      }
+    }
     const result = await inviteContact(currentUser.id, email)
     if (!result.ok) {
       setError(result.error)
