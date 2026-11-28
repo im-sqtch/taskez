@@ -189,6 +189,8 @@ try {
     console.log('PASS desktop: conversão com perda pede confirmação')
 
     // Sem modo edição: arrastar a alça reordena a linha; o menu da alça também move.
+    // Com a lista lateral aberta, a tabela pode ter rolado para o lado nos passos anteriores.
+    await page.locator('table').first().evaluate((table) => { table.parentElement.scrollLeft = 0 })
     const firstRow = page.locator('tbody tr').first()
     await firstRow.hover()
     const grip = firstRow.getByRole('button', { name: 'Opções da linha' })
