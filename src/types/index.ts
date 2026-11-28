@@ -136,6 +136,23 @@ export interface Task {
   deletedBy?: string
 }
 
+// Visualização salva da aba Tarefas do projeto (ver src/lib/taskViews.ts).
+export type TaskViewDue = 'any' | 'overdue' | 'today' | 'week' | 'none'
+export type TaskViewSortField = 'manual' | 'dueDate' | 'priority' | 'title' | 'createdAt' | 'status'
+
+export interface TaskView {
+  id: string
+  name: string
+  filters: {
+    // Vazio = sem filtro.
+    statuses: TaskStatus[]
+    priorities: Priority[]
+    assigneeIds: string[]
+    due: TaskViewDue
+  }
+  sort: { field: TaskViewSortField; direction: 'asc' | 'desc' }
+}
+
 export interface Project {
   id: string
   workspaceId: string
@@ -152,6 +169,8 @@ export interface Project {
   completionAck: boolean
   recurrence?: RecurrenceRule
   seriesId?: string
+  // Visualizações salvas da aba Tarefas, na ordem das abas.
+  taskViews: TaskView[]
   // Ver comentário equivalente em Task — só preenchidos na tela de Lixeira.
   deletedAt?: string
   deletedBy?: string

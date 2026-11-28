@@ -22,6 +22,7 @@ import { InviteMemberSheet } from '@/components/projects/InviteMemberSheet'
 import { ProjectChat } from '@/components/projects/ProjectChat'
 import { ProjectFiles } from '@/components/projects/ProjectFiles'
 import { ProjectFormSheet } from '@/components/projects/ProjectFormSheet'
+import { TaskViewTabs } from '@/components/projects/TaskViewTabs'
 import { ReorderTasksSheet } from '@/components/tasks/ReorderTasksSheet'
 import { TaskFormSheet } from '@/components/tasks/TaskFormSheet'
 import { TaskRow } from '@/components/tasks/TaskRow'
@@ -33,6 +34,7 @@ import { LinksList } from '@/components/ui/LinksField'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { cn, formatDate } from '@/lib/utils'
 import { ownAuthorIds } from '@/lib/ownAuthorIds'
+import { applyTaskView } from '@/lib/taskViews'
 import { confirmAction } from '@/store/confirmStore'
 import { useChatReadStore, useLastChatReadAt } from '@/store/chatReadStore'
 import { useDataStore } from '@/store/dataStore'
@@ -122,9 +124,13 @@ export function ProjectDetailPage() {
     )
   }
 
-  const displayedTasks = groupDoneLast
-    ? [...tasks].sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done'))
-    : tasks
+  // Visualização salva escolhida na aba Tarefas (fica na URL, como a aba).
+  const activeView = project.taskViews.find((view) => view.id === searchParams.get('view'))
+  const displayedTasks = activeView
+    ? applyTaskView(tasks, activeView, new Date())
+    : groupDoneLast
+      ? [...tasks].sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done'))
+      : tasks
 
   const done = tasks.filter((t) => t.status === 'done').length
   const pct = tasks.length === 0 ? 0 : Math.round((done / tasks.length) * 100)
@@ -162,6 +168,15 @@ export function ProjectDetailPage() {
   function handleRemoveMember(memberId: string) {
     if (!project) return
     updateProject(project.id, { memberIds: project.memberIds.filter((id) => id !== memberId) })
+  }
+
+  function selectView(viewId: string | undefined) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      if (viewId) next.set('view', viewId)
+      else next.delete('view')
+      return next
+    }, { replace: true })
   }
 
   function selectTab(nextTab: TabKey) {
@@ -316,11 +331,12 @@ export function ProjectDetailPage() {
 
         {tab === 'tasks' && (
           <div className="flex flex-col gap-3">
+            <TaskViewTabs project={project} team={team} activeId={activeView?.id} onSelect={selectView} />
             <div className="flex items-center gap-2">
               <Button variant="secondary" size="sm" icon={<Plus size={15} />} onClick={() => setTaskFormOpen(true)} className="self-start">
                 Nova tarefa
               </Button>
-              {tasks.length > 1 && (
+              {!activeView && tasks.length > 1 && (
                 <button
                   onClick={() => setReorderOpen(true)}
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-alt text-text"
@@ -329,7 +345,7 @@ export function ProjectDetailPage() {
                   <SlidersHorizontal size={16} />
                 </button>
               )}
-              {tasks.length > 1 && (
+              {!activeView && tasks.length > 1 && (
                 <button
                   onClick={() => toggleGroupDoneLast(project.id)}
                   className={cn(
@@ -345,6 +361,8 @@ export function ProjectDetailPage() {
             </div>
             {tasks.length === 0 ? (
               <EmptyState icon={<Calendar size={22} />} title="Nenhuma tarefa neste projeto" />
+            ) : displayedTasks.length === 0 ? (
+              <EmptyState icon={<Calendar size={22} />} title="Nenhuma tarefa nesta visualização" description="Mude os filtros pelo menu da visualização." />
             ) : (
               <div className="flex flex-col gap-1">
                 {displayedTasks.map((t) => (
