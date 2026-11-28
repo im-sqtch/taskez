@@ -226,17 +226,25 @@ const inlineInputClass = 'block w-full min-w-0 bg-transparent p-0 text-sm leadin
 
 // Texto e link: mostra o valor; ao clicar, vira campo de digitação no mesmo
 // lugar. No texto, Shift+Enter pula linha e Enter conclui.
+// Enquanto edita, o texto fica só no rascunho local e é salvo ao concluir
+// (ver DraftInput): salvar a cada tecla fazia letras sumirem e a célula piscar.
 function TextCell({ value, label, link, wrap, onChange }: { value: string; label: string; link?: boolean; wrap: boolean; onChange: (value: string) => void }) {
-  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState<string | null>(null)
+  const editing = draft !== null
+  function commit() {
+    if (draft !== null && draft !== value) onChange(draft)
+    setDraft(null)
+  }
+  const setEditing = (on: boolean) => (on ? setDraft(value) : commit())
   if (editing && link) {
     return (
       <input
         autoFocus
         type="url"
         inputMode="url"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onBlur={() => setEditing(false)}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={commit}
         onKeyDown={(event) => { if (event.key === 'Enter' || event.key === 'Escape') event.currentTarget.blur() }}
         placeholder="https://"
         aria-label={`${label}, linha`}
@@ -244,7 +252,7 @@ function TextCell({ value, label, link, wrap, onChange }: { value: string; label
       />
     )
   }
-  if (editing) return <TextAreaCell value={value} label={label} onChange={onChange} onDone={() => setEditing(false)} />
+  if (editing) return <TextAreaCell value={draft} label={label} onChange={setDraft} onDone={commit} />
   return (
     <div className="flex min-h-5 min-w-0 items-center gap-1">
       <button

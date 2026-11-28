@@ -34,6 +34,33 @@ import type {
 
 const now = () => new Date().toISOString()
 
+// Escritas desta sessão em `tasks` (updated_at em ms, da mais antiga para a
+// mais nova). Duas edições seguidas (ex.: duas células de tabela) geram dois
+// ecos do tempo real; se o da primeira chega depois da segunda edição local,
+// ele traria o valor antigo de volta e a tela "piscaria". Ecos de escritas
+// próprias que já foram superadas são ignorados.
+const ownTaskWrites = new Map<string, number[]>()
+
+function stampTaskWrite(taskId: string): string {
+  const stamp = now()
+  const list = ownTaskWrites.get(taskId) ?? []
+  list.push(Date.parse(stamp))
+  ownTaskWrites.set(taskId, list.slice(-50))
+  return stamp
+}
+
+function isStaleOwnEcho(taskId: string, updatedAt: string | null | undefined): boolean {
+  const list = ownTaskWrites.get(taskId)
+  if (!list || !updatedAt) return false
+  const stamp = Date.parse(updatedAt)
+  const latest = list[list.length - 1]
+  if (stamp === latest) {
+    ownTaskWrites.delete(taskId)
+    return false
+  }
+  return list.includes(stamp)
+}
+
 // Notificações sem workspace são de conta (ex.: contato aceitou convite) e
 // por isso aparecem/são afetadas independentemente de qual workspace está
 // ativa — usado por "marcar tudo como lido" e "excluir todas" pra bater
@@ -911,6 +938,7 @@ function setupRealtime() {
         useDataStore.setState((state) => ({ tasks: state.tasks.filter((t) => t.id !== oldId) }))
         return
       }
+      if (isStaleOwnEcho((p.new as TaskRow).id, (p.new as TaskRow).updated_at)) return
       const task = mapTask(p.new as TaskRow)
       useDataStore.setState((state) => {
         if (task.deletedAt) return { tasks: state.tasks.filter((t) => t.id !== task.id) }
@@ -1894,6 +1922,7 @@ export const useDataStore = create<DataState>()(
         if (patch.recurrence && taskBeforePatch && !taskBeforePatch.recurrence) {
           patch = { ...patch, seriesId: id }
         }
+        const updatedAt = stampTaskWrite(id)
         set((state) => {
           const existing = state.tasks.find((t) => t.id === id)
           const notifications = [...state.notifications]
@@ -1917,11 +1946,11 @@ export const useDataStore = create<DataState>()(
             }
           }
           return {
-            tasks: state.tasks.map((t) => (t.id === id ? { ...t, ...patch, updatedAt: now() } : t)),
+            tasks: state.tasks.map((t) => (t.id === id ? { ...t, ...patch, updatedAt } : t)),
             notifications,
           }
         })
-        fireAndForget(supabase.from('tasks').update({ ...taskPatchToRow(patch), updated_at: now() }).eq('id', id))
+        fireAndForget(supabase.from('tasks').update({ ...taskPatchToRow(patch), updated_at: updatedAt }).eq('id', id))
         const resultingStatus = patch.status ?? taskBeforePatch?.status
         const resultingProjectId = patch.projectId ?? taskBeforePatch?.projectId
         if (resultingStatus !== 'done') {

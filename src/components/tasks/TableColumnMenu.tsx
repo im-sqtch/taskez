@@ -2,6 +2,7 @@ import {
   ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, CopyPlus, Calendar, ChevronLeft, ChevronRight, CircleCheck, CircleDollarSign, Hash, Link2, List, Paperclip, Plus, Tags, Trash2, Type, User, Wallet, type LucideIcon,
 } from 'lucide-react'
 import { useState } from 'react'
+import { DraftInput } from '@/components/ui/DraftInput'
 import { DropdownMenu, MenuItem } from '@/components/ui/DropdownMenu'
 import { Sheet } from '@/components/ui/Sheet'
 import { COLUMN_TYPES, OPTION_COLORS, columnType, columnTypeLabel } from '@/lib/taskTables'
@@ -100,9 +101,9 @@ function ColumnMenuPanel({ column, canMoveLeft, canMoveRight, onRename, onChange
 
   return (
     <>
-      <input
+      <DraftInput
         value={column.title}
-        onChange={(event) => onRename(event.target.value)}
+        onCommit={onRename}
         onKeyDown={(event) => { if (event.key === 'Enter') onDone() }}
         placeholder="Nome da coluna"
         aria-label="Nome da coluna"
@@ -158,9 +159,9 @@ export function SelectOptionsSheet({ column, open, onClose, onChange, onDeleteOp
                 />
               ))}
             </DropdownMenu>
-            <input
+            <DraftInput
               value={option.name}
-              onChange={(event) => update(option.id, { name: event.target.value })}
+              onCommit={(name) => update(option.id, { name })}
               aria-label="Nome da opção"
               className="h-10 min-w-0 flex-1 rounded-xl bg-transparent px-2 text-sm text-text outline-none focus:bg-base"
             />

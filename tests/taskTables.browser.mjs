@@ -107,6 +107,7 @@ try {
     const widthBefore = (await itemCell.boundingBox()).width
     await page.getByRole('button', { name: 'Editar Item: Domínio' }).click()
     const itemInput = page.getByRole('textbox', { name: 'Item, linha' })
+    const patchesBeforeTyping = patches.length
     await itemInput.fill('D')
     assert.equal((await itemCell.boundingBox()).width, widthBefore, 'digitar uma letra não muda a largura')
     await itemInput.fill('Domínio .com com um texto bem comprido que não cabe na coluna')
@@ -114,6 +115,9 @@ try {
     // Shift+Enter pula linha; Enter conclui.
     await itemInput.press('Shift+Enter')
     await itemInput.pressSequentially('segunda linha')
+    // Digitar não salva a cada tecla (os ecos do tempo real apagavam letras).
+    await page.waitForTimeout(100)
+    assert.equal(patches.length, patchesBeforeTyping, 'digitar não salva a cada tecla')
     await itemInput.press('Enter')
     assert.equal(lastTable(patches).rows[1].cells['c-name'], 'Domínio .com com um texto bem comprido que não cabe na coluna\nsegunda linha')
     await itemCell.hover()
