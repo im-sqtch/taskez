@@ -7,7 +7,7 @@ Se for preciso fugir deste guia, explique o motivo no PR.
 
 ## Princípios
 
-1. **Mobile first, com desktop em `lg:`.** O app é um PWA pensado para o celular, com conteúdo limitado a `max-w-md`. No desktop (`lg:`, ≥ 1024 px) ele ganha a sidebar e, nas telas de lista, mostra lista e detalhe lado a lado, até `max-w-6xl`.
+1. **Mobile first, com desktop em `lg:`.** O app é um PWA pensado para o celular, com conteúdo limitado a `max-w-md`. No desktop (`lg:`, ≥ 1024 px) ele ganha a sidebar e, nas telas de lista, mostra lista e detalhe lado a lado. Telas com lista e detalhe (Projetos, Tarefas, Calendário) usam a largura toda; as demais ficam até `max-w-6xl`.
 2. **Tema escuro por padrão, com tema claro.** Use sempre os tokens de cor e nunca hexadecimal solto. A única exceção é a cor escolhida pelo usuário para projetos e workspaces, aplicada via `style={{ backgroundColor }}`.
 3. **Consistência acima de criatividade.** O mesmo tipo de elemento tem o mesmo tamanho, canto e cor em todas as telas.
 4. **Textos da interface em português do Brasil**, com acentuação correta e frases curtas.
@@ -196,7 +196,7 @@ Use o componente `DropdownMenu` com `MenuItem` (`src/components/ui/DropdownMenu.
 
 Seguem este padrão `ProjectsLayout` e `TasksLayout`:
 
-- A lista fica à esquerda com `lg:w-[380px] lg:border-r lg:border-border-soft lg:pr-8`, e o detalhe ocupa o resto (`flex-1`).
+- A lista fica à esquerda com `lg:w-[320px] lg:border-r lg:border-border-soft`, sem padding extra: o `px-5` do conteúdo dá o mesmo espaço dos dois lados. O detalhe ocupa o resto (`flex-1`) e a página usa a largura toda, sem `max-w-6xl`.
 - Cada painel rola sozinho (`lg:h-full lg:overflow-y-auto lg:overscroll-contain`) e é marcado com `data-scroll-pane`.
 - Sem nada selecionado, o detalhe mostra um `EmptyState` ("Selecione um …"). No celular, a lista e o detalhe são telas separadas.
 - O layout passa ao detalhe, por `Outlet context`, o `DetailListLayout` (`toggleList`, `listCollapsed`, `listName`) que o `ListCollapseButton` usa.

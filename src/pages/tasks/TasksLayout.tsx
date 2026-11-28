@@ -19,8 +19,8 @@ export function TasksLayout() {
   }, [pathname])
 
   return (
-    <div className="w-full min-w-0 overflow-x-clip lg:flex lg:h-full lg:min-h-0 lg:gap-8">
-      <div data-scroll-pane="tasks-list" className={cn('lg:h-full lg:w-[380px] lg:shrink-0 lg:overflow-y-auto lg:overscroll-contain lg:border-r lg:border-border-soft lg:pr-8 lg:pb-8', hasDetail && (taskListCollapsed ? 'hidden' : 'hidden lg:block'))}>
+    <div className="w-full min-w-0 overflow-x-clip lg:flex lg:h-full lg:min-h-0">
+      <div data-scroll-pane="tasks-list" className={cn('lg:h-full lg:w-[320px] lg:shrink-0 lg:overflow-y-auto lg:overscroll-contain lg:border-r lg:border-border-soft lg:pb-8', hasDetail && (taskListCollapsed ? 'hidden' : 'hidden lg:block'))}>
         <TasksPage selectedId={selectedId} />
       </div>
       <div ref={detailRef} data-scroll-pane="tasks-detail" className={cn('min-w-0 flex-1 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:pb-8', !hasDetail && 'hidden lg:flex lg:min-h-[60vh] lg:items-center lg:justify-center')}>
