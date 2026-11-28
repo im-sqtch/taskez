@@ -196,7 +196,7 @@ Use o componente `DropdownMenu` com `MenuItem` (`src/components/ui/DropdownMenu.
 
 Seguem este padrão `ProjectsLayout` e `TasksLayout`:
 
-- A lista fica à esquerda com `lg:w-[320px] lg:border-r lg:border-border-soft`, sem padding extra: o `px-5` do conteúdo dá o mesmo espaço dos dois lados. O detalhe ocupa o resto (`flex-1`) e a página usa a largura toda, sem `max-w-6xl`.
+- A lista fica à esquerda com `lg:w-[480px] lg:border-r lg:border-border-soft`, sem padding extra: o `px-5` do conteúdo dá o mesmo espaço dos dois lados. O detalhe ocupa o resto (`flex-1`) e a página usa a largura toda, sem `max-w-6xl`.
 - Cada painel rola sozinho (`lg:h-full lg:overflow-y-auto lg:overscroll-contain`) e é marcado com `data-scroll-pane`.
 - Sem nada selecionado, o detalhe mostra um `EmptyState` ("Selecione um …"). No celular, a lista e o detalhe são telas separadas.
 - O layout passa ao detalhe, por `Outlet context`, o `DetailListLayout` (`toggleList`, `listCollapsed`, `listName`) que o `ListCollapseButton` usa.
