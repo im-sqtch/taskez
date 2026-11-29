@@ -21,6 +21,11 @@ const GUTTER_WIDTH = 28
 const ADD_COLUMN_WIDTH = 44
 const DEFAULT_COLUMN_WIDTH = 176
 const MIN_COLUMN_WIDTH = 90
+// Checkbox pode ficar bem fina, só com o ícone (como no Notion).
+const MIN_CHECKBOX_WIDTH = 44
+// Abaixo disso, o cabeçalho mostra só o ícone do tipo.
+const COMPACT_HEADER_WIDTH = 72
+const minWidthOf = (column: TableColumn) => (columnType(column) === 'checkbox' ? MIN_CHECKBOX_WIDTH : MIN_COLUMN_WIDTH)
 const MAX_COLUMN_WIDTH = 640
 
 // Alça de arraste entregue pelas linhas e cabeçalhos ordenáveis.
@@ -227,7 +232,7 @@ function TableBlock({ table, index, context, update, onDelete, onEditOptions }: 
     const startWidth = widthOf(column)
     let width = startWidth
     function move(moveEvent: PointerEvent) {
-      width = Math.round(Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, startWidth + moveEvent.clientX - startX)))
+      width = Math.round(Math.min(MAX_COLUMN_WIDTH, Math.max(minWidthOf(column), startWidth + moveEvent.clientX - startX)))
       setResizing({ columnId: column.id, width })
     }
     function end() {
@@ -317,6 +322,7 @@ function TableBlock({ table, index, context, update, onDelete, onEditOptions }: 
                         <>
                           <TableColumnMenu
                             column={column}
+                            compact={widthOf(column) < COMPACT_HEADER_WIDTH}
                             canMoveLeft={columnIndex > 0}
                             canMoveRight={columnIndex < table.columns.length - 1}
                             dragHandle={drag}
@@ -388,7 +394,8 @@ function TableBlock({ table, index, context, update, onDelete, onEditOptions }: 
                             }}
                             className={cn('h-px border-b border-r border-border-soft p-0', wrap ? 'align-top' : 'align-middle')}
                           >
-                            <CopyableCell text={cellText(column, row.cells[column.id], lookup)}>
+                            {/* Checkbox estreita: sem o botão de copiar, que cobriria o ícone. */}
+                            <CopyableCell text={columnType(column) === 'checkbox' && widthOf(column) < COMPACT_HEADER_WIDTH ? '' : cellText(column, row.cells[column.id], lookup)}>
                               <TableCell
                                 column={column}
                                 value={row.cells[column.id] ?? emptyCell(columnType(column))}

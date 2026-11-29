@@ -33,13 +33,15 @@ interface TableColumnMenuProps {
   onEditOptions: () => void
   onInsert: (side: -1 | 1) => void
   onDuplicate: () => void
+  // Coluna estreita: o cabeçalho mostra só o ícone do tipo.
+  compact?: boolean
   // Alça do arraste (dnd-kit): o próprio cabeçalho é arrastado para os lados.
   dragHandle?: { ref: (element: HTMLElement | null) => void; props: Record<string, unknown> }
 }
 
 // Cabeçalho da coluna: ao clicar, abre o menu para renomear, trocar o tipo,
 // mover e excluir a coluna.
-export function TableColumnMenu({ column, canMoveLeft, canMoveRight, onRename, onChangeType, onMove, onDelete, onEditOptions, onInsert, onDuplicate, dragHandle }: TableColumnMenuProps) {
+export function TableColumnMenu({ column, canMoveLeft, canMoveRight, onRename, onChangeType, onMove, onDelete, onEditOptions, onInsert, onDuplicate, compact, dragHandle }: TableColumnMenuProps) {
   const type = columnType(column)
   const Icon = COLUMN_ICONS[type]
   return (
@@ -55,11 +57,11 @@ export function TableColumnMenu({ column, canMoveLeft, canMoveRight, onRename, o
           aria-haspopup="menu"
           aria-expanded={open}
           aria-label={`Opções da coluna ${column.title || 'sem nome'}`}
-          title="Clique para editar · arraste para mover"
+          title={compact ? `${column.title || 'Sem nome'} · clique para editar · arraste para mover` : 'Clique para editar · arraste para mover'}
           className="flex min-h-11 w-full cursor-pointer items-center gap-1.5 px-2 text-left text-[13px] font-medium text-text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent lg:min-h-9"
         >
           <Icon size={14} className="shrink-0 text-text-faint" />
-          <span className="min-w-0 flex-1 truncate">{column.title || 'Sem nome'}</span>
+          {!compact && <span className="min-w-0 flex-1 truncate">{column.title || 'Sem nome'}</span>}
         </button>
       )}
     >
