@@ -299,6 +299,24 @@ try {
     await page.keyboard.press('Escape')
     console.log('PASS desktop: cálculos no rodapé das colunas')
 
+    // Checkbox pode ficar fininha, só com o ícone (cabeçalho e células).
+    const doneResizer = page.getByRole('separator', { name: 'Redimensionar coluna Feito' })
+    await doneResizer.scrollIntoViewIfNeeded()
+    const doneBox = await doneResizer.boundingBox()
+    await page.mouse.move(doneBox.x + doneBox.width / 2, doneBox.y + 10)
+    await page.mouse.down()
+    await page.mouse.move(doneBox.x - 300, doneBox.y + 10, { steps: 6 })
+    await page.mouse.up()
+    await eventually(() => lastTable(patches).columns.find((column) => column.id === 'c-done')?.width === 44, `checkbox encolhe até 44 px (${lastTable(patches).columns.find((column) => column.id === 'c-done')?.width})`)
+    const doneHeader = page.getByRole('button', { name: 'Opções da coluna Feito' })
+    assert.equal((await doneHeader.innerText()).trim(), '', 'cabeçalho só com o ícone')
+    const checkbox = page.getByRole('button', { name: /^Feito: .*Alternar$/ }).first()
+    const checkboxBox = await checkbox.boundingBox()
+    const columnBox = await doneHeader.boundingBox()
+    assert.ok(checkboxBox.x >= columnBox.x && checkboxBox.x + checkboxBox.width <= columnBox.x + columnBox.width + 1, 'o ícone da checkbox cabe na coluna')
+    await page.locator('table').first().screenshot({ path: path.join(process.env.TEMP, 'taskTables-checkbox.png') })
+    console.log('PASS desktop: checkbox fininha só com o ícone')
+
     assert.deepEqual(errors, [])
     await context.close()
   }
