@@ -409,7 +409,7 @@ function TableBlock({ table, index, context, update, onDelete, onEditOptions }: 
             <tfoot>
               <tr>
                 <td className="p-0" />
-                {/* "+ Nova linha" e, abaixo de cada coluna, o cálculo (como no Notion). */}
+                {/* "+" (nova linha) e, abaixo de cada coluna, o cálculo (como no Notion). */}
                 {table.columns.map((column, columnIndex) => (
                   <td key={column.id} className="group/calc p-0 align-middle">
                     <div className="flex min-w-0 items-center">
@@ -417,9 +417,11 @@ function TableBlock({ table, index, context, update, onDelete, onEditOptions }: 
                         <button
                           type="button"
                           onClick={() => update((current) => ({ ...current, rows: [...current.rows, newRow(current.columns)] }))}
-                          className="flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap px-2 text-left text-sm text-text-faint transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent lg:min-h-9"
+                          aria-label="Nova linha"
+                          title="Nova linha"
+                          className="flex min-h-11 shrink-0 items-center px-2 text-text-faint transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent lg:min-h-9"
                         >
-                          <Plus size={15} /> Nova linha
+                          <Plus size={15} />
                         </button>
                       )}
                       <div className="min-w-0 flex-1">
