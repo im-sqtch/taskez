@@ -22,6 +22,7 @@ export function TableCalcMenu({ column, result, onChange }: TableCalcMenuProps) 
     <DropdownMenu
       label={`Calcular ${column.title}`}
       align="right"
+      blockTrigger
       renderTrigger={({ open, toggle }) => (
         <button
           type="button"
