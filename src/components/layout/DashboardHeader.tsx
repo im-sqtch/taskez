@@ -1,5 +1,4 @@
 import { Bell, SlidersHorizontal } from 'lucide-react'
-import { useState } from 'react'
 import { Avatar } from '@/components/ui/Avatar'
 import { WorkspaceSwitcherSheet } from '@/components/workspace/WorkspaceSwitcherSheet'
 import { useAuthStore } from '@/store/authStore'
@@ -15,7 +14,9 @@ export function DashboardHeader({ onCustomize }: { onCustomize: () => void }) {
   const pendingInvites = usePendingInvites(user?.id)
   const openNotifications = useUiStore((s) => s.openNotifications)
 
-  const [workspaceSheetOpen, setWorkspaceSheetOpen] = useState(false)
+  const workspaceSheetOpen = useUiStore((s) => s.workspaceSwitcherOpen)
+  const openWorkspaceSwitcher = useUiStore((s) => s.openWorkspaceSwitcher)
+  const closeWorkspaceSwitcher = useUiStore((s) => s.closeWorkspaceSwitcher)
 
   const unreadCount = notifications.filter((n) => !n.read).length + pendingInvites.length
   const firstName = user?.name.split(' ')[0] ?? ''
@@ -23,7 +24,7 @@ export function DashboardHeader({ onCustomize }: { onCustomize: () => void }) {
   return (
     <header className="sticky top-0 z-20 flex items-center justify-between bg-base px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-2">
       <div className="min-w-0">
-        <button onClick={() => setWorkspaceSheetOpen(true)} className="flex items-center gap-3">
+        <button onClick={openWorkspaceSwitcher} className="flex items-center gap-3">
           {user && <Avatar name={user.name} color={user.avatarColor} src={user.avatarUrl} size="md" />}
           <div className="text-left">
             <p className="text-xs text-text-muted">
@@ -34,7 +35,7 @@ export function DashboardHeader({ onCustomize }: { onCustomize: () => void }) {
         </button>
       </div>
 
-      <WorkspaceSwitcherSheet open={workspaceSheetOpen} onClose={() => setWorkspaceSheetOpen(false)} />
+      <WorkspaceSwitcherSheet open={workspaceSheetOpen} onClose={closeWorkspaceSwitcher} />
 
       <div className="flex shrink-0 items-center gap-2">
         <button

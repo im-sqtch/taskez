@@ -4,6 +4,10 @@ interface UiState {
   quickCreateOpen: boolean
   searchOpen: boolean
   notificationsOpen: boolean
+  // Seletor de workspaces do Início (também aberto ao tocar em Início na tab bar).
+  workspaceSwitcherOpen: boolean
+  openWorkspaceSwitcher: () => void
+  closeWorkspaceSwitcher: () => void
   // Painel de notificações "encaixado" ao lado da sidebar no desktop — estado
   // separado do `notificationsOpen` (usado pelo modal mobile) porque as regras
   // de fechamento são diferentes: este só fecha ao clicar em outro item da
@@ -27,6 +31,9 @@ export const useUiStore = create<UiState>((set) => ({
   quickCreateOpen: false,
   searchOpen: false,
   notificationsOpen: false,
+  workspaceSwitcherOpen: false,
+  openWorkspaceSwitcher: () => set({ workspaceSwitcherOpen: true }),
+  closeWorkspaceSwitcher: () => set({ workspaceSwitcherOpen: false }),
   desktopNotificationsOpen: false,
   quickCreateDueDate: undefined,
   setQuickCreateDueDate: (date) => set({ quickCreateDueDate: date }),
