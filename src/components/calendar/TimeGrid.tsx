@@ -58,7 +58,9 @@ export function TimeGrid({ days, todayKey, byDay, projectsById, onCreate, onOpen
           const key = dateKey(date)
           const today = key === todayKey
           return (
-            <div key={key} className={cn('flex min-w-0 flex-1 flex-col gap-1 border-l border-border-soft py-2.5', single ? 'items-start px-4' : 'items-center')}>
+            <div key={key} className={cn('flex min-w-0 flex-1 flex-col border-l border-border-soft py-2.5', single ? 'items-start px-4' : 'items-center')}>
+              {/* Dia da semana e número centralizados entre si, também no modo Dia (alinhado à esquerda). */}
+              <div className="flex flex-col items-center gap-1">
               <span className={cn('text-[11px] font-semibold uppercase', today ? 'text-accent' : 'text-text-muted')}>{WEEKDAY_LABELS[date.getDay()]}</span>
               <button
                 type="button"
@@ -68,6 +70,7 @@ export function TimeGrid({ days, todayKey, byDay, projectsById, onCreate, onOpen
               >
                 {date.getDate()}
               </button>
+              </div>
             </div>
           )
         })}
