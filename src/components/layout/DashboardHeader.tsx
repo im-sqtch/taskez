@@ -1,4 +1,4 @@
-import { Bell, SlidersHorizontal } from 'lucide-react'
+import { Bell } from 'lucide-react'
 import { Avatar } from '@/components/ui/Avatar'
 import { WorkspaceSwitcherSheet } from '@/components/workspace/WorkspaceSwitcherSheet'
 import { useAuthStore } from '@/store/authStore'
@@ -7,7 +7,7 @@ import { useCurrentWorkspace, useCurrentWorkspaceNotifications } from '@/store/d
 import { useUiStore } from '@/store/uiStore'
 import { greeting } from '@/lib/utils'
 
-export function DashboardHeader({ onCustomize }: { onCustomize: () => void }) {
+export function DashboardHeader() {
   const user = useAuthStore((s) => s.currentUser())
   const currentWorkspace = useCurrentWorkspace()
   const notifications = useCurrentWorkspaceNotifications()
@@ -47,15 +47,6 @@ export function DashboardHeader({ onCustomize }: { onCustomize: () => void }) {
           {unreadCount > 0 && (
             <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-danger ring-2 ring-surface" />
           )}
-        </button>
-        <button
-          type="button"
-          onClick={onCustomize}
-          aria-label="Personalizar painel"
-          title="Personalizar painel"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <SlidersHorizontal size={20} />
         </button>
       </div>
     </header>

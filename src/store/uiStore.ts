@@ -6,6 +6,10 @@ interface UiState {
   notificationsOpen: boolean
   // Seletor de workspaces do Início (também aberto ao tocar em Início na tab bar).
   workspaceSwitcherOpen: boolean
+  // "Personalizar painel" do Início (aberto pelo menu do seletor de workspaces).
+  customizeDashboardOpen: boolean
+  openCustomizeDashboard: () => void
+  closeCustomizeDashboard: () => void
   openWorkspaceSwitcher: () => void
   closeWorkspaceSwitcher: () => void
   // Painel de notificações "encaixado" ao lado da sidebar no desktop — estado
@@ -32,6 +36,9 @@ export const useUiStore = create<UiState>((set) => ({
   searchOpen: false,
   notificationsOpen: false,
   workspaceSwitcherOpen: false,
+  customizeDashboardOpen: false,
+  openCustomizeDashboard: () => set({ customizeDashboardOpen: true }),
+  closeCustomizeDashboard: () => set({ customizeDashboardOpen: false }),
   openWorkspaceSwitcher: () => set({ workspaceSwitcherOpen: true }),
   closeWorkspaceSwitcher: () => set({ workspaceSwitcherOpen: false }),
   desktopNotificationsOpen: false,

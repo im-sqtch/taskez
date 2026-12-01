@@ -58,7 +58,7 @@ try {
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(`${base}/dashboard`)
-    await page.getByRole('button', { name: 'Personalizar painel' }).waitFor()
+    await page.getByText(/^(Bom dia|Boa tarde|Boa noite),/).first().waitFor()
     const modules = await page.evaluate(() => Object.fromEntries(['dataStore', 'pomodoroStore'].map((name) => [name, performance.getEntriesByType('resource').find((entry) => entry.name.includes(`/src/store/${name}.ts`))?.name ?? `/src/store/${name}.ts`])))
     await page.evaluate(async (modules) => {
       const store = (await import(modules.dataStore)).useDataStore

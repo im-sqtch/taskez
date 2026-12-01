@@ -1,7 +1,8 @@
-import { Check, FolderKanban, Layers, LogOut, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Check, FolderKanban, Layers, LayoutDashboard, LogOut, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
+import { DropdownMenu, MenuItem } from '@/components/ui/DropdownMenu'
 import { Field } from '@/components/ui/Input'
 import { Sheet } from '@/components/ui/Sheet'
 import { cn } from '@/lib/utils'
@@ -9,6 +10,8 @@ import { confirmAction } from '@/store/confirmStore'
 import { useDataStore } from '@/store/dataStore'
 import type { Workspace } from '@/types'
 import { useOnChange } from '@/lib/useOnChange'
+import { useNavigate } from 'react-router-dom'
+import { useUiStore } from '@/store/uiStore'
 
 interface WorkspaceSwitcherSheetProps {
   open: boolean
@@ -28,6 +31,8 @@ export function WorkspaceSwitcherSheet({ open, onClose }: WorkspaceSwitcherSheet
   const updateWorkspace = useDataStore((s) => s.updateWorkspace)
   const deleteWorkspace = useDataStore((s) => s.deleteWorkspace)
   const leaveWorkspace = useDataStore((s) => s.leaveWorkspace)
+  const openCustomizeDashboard = useUiStore((s) => s.openCustomizeDashboard)
+  const navigate = useNavigate()
 
   const [view, setView] = useState<'list' | 'form'>('list')
   const [editing, setEditing] = useState<Workspace | undefined>(undefined)
@@ -48,8 +53,7 @@ export function WorkspaceSwitcherSheet({ open, onClose }: WorkspaceSwitcherSheet
     setView('form')
   }
 
-  function openEdit(workspace: Workspace, e: React.MouseEvent) {
-    e.stopPropagation()
+  function openEdit(workspace: Workspace) {
     setEditing(workspace)
     setName(workspace.name)
     setColor(workspace.color)
@@ -58,8 +62,7 @@ export function WorkspaceSwitcherSheet({ open, onClose }: WorkspaceSwitcherSheet
     setView('form')
   }
 
-  function handleDelete(workspace: Workspace, e: React.MouseEvent) {
-    e.stopPropagation()
+  function handleDelete(workspace: Workspace) {
     confirmAction({
       title: 'Excluir workspace',
       description: `Essa ação não pode ser desfeita. Todos os projetos, tarefas e a equipe de "${workspace.name}" serão apagados.`,
@@ -70,8 +73,15 @@ export function WorkspaceSwitcherSheet({ open, onClose }: WorkspaceSwitcherSheet
     })
   }
 
-  function handleLeave(workspace: Workspace, e: React.MouseEvent) {
-    e.stopPropagation()
+  // O painel é de cada workspace: troca para ela e abre o Início personalizando.
+  function customizeDashboard(workspace: Workspace) {
+    if (workspace.id !== currentWorkspaceId) switchWorkspace(workspace.id)
+    onClose()
+    navigate('/dashboard')
+    openCustomizeDashboard()
+  }
+
+  function handleLeave(workspace: Workspace) {
     confirmAction({
       title: 'Sair da workspace',
       description: `Sair de "${workspace.name}"? Você perde acesso a ela, mas ela continua existindo para os outros membros.`,
@@ -213,19 +223,39 @@ export function WorkspaceSwitcherSheet({ open, onClose }: WorkspaceSwitcherSheet
                 </p>
               </div>
               {isCurrent && <Check size={16} className="shrink-0 text-accent" />}
-              <button onClick={(e) => openEdit(w, e)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text-faint hover:text-accent" aria-label={`Editar ${w.name}`}>
-                <Pencil size={14} />
-              </button>
-              {workspaces.length > 1 && workspaceRoles[w.id] === 'owner' && (
-                <button onClick={(e) => handleDelete(w, e)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text-faint hover:text-danger" aria-label={`Excluir ${w.name}`}>
-                  <Trash2 size={14} />
-                </button>
-              )}
-              {workspaces.length > 1 && workspaceRoles[w.id] !== 'owner' && (
-                <button onClick={(e) => handleLeave(w, e)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text-faint hover:text-danger" aria-label={`Sair de ${w.name}`}>
-                  <LogOut size={14} />
-                </button>
-              )}
+              {/* Menu "…": os cliques nele não podem chegar à linha (que troca de workspace). */}
+              <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} className="shrink-0">
+                <DropdownMenu
+                  label={`Opções de ${w.name}`}
+                  align="right"
+                  renderTrigger={({ open: menuOpen, toggle }) => (
+                    <button
+                      type="button"
+                      onClick={toggle}
+                      aria-haspopup="menu"
+                      aria-expanded={menuOpen}
+                      aria-label={`Opções de ${w.name}`}
+                      title="Opções"
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-text-faint hover:text-accent"
+                    >
+                      <MoreHorizontal size={16} />
+                    </button>
+                  )}
+                >
+                  {(close) => (
+                    <>
+                      <MenuItem icon={<Pencil size={14} />} label="Editar workspace" onClick={() => { close(); openEdit(w) }} />
+                      <MenuItem icon={<LayoutDashboard size={14} />} label="Personalizar painel" onClick={() => { close(); customizeDashboard(w) }} />
+                      {workspaces.length > 1 && workspaceRoles[w.id] === 'owner' && (
+                        <MenuItem icon={<Trash2 size={14} />} label="Excluir workspace" danger onClick={() => { close(); handleDelete(w) }} />
+                      )}
+                      {workspaces.length > 1 && workspaceRoles[w.id] !== 'owner' && (
+                        <MenuItem icon={<LogOut size={14} />} label="Sair da workspace" danger onClick={() => { close(); handleLeave(w) }} />
+                      )}
+                    </>
+                  )}
+                </DropdownMenu>
+              </span>
             </div>
           )
         })}

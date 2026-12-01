@@ -142,6 +142,17 @@ try {
   await page.getByRole('heading', { name: 'Workspaces', exact: true }).waitFor()
   console.log('PASS celular: Início ativo abre o seletor de workspaces')
 
+  // Seletor de workspaces: editar, personalizar painel e excluir no menu "…".
+  assert.equal(await page.getByRole('button', { name: 'Personalizar painel' }).count(), 0, 'sem o botão no Início')
+  await page.getByRole('button', { name: 'Opções de Meu workspace', exact: true }).click()
+  const wsMenu = page.getByRole('menu', { name: 'Opções de Meu workspace' })
+  await wsMenu.getByRole('menuitem', { name: 'Editar workspace' }).waitFor()
+  await wsMenu.getByRole('menuitem', { name: 'Personalizar painel' }).click()
+  await page.getByRole('heading', { name: 'Workspaces', exact: true }).waitFor({ state: 'hidden' })
+  await page.getByRole('heading', { name: 'Personalizar Painel' }).waitFor()
+  assert.ok(page.url().endsWith('/dashboard'))
+  console.log('PASS workspaces: menu "…" com editar e personalizar painel')
+
   // Tela da tarefa aberta direto (app recém-carregado): setas de navegação
   // presentes, e editar, reordenar subtarefas e excluir ficam no menu "…".
   responses.tasks[0].subtasks = [{ id: 's1', title: 'Um', done: false }, { id: 's2', title: 'Dois', done: false }]
