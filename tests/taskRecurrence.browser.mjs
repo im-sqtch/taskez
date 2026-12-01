@@ -121,7 +121,7 @@ try {
   const yesterday = '2026-11-15T12:00:00.000Z'
   const recurring = {
     ...task, createdAt: yesterday, updatedAt: yesterday, recurrence: { frequency: 'daily' }, seriesId: task.id,
-    dueDate: '2026-11-16T00:00:00.000Z', status: 'done', notFulfilled: true, completedAt: yesterday,
+    dueDate: '2026-11-15T00:00:00.000Z', status: 'done', notFulfilled: true, completedAt: yesterday,
     subtasks: [{ id: 'sub-1', title: 'Capítulo', done: true, notFulfilled: true }],
     comments: [{ id: 'comment-1', authorId: 'test-user', text: 'Concluído', createdAt: yesterday }], links: ['https://example.com'],
   }
@@ -133,7 +133,7 @@ try {
   assert.equal(next.seriesId, recurring.id)
   assert.equal(next.recurrence.frequency, 'daily')
   assert.equal(next.createdAt, '2026-11-16T03:00:00.000Z')
-  assert.equal(next.dueDate, '2026-11-17T00:00:00.000Z')
+  assert.equal(next.dueDate, '2026-11-16T00:00:00.000Z')
   assert.equal(next.status, 'todo')
   assert.equal(next.notFulfilled, false)
   assert.equal(next.completedAt, undefined)
@@ -152,9 +152,9 @@ try {
   assert.equal(standalone.tasks[1].projectId, undefined)
   const expired = await generate([project], [{ ...recurring, recurrence: { frequency: 'daily', endDate: '2026-11-15T00:00:00.000Z' } }])
   assert.equal(expired.tasks.length, 1)
-  const weekly = await generate([project], [{ ...recurring, recurrence: { frequency: 'weekly', weekdays: [2] } }])
+  const weekly = await generate([project], [{ ...recurring, recurrence: { frequency: 'weekly', weekdays: [1] } }])
   assert.equal(weekly.tasks.length, 2)
-  const monthly = await generate([project], [{ ...recurring, recurrence: { frequency: 'monthly', dayOfMonth: 17 } }])
+  const monthly = await generate([project], [{ ...recurring, recurrence: { frequency: 'monthly', dayOfMonth: 16 } }])
   assert.equal(monthly.tasks.length, 2)
   console.log('PASS standalone, weekly, monthly, and end date')
 

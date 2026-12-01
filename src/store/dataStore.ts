@@ -505,7 +505,7 @@ async function generateDueRecurrences(userId: string) {
   for (const task of state.tasks) {
     if (!task.recurrence) continue
     try {
-      // Com prazo, a série segue os dias do prazo (ver taskCycleAnchor).
+      // A série segue a data de início, ou o prazo (ver taskCycleAnchor).
       const cycle = taskCycleAnchor(task)
       const { dueOffset: offset, startOffset } = cycle
       const appearance = dueTaskCycle(task.recurrence, cycle, today)
