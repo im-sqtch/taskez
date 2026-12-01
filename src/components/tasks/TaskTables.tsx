@@ -260,7 +260,8 @@ function TableBlock({ table, index, context, update, onDelete, onEditOptions }: 
 
   return (
     <section className="flex flex-col gap-1">
-      <div className="flex items-center gap-1" style={{ paddingLeft: GUTTER_WIDTH }}>
+      {/* Mesma largura da tabela: o "…" acompanha a borda direita dela, e não a do painel. */}
+      <div className="flex items-center gap-1" style={{ paddingLeft: GUTTER_WIDTH, maxWidth: tableWidth }}>
         <DraftInput
           value={table.title ?? ''}
           onCommit={(title) => update((current) => ({ ...current, title }))}

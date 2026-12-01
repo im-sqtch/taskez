@@ -320,6 +320,13 @@ try {
     await page.locator('table').first().screenshot({ path: path.join(process.env.TEMP, 'taskTables-checkbox.png') })
     console.log('PASS desktop: checkbox fininha só com o ícone')
 
+    // O "…" da tabela acompanha a borda direita da tabela, e não a do painel.
+    const tableBox = await page.locator('table').first().boundingBox()
+    const tableMenuBox = await page.getByRole('button', { name: 'Opções da tabela' }).first().boundingBox()
+    const right = (box) => box.x + box.width
+    assert.ok(Math.abs(right(tableMenuBox) - right(tableBox)) <= 1, `"…" alinhado à borda da tabela (${right(tableMenuBox)} x ${right(tableBox)})`)
+    console.log('PASS desktop: menu da tabela acompanha a largura dela')
+
     // Opção de recorrência da coluna checkbox: alterna entre manter e desmarcar.
     await doneHeader.click()
     await page.getByRole('menuitem', { name: 'Recorrência: manter marcado' }).click()
