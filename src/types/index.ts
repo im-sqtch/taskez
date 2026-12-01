@@ -40,6 +40,9 @@ export interface TableColumn {
   width?: number
   // Cálculo mostrado no rodapé da coluna (ver src/lib/tableCalc.ts).
   calc?: TableCalc
+  // Checkbox: no próximo ciclo de uma recorrência, 'clear' traz as linhas
+  // desmarcadas; sem valor (ou 'keep'), copia os valores do ciclo anterior.
+  recurrence?: 'keep' | 'clear'
 }
 
 export type TableCalc =
