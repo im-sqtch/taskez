@@ -1,7 +1,7 @@
 import { ArrowUpDown, Copy, Filter, LayoutList, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { DropdownMenu, MenuItem } from '@/components/ui/DropdownMenu'
-import { activeFilterCount, newTaskView } from '@/lib/taskViews'
+import { activeFilterCount, allTasksView, newTaskView } from '@/lib/taskViews'
 import { cn } from '@/lib/utils'
 import { confirmAction } from '@/store/confirmStore'
 import { useDataStore } from '@/store/dataStore'
@@ -14,8 +14,6 @@ interface TaskViewTabsProps {
   // Id da visualização ativa (undefined = "Todas").
   activeId?: string
   onSelect: (id: string | undefined) => void
-  // "Editar ordenação" da aba Todas (ordem manual das tarefas).
-  onEditAllOrder: () => void
   // Botões que vêm antes das visualizações, na mesma linha (Nova tarefa etc.).
   children?: ReactNode
 }
@@ -28,12 +26,17 @@ const tabClass = (active: boolean) =>
 
 // Abas de visualização da aba Tarefas do projeto, como no Notion: "Todas" +
 // as visualizações salvas (filtros e ordenação) + o botão de criar.
-export function TaskViewTabs({ project, team, activeId, onSelect, onEditAllOrder, children }: TaskViewTabsProps) {
+export function TaskViewTabs({ project, team, activeId, onSelect, children }: TaskViewTabsProps) {
   const setProjectTaskViews = useDataStore((s) => s.setProjectTaskViews)
+  const setProjectAllTasksSort = useDataStore((s) => s.setProjectAllTasksSort)
   const views = project.taskViews
-  const [editing, setEditing] = useState<{ view: TaskView; isNew: boolean } | null>(null)
+  const [editing, setEditing] = useState<{ view: TaskView; isNew: boolean; sortOnly?: boolean } | null>(null)
 
   function save(view: TaskView) {
+    if (editing?.sortOnly) {
+      setProjectAllTasksSort(project.id, view.sort)
+      return
+    }
     const exists = views.some((item) => item.id === view.id)
     setProjectTaskViews(project.id, exists ? views.map((item) => (item.id === view.id ? view : item)) : [...views, view])
     onSelect(view.id)
@@ -48,7 +51,7 @@ export function TaskViewTabs({ project, team, activeId, onSelect, onEditAllOrder
 
   // "Todas" vira uma visualização salva sem filtros, logo depois dela.
   function duplicateAll() {
-    const copy = newTaskView(crypto.randomUUID(), 'Todas (cópia)')
+    const copy = newTaskView(crypto.randomUUID(), 'Todas (cópia)', allTasksView(project).sort)
     setProjectTaskViews(project.id, [copy, ...views])
     onSelect(copy.id)
   }
@@ -105,7 +108,7 @@ export function TaskViewTabs({ project, team, activeId, onSelect, onEditAllOrder
             >
               {(close) => (
                 <>
-                  <MenuItem icon={<ArrowUpDown size={14} />} label="Editar ordenação" onClick={() => { close(); onEditAllOrder() }} />
+                  <MenuItem icon={<ArrowUpDown size={14} />} label="Editar ordenação" onClick={() => { close(); setEditing({ view: allTasksView(project), isNew: false, sortOnly: true }) }} />
                   <MenuItem icon={<Copy size={14} />} label="Duplicar" onClick={() => { close(); duplicateAll() }} />
                 </>
               )}
@@ -158,7 +161,7 @@ export function TaskViewTabs({ project, team, activeId, onSelect, onEditAllOrder
           </button>
         </div>
       </div>
-      <TaskViewSheet open={Boolean(editing)} onClose={() => setEditing(null)} view={editing?.view ?? null} isNew={editing?.isNew ?? false} team={team} onSave={save} />
+      <TaskViewSheet open={Boolean(editing)} onClose={() => setEditing(null)} view={editing?.view ?? null} isNew={editing?.isNew ?? false} sortOnly={editing?.sortOnly} team={team} onSave={save} />
     </>
   )
 }

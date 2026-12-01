@@ -99,10 +99,19 @@ try {
   await copy.waitFor()
   assert.equal(await copy.locator('svg').count(), 0, 'a aba ativa não mostra mais a setinha')
   await page.getByRole('tab', { name: 'Todas', exact: true }).click()
-  await page.getByRole('tab', { name: 'Todas', exact: true }).click()
+  // Só abre o menu depois que a Todas virou a aba ativa.
+  await page.getByRole('tab', { name: 'Todas', exact: true, selected: true }).click()
+  assert.equal(await page.getByRole('button', { name: 'Agrupar tarefas concluídas no fim' }).count(), 0)
   await allMenu.getByRole('menuitem', { name: 'Editar ordenação' }).click()
-  await page.getByRole('heading', { name: 'Ordenar Tarefas' }).waitFor()
-  console.log('PASS tarefas: "+" só com ícone, menu da Todas (ordenação e duplicar) e sem setinha')
+  await page.getByRole('heading', { name: 'Editar ordenação' }).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Manual', exact: true }).count(), 0, 'sem ordenação manual')
+  assert.equal(await page.getByLabel('Nome').count(), 0, 'só a ordenação, sem nome nem filtros')
+  await page.getByRole('button', { name: 'Título', exact: true }).click()
+  await page.getByRole('radio', { name: 'Decrescente' }).click()
+  const saved = page.waitForRequest((request) => request.method() === 'PATCH' && request.postDataJSON()?.all_tasks_sort)
+  await page.getByRole('button', { name: 'Salvar ordenação', exact: true }).click()
+  assert.deepEqual((await saved).postDataJSON().all_tasks_sort, { field: 'title', direction: 'desc' })
+  console.log('PASS tarefas: "+" só com ícone, menu da Todas (ordenação igual às visualizações, sem manual) e sem setinha')
 
   // Arquivos: os dois botões lado a lado.
   await page.goto(`${base}/projects/${project.id}?tab=files`)

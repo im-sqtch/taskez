@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { activeFilterCount, applyTaskView, newTaskView } from '../src/lib/taskViews.ts'
+import { activeFilterCount, allTasksView, applyTaskView, newTaskView } from '../src/lib/taskViews.ts'
 
 const base = { workspaceId: 'w', status: 'todo', priority: 'medium', assigneeIds: [], subtasks: [], comments: [], links: [], createdAt: '2026-11-01T12:00:00.000Z', updatedAt: '2026-11-01T12:00:00.000Z' }
 const today = new Date(2026, 10, 28, 12)
@@ -17,22 +17,31 @@ const view = (filters = {}, sort = {}) => {
   return { ...v, filters: { ...v.filters, ...filters }, sort: { ...v.sort, ...sort } }
 }
 
-test('sem filtros, mantém a ordem manual', () => {
-  assert.deepEqual(ids(applyTaskView(tasks, view(), today)), ['a', 'b', 'c', 'd', 'e'])
+test('sem filtros, o padrão é prazo crescente (sem prazo no fim)', () => {
+  assert.deepEqual(ids(applyTaskView(tasks, view(), today)), ['b', 'c', 'e', 'a', 'd'])
   assert.equal(activeFilterCount(view()), 0)
+})
+
+test('visualização antiga com ordenação manual usa o padrão', () => {
+  assert.deepEqual(ids(applyTaskView(tasks, view({}, { field: 'manual', direction: 'asc' }), today)), ['b', 'c', 'e', 'a', 'd'])
+})
+
+test('a Todas usa a ordenação guardada no projeto', () => {
+  assert.deepEqual(ids(applyTaskView(tasks, allTasksView({}), today)), ['b', 'c', 'e', 'a', 'd'])
+  assert.deepEqual(ids(applyTaskView(tasks, allTasksView({ allTasksSort: { field: 'title', direction: 'desc' } }), today)), ['e', 'd', 'c', 'a', 'b'])
 })
 
 test('filtra por status, prioridade e responsável', () => {
   assert.deepEqual(ids(applyTaskView(tasks, view({ statuses: ['done'] }), today)), ['c'])
   assert.deepEqual(ids(applyTaskView(tasks, view({ priorities: ['high', 'urgent'] }), today)), ['b', 'c', 'e'])
-  assert.deepEqual(ids(applyTaskView(tasks, view({ assigneeIds: ['m1', 'm2'] }), today)), ['a', 'e'])
+  assert.deepEqual(ids(applyTaskView(tasks, view({ assigneeIds: ['m1', 'm2'] }), today)), ['e', 'a'])
   assert.equal(activeFilterCount(view({ statuses: ['done'], due: 'today' })), 2)
 })
 
 test('filtra por prazo', () => {
   assert.deepEqual(ids(applyTaskView(tasks, view({ due: 'overdue' }), today)), ['b'])
   assert.deepEqual(ids(applyTaskView(tasks, view({ due: 'today' }), today)), ['e'])
-  assert.deepEqual(ids(applyTaskView(tasks, view({ due: 'week' }), today)), ['a', 'e'])
+  assert.deepEqual(ids(applyTaskView(tasks, view({ due: 'week' }), today)), ['e', 'a'])
   assert.deepEqual(ids(applyTaskView(tasks, view({ due: 'none' }), today)), ['d'])
 })
 

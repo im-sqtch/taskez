@@ -27,6 +27,7 @@ import type {
   TaskStatus,
   TaskTable,
   TaskView,
+  TaskViewSort,
   TeamMember,
   WidgetSize,
   Workspace,
@@ -130,6 +131,7 @@ interface ProjectRow {
   recurrence: RecurrenceRule | null
   series_id: string | null
   task_views: TaskView[] | null
+  all_tasks_sort: TaskViewSort | null
   deleted_at: string | null
   deleted_by: string | null
 }
@@ -214,6 +216,7 @@ function mapProject(row: ProjectRow): Project {
     recurrence: row.recurrence ?? undefined,
     seriesId: row.series_id ?? undefined,
     taskViews: row.task_views ?? [],
+    allTasksSort: row.all_tasks_sort ?? undefined,
     deletedAt: row.deleted_at ?? undefined,
     deletedBy: row.deleted_by ?? undefined,
   }
@@ -572,6 +575,7 @@ async function generateDueRecurrences(userId: string) {
         recurrence: project.recurrence ?? null,
         series_id: project.seriesId ?? null,
         task_views: project.taskViews ?? [],
+        all_tasks_sort: project.allTasksSort ?? null,
       }),
     ),
   )
@@ -820,6 +824,7 @@ interface DataState {
   deleteTask: (id: string) => void
   // Salva as visualizações da aba Tarefas do projeto, sem gerar notificação.
   setProjectTaskViews: (projectId: string, views: TaskView[]) => void
+  setProjectAllTasksSort: (projectId: string, sort: TaskViewSort) => void
   // Reordena as tarefas cujo id está em `orderedIds` (0..n-1, na ordem dada) —
   // quem chama já filtrou pelo projeto (ou grupo) que está sendo reordenado.
   reorderTasks: (orderedIds: string[]) => void
@@ -1962,6 +1967,10 @@ export const useDataStore = create<DataState>()(
       setProjectTaskViews: (projectId, views) => {
         set((state) => ({ projects: state.projects.map((p) => (p.id === projectId ? { ...p, taskViews: views } : p)) }))
         fireAndForget(supabase.from('projects').update({ task_views: views }).eq('id', projectId))
+      },
+      setProjectAllTasksSort: (projectId, sort) => {
+        set((state) => ({ projects: state.projects.map((p) => (p.id === projectId ? { ...p, allTasksSort: sort } : p)) }))
+        fireAndForget(supabase.from('projects').update({ all_tasks_sort: sort }).eq('id', projectId))
       },
       // Vai para a lixeira (soft-delete) — ver Etapa 2 da correção #8.
       deleteTask: (id) => {

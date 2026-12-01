@@ -158,7 +158,13 @@ export interface TaskView {
     assigneeIds: string[]
     due: TaskViewDue
   }
-  sort: { field: TaskViewSortField; direction: 'asc' | 'desc' }
+  sort: TaskViewSort
+}
+
+export interface TaskViewSort {
+  // 'manual' só aparece em visualizações antigas e é lido como o padrão.
+  field: TaskViewSortField
+  direction: 'asc' | 'desc'
 }
 
 export interface Project {
@@ -179,6 +185,8 @@ export interface Project {
   seriesId?: string
   // Visualizações salvas da aba Tarefas, na ordem das abas.
   taskViews: TaskView[]
+  // Ordenação da visualização "Todas" (sem valor = prazo, crescente).
+  allTasksSort?: TaskViewSort
   // Ver comentário equivalente em Task — só preenchidos na tela de Lixeira.
   deletedAt?: string
   deletedBy?: string

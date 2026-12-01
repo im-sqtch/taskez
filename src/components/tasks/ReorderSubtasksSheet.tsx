@@ -21,7 +21,7 @@ export function ReorderSubtasksSheet({ open, onClose, taskId }: ReorderSubtasksS
   const [draft, setDraft] = useState<Subtask[]>([])
 
   // Copia as subtarefas só ao abrir (ou trocar de tarefa): reagir a cada mudança
-  // reiniciaria o rascunho a cada movimento (mesma ideia de ReorderTasksSheet).
+  // reiniciaria o rascunho a cada movimento.
   useOnChange(open ? taskId : null, (openTaskId) => { if (openTaskId !== null) setDraft(subtasks ?? []) })
 
   function reorder(oldIndex: number, newIndex: number) {
