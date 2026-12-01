@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { CustomizeDashboardSheet } from '@/components/dashboard/CustomizeDashboardSheet'
 import { DashboardHeader } from '@/components/layout/DashboardHeader'
+import { useUiStore } from '@/store/uiStore'
 import { GameHudSlot } from '@/components/game'
 import { CalendarWidget } from '@/components/widgets/CalendarWidget'
 import { ProfileCardWidget } from '@/components/widgets/ProfileCardWidget'
@@ -27,7 +28,8 @@ const widgetComponents: Record<WidgetType, React.ComponentType<{ size: WidgetSiz
 export function DashboardPage() {
   const layout = useWorkspaceLayout()
   const migrateProfileSizeIfNeeded = useDataStore((s) => s.migrateProfileSizeIfNeeded)
-  const [customizeOpen, setCustomizeOpen] = useState(false)
+  const customizeOpen = useUiStore((s) => s.customizeDashboardOpen)
+  const closeCustomize = useUiStore((s) => s.closeCustomizeDashboard)
 
   useEffect(() => {
     migrateProfileSizeIfNeeded()
@@ -37,7 +39,7 @@ export function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <DashboardHeader onCustomize={() => setCustomizeOpen(true)} />
+      <DashboardHeader />
       <GameHudSlot variant="compact" className="px-5 lg:hidden" />
       <div className="grid grid-cols-1 gap-4 px-5 lg:grid-cols-2">
         {visibleWidgets.map((w) => {
@@ -50,7 +52,7 @@ export function DashboardPage() {
           )
         })}
       </div>
-      <CustomizeDashboardSheet open={customizeOpen} onClose={() => setCustomizeOpen(false)} />
+      <CustomizeDashboardSheet open={customizeOpen} onClose={closeCustomize} />
     </div>
   )
 }
