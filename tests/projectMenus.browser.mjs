@@ -99,7 +99,8 @@ try {
   await copy.waitFor()
   assert.equal(await copy.locator('svg').count(), 0, 'a aba ativa não mostra mais a setinha')
   await page.getByRole('tab', { name: 'Todas', exact: true }).click()
-  await page.getByRole('tab', { name: 'Todas', exact: true }).click()
+  // Só abre o menu depois que a Todas virou a aba ativa.
+  await page.getByRole('tab', { name: 'Todas', exact: true, selected: true }).click()
   assert.equal(await page.getByRole('button', { name: 'Agrupar tarefas concluídas no fim' }).count(), 0)
   await allMenu.getByRole('menuitem', { name: 'Editar ordenação' }).click()
   await page.getByRole('heading', { name: 'Editar ordenação' }).waitFor()
