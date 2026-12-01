@@ -1,13 +1,13 @@
 // Visualizações da aba Tarefas do projeto: filtros e ordenação, como no
 // Notion. Funções puras; quem guarda as visualizações é o projeto (dataStore).
 import { addDays, dateKey, dueDateKey } from './calendar.ts'
-import type { Priority, Task, TaskStatus, TaskView, TaskViewDue, TaskViewSortField } from '@/types'
+import type { Priority, Project, Task, TaskStatus, TaskView, TaskViewDue, TaskViewSort, TaskViewSortField } from '@/types'
 
 export const STATUS_LABELS: Record<TaskStatus, string> = { todo: 'A fazer', in_progress: 'Em andamento', done: 'Concluída' }
 export const PRIORITY_LABELS: Record<Priority, string> = { low: 'Baixa', medium: 'Média', high: 'Alta', urgent: 'Urgente' }
 export const DUE_LABELS: Record<TaskViewDue, string> = { any: 'Qualquer', overdue: 'Atrasadas', today: 'Hoje', week: 'Próximos 7 dias', none: 'Sem prazo' }
-export const SORT_LABELS: Record<TaskViewSortField, string> = {
-  manual: 'Manual',
+// Sem "Manual": toda visualização, inclusive a Todas, ordena por um campo.
+export const SORT_LABELS: Record<Exclude<TaskViewSortField, 'manual'>, string> = {
   dueDate: 'Prazo',
   priority: 'Prioridade',
   title: 'Título',
@@ -18,8 +18,20 @@ export const SORT_LABELS: Record<TaskViewSortField, string> = {
 const PRIORITY_RANK: Record<Priority, number> = { low: 0, medium: 1, high: 2, urgent: 3 }
 const STATUS_RANK: Record<TaskStatus, number> = { todo: 0, in_progress: 1, done: 2 }
 
-export function newTaskView(id: string, name = 'Nova visualização'): TaskView {
-  return { id, name, filters: { statuses: [], priorities: [], assigneeIds: [], due: 'any' }, sort: { field: 'manual', direction: 'asc' } }
+export const DEFAULT_TASK_SORT: TaskViewSort = { field: 'dueDate', direction: 'asc' }
+
+// Ordenação manual não existe mais: visualizações antigas com ela usam o padrão.
+export function normalizeSort(sort: TaskViewSort | undefined): TaskViewSort {
+  return !sort || sort.field === 'manual' ? DEFAULT_TASK_SORT : sort
+}
+
+export function newTaskView(id: string, name = 'Nova visualização', sort: TaskViewSort = DEFAULT_TASK_SORT): TaskView {
+  return { id, name, filters: { statuses: [], priorities: [], assigneeIds: [], due: 'any' }, sort }
+}
+
+// A visualização "Todas": sem filtros, com a ordenação guardada no projeto.
+export function allTasksView(project: Pick<Project, 'allTasksSort'>): TaskView {
+  return newTaskView('all', 'Todas', normalizeSort(project.allTasksSort))
 }
 
 // Quantos filtros estão ligados (para o resumo da aba).
@@ -59,13 +71,14 @@ export function applyTaskView(tasks: Task[], view: TaskView, today: Date): Task[
     && (priorities.length === 0 || priorities.includes(task.priority))
     && (assigneeIds.length === 0 || task.assigneeIds.some((id) => assigneeIds.includes(id)))
     && matchesDue(task, due, todayKey, weekEndKey))
-  const sign = view.sort.direction === 'desc' ? -1 : 1
+  const sort = normalizeSort(view.sort)
+  const sign = sort.direction === 'desc' ? -1 : 1
   return filtered.sort((a, b) => {
-    if (view.sort.field === 'dueDate') {
+    if (sort.field === 'dueDate') {
       if (!a.dueDate || !b.dueDate) return Number(!a.dueDate) - Number(!b.dueDate) || a.order - b.order
       const byDay = `${dueDateKey(a.dueDate)} ${a.dueTime ?? '99:99'}`.localeCompare(`${dueDateKey(b.dueDate)} ${b.dueTime ?? '99:99'}`)
       return sign * byDay || a.order - b.order
     }
-    return sign * compare(a, b, view.sort.field) || a.order - b.order
+    return sign * compare(a, b, sort.field) || a.order - b.order
   })
 }

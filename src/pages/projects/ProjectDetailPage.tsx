@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
-  ListChecks,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -23,7 +22,6 @@ import { ProjectChat } from '@/components/projects/ProjectChat'
 import { ProjectFiles } from '@/components/projects/ProjectFiles'
 import { ProjectFormSheet } from '@/components/projects/ProjectFormSheet'
 import { TaskViewTabs } from '@/components/projects/TaskViewTabs'
-import { ReorderTasksSheet } from '@/components/tasks/ReorderTasksSheet'
 import { TaskFormSheet } from '@/components/tasks/TaskFormSheet'
 import { TaskRow } from '@/components/tasks/TaskRow'
 import { Avatar } from '@/components/ui/Avatar'
@@ -35,13 +33,12 @@ import { LinksList } from '@/components/ui/LinksField'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { cn, formatDate } from '@/lib/utils'
 import { ownAuthorIds } from '@/lib/ownAuthorIds'
-import { applyTaskView } from '@/lib/taskViews'
+import { allTasksView, applyTaskView } from '@/lib/taskViews'
 import { useRegisterTaskNav } from '@/store/taskNavStore'
 import { confirmAction } from '@/store/confirmStore'
 import { useChatReadStore, useLastChatReadAt } from '@/store/chatReadStore'
 import { useDataStore } from '@/store/dataStore'
 import { useAuthStore } from '@/store/authStore'
-import { useGroupDoneLast, useTaskSortStore } from '@/store/taskSortStore'
 
 const tabs = [
   { key: 'overview', label: 'Visão geral' },
@@ -92,9 +89,6 @@ export function ProjectDetailPage() {
   const [editOpen, setEditOpen] = useState(false)
   const [taskFormOpen, setTaskFormOpen] = useState(false)
   const [inviteOpen, setInviteOpen] = useState(false)
-  const [reorderOpen, setReorderOpen] = useState(false)
-  const groupDoneLast = useGroupDoneLast(id ?? '')
-  const toggleGroupDoneLast = useTaskSortStore((s) => s.toggleGroupDoneLast)
 
   const latestChatMessageAt = chatMessages
     .filter((message) => message.projectId === id)
@@ -120,11 +114,8 @@ export function ProjectDetailPage() {
 
   // Visualização salva escolhida na aba Tarefas (fica na URL, como a aba).
   const activeView = project?.taskViews.find((view) => view.id === searchParams.get('view'))
-  const displayedTasks = activeView
-    ? applyTaskView(tasks, activeView, new Date())
-    : groupDoneLast
-      ? [...tasks].sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done'))
-      : tasks
+  // Sem visualização escolhida, vale a "Todas": sem filtros, com a ordenação do projeto.
+  const displayedTasks = project ? applyTaskView(tasks, activeView ?? allTasksView(project), new Date()) : tasks
   useRegisterTaskNav(`project:${id}`, displayedTasks.map((t) => t.id))
 
   if (!project) {
@@ -347,7 +338,7 @@ export function ProjectDetailPage() {
 
         {tab === 'tasks' && (
           <div className="flex flex-col gap-3">
-            <TaskViewTabs project={project} team={team} activeId={activeView?.id} onSelect={selectView} onEditAllOrder={() => setReorderOpen(true)}>
+            <TaskViewTabs project={project} team={team} activeId={activeView?.id} onSelect={selectView}>
               <button
                 type="button"
                 onClick={() => setTaskFormOpen(true)}
@@ -357,19 +348,6 @@ export function ProjectDetailPage() {
               >
                 <Plus size={16} />
               </button>
-              {!activeView && tasks.length > 1 && (
-                <button
-                  onClick={() => toggleGroupDoneLast(project.id)}
-                  className={cn(
-                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
-                    groupDoneLast ? 'bg-accent text-white' : 'bg-surface-alt text-text',
-                  )}
-                  aria-label="Agrupar tarefas concluídas no fim"
-                  aria-pressed={groupDoneLast}
-                >
-                  <ListChecks size={16} />
-                </button>
-              )}
             </TaskViewTabs>
             {tasks.length === 0 ? (
               <EmptyState icon={<Calendar size={22} />} title="Nenhuma tarefa neste projeto" />
@@ -425,7 +403,6 @@ export function ProjectDetailPage() {
       <ProjectFormSheet open={editOpen} onClose={() => setEditOpen(false)} project={project} />
       <TaskFormSheet open={taskFormOpen} onClose={() => setTaskFormOpen(false)} defaultProjectId={project.id} />
       <InviteMemberSheet open={inviteOpen} onClose={() => setInviteOpen(false)} project={project} />
-      <ReorderTasksSheet open={reorderOpen} onClose={() => setReorderOpen(false)} tasks={tasks} />
     </div>
   )
 }

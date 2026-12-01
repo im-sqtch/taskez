@@ -4,10 +4,10 @@ import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { Field, FieldLabel } from '@/components/ui/Input'
 import { Sheet } from '@/components/ui/Sheet'
-import { DUE_LABELS, PRIORITY_LABELS, SORT_LABELS, STATUS_LABELS } from '@/lib/taskViews'
+import { DUE_LABELS, normalizeSort, PRIORITY_LABELS, SORT_LABELS, STATUS_LABELS } from '@/lib/taskViews'
 import { useOnChange } from '@/lib/useOnChange'
 import { cn } from '@/lib/utils'
-import type { Priority, TaskStatus, TaskView, TaskViewDue, TaskViewSortField, TeamMember } from '@/types'
+import type { Priority, TaskStatus, TaskView, TaskViewDue, TeamMember } from '@/types'
 
 interface TaskViewSheetProps {
   open: boolean
@@ -16,6 +16,8 @@ interface TaskViewSheetProps {
   view: TaskView | null
   isNew: boolean
   team: TeamMember[]
+  // Só a ordenação (visualização Todas): sem nome nem filtros.
+  sortOnly?: boolean
   onSave: (view: TaskView) => void
 }
 
@@ -39,11 +41,11 @@ function toggle<T>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value]
 }
 
-export function TaskViewSheet({ open, onClose, view, isNew, team, onSave }: TaskViewSheetProps) {
+export function TaskViewSheet({ open, onClose, view, isNew, team, sortOnly = false, onSave }: TaskViewSheetProps) {
   const [draft, setDraft] = useState<TaskView | null>(view)
 
   useOnChange(open && view ? view.id : null, (key) => {
-    if (key !== null) setDraft(view)
+    if (key !== null && view) setDraft({ ...view, sort: normalizeSort(view.sort) })
   })
 
   if (!draft) return null
@@ -61,14 +63,15 @@ export function TaskViewSheet({ open, onClose, view, isNew, team, onSave }: Task
     <Sheet
       open={open}
       onClose={onClose}
-      title={isNew ? 'Nova visualização' : 'Editar visualização'}
+      title={sortOnly ? 'Editar ordenação' : isNew ? 'Nova visualização' : 'Editar visualização'}
       footer={
         <Button fullWidth size="lg" onClick={handleSave} disabled={!draft.name.trim()}>
-          {isNew ? 'Criar visualização' : 'Salvar alterações'}
+          {sortOnly ? 'Salvar ordenação' : isNew ? 'Criar visualização' : 'Salvar alterações'}
         </Button>
       }
     >
       <div className="flex flex-col gap-5">
+        {!sortOnly && (<>
         <Field label="Nome" placeholder="Ex: Minhas tarefas urgentes" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} autoFocus />
 
         <div className="flex flex-col gap-2">
@@ -118,16 +121,18 @@ export function TaskViewSheet({ open, onClose, view, isNew, team, onSave }: Task
           </div>
         </div>
 
+        </>)}
+
         <div className="flex flex-col gap-2">
           <FieldLabel>Ordenar por</FieldLabel>
           <div className="flex flex-wrap gap-2">
-            {(Object.keys(SORT_LABELS) as TaskViewSortField[]).map((field) => (
+            {(Object.keys(SORT_LABELS) as (keyof typeof SORT_LABELS)[]).map((field) => (
               <Chip key={field} active={sort.field === field} onClick={() => setSort({ field, direction: field === 'priority' ? 'desc' : 'asc' })}>
                 {SORT_LABELS[field]}
               </Chip>
             ))}
           </div>
-          {sort.field !== 'manual' && (
+          {(
             <div className="flex gap-1 self-start rounded-full bg-surface p-1" role="radiogroup" aria-label="Direção da ordenação">
               {(['asc', 'desc'] as const).map((direction) => (
                 <button
