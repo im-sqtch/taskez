@@ -62,6 +62,9 @@ export interface TaskTable {
   title?: string
   // Quebrar texto nas células: crescem na vertical em vez de cortar o conteúdo.
   wrap?: boolean
+  // Ordenação ativa: toda alteração na tabela reordena as linhas por ela.
+  // Arrastar ou mover uma linha à mão desliga a ordenação.
+  sort?: { columnId: string; direction: 'asc' | 'desc' }
   columns: TableColumn[]
   rows: { id: string; cells: Record<string, TableCellValue> }[]
 }

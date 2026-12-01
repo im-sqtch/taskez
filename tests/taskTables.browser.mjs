@@ -36,7 +36,7 @@ const responses = {
   tasks: [row],
 }
 
-async function setup(contextOptions) {
+async function setup(contextOptions, tables) {
   const context = await browser.newContext({ timezoneId: 'America/Sao_Paulo', ...contextOptions })
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base })
   await context.route('**/src/store/authStore.ts*', (route) => route.fulfill({
@@ -51,13 +51,14 @@ async function setup(contextOptions) {
     const request = route.request()
     if (request.method() === 'PATCH' && request.url().includes('/rest/v1/tasks')) patches.push(request.postDataJSON())
     const name = Object.keys(responses).find((item) => request.url().includes(`/rest/v1/${item}`))
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(name ? responses[name] : []) })
+    const body = name === 'tasks' && tables ? [{ ...row, tables }] : name ? responses[name] : []
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
   })
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(`${base}/tasks/task-1`)
-  await page.getByText('Hospedagem').waitFor()
+  await page.getByText(tables ? 'Planejar site' : 'Hospedagem').first().waitFor()
   return { context, page, patches, errors }
 }
 
@@ -332,8 +333,8 @@ try {
     const sortBy = async (direction) => {
       await page.getByRole('button', { name: 'Opções da tabela' }).first().click()
       await page.getByRole('menuitem', { name: 'Ordenar por' }).click()
-      await page.getByRole('menuitem', { name: 'Valor' }).click()
-      await page.getByRole('menuitem', { name: direction, exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Valor', exact: true }).or(page.getByRole('menuitemradio', { name: 'Valor', exact: true })).click()
+      await page.getByRole('menuitem', { name: direction, exact: true }).or(page.getByRole('menuitemradio', { name: direction, exact: true })).click()
     }
     await sortBy('Decrescente')
     await eventually(() => {
@@ -357,6 +358,62 @@ try {
     await eventually(() => lastTable(patches).columns.find((column) => column.id === 'c-done')?.recurrence === 'keep', 'recorrência manter salva na coluna')
     await page.keyboard.press('Escape')
     console.log('PASS desktop: opção de recorrência da coluna checkbox')
+
+    assert.deepEqual(errors, [])
+    await context.close()
+  }
+
+  // Ordenação ativa: reordenar opções do select e editar células reordenam as linhas.
+  {
+    const sorted = {
+      id: 'table-sort',
+      title: 'Prioridades',
+      sort: { columnId: 's-status', direction: 'asc' },
+      columns: [
+        { id: 's-name', title: 'Item' },
+        { id: 's-status', title: 'Status', type: 'select', options: [{ id: 'o-a', name: 'Alta', color: '#F5455C' }, { id: 'o-b', name: 'Baixa', color: '#3B9EFF' }] },
+      ],
+      rows: [
+        { id: 'y', cells: { 's-name': 'Ypsilon', 's-status': 'o-a' } },
+        { id: 'x', cells: { 's-name': 'Xis', 's-status': 'o-b' } },
+        { id: 'z', cells: { 's-name': 'Zeta', 's-status': '' } },
+      ],
+    }
+    const { context, page, patches, errors } = await setup({ viewport: { width: 1280, height: 900 } }, [sorted])
+    const ids = () => lastTable(patches)?.rows.map((item) => item.id).join('')
+    await page.getByRole('button', { name: 'Opções da coluna Status' }).getByLabel('Ordem crescente').waitFor()
+
+    // Arrastar "Baixa" para cima de "Alta" no diálogo de opções.
+    await page.getByRole('button', { name: 'Opções da coluna Status' }).click()
+    await page.getByRole('menuitem', { name: 'Editar opções' }).click()
+    const handleBox = await page.getByRole('button', { name: 'Arrastar opção Baixa' }).boundingBox()
+    const targetBox = await page.getByRole('button', { name: 'Arrastar opção Alta' }).boundingBox()
+    await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + 4, { steps: 8 })
+    await page.mouse.up()
+    await eventually(() => lastTable(patches)?.columns[1].options.map((option) => option.name).join() === 'Baixa,Alta', 'opções reordenadas')
+    assert.equal(ids(), 'xyz', 'as linhas seguem a nova ordem das opções')
+    await page.screenshot({ path: path.join(process.env.TEMP, 'taskTables-sort.png') })
+    await page.getByRole('button', { name: 'Fechar' }).click()
+    await page.getByRole('heading', { name: 'Editar opções' }).waitFor({ state: 'detached' }).catch(() => {})
+    await page.waitForTimeout(400)
+    console.log('PASS desktop: arrastar opções do select reordena a tabela ordenada')
+
+    // Editar uma célula mantém a ordenação: Zeta vira "Baixa" e sobe.
+    await page.getByRole('button', { name: 'Status: escolher opção' }).nth(2).click()
+    await page.getByRole('menuitem', { name: 'Baixa' }).or(page.getByRole('menuitemradio', { name: 'Baixa' })).first().click()
+    await page.keyboard.press('Escape')
+    await eventually(() => ids() === 'xzy', `edição reordena (${ids()})`)
+    console.log('PASS desktop: editar célula respeita a ordenação ativa')
+
+    // Remover ordenação pelo menu.
+    await page.getByRole('button', { name: 'Opções da tabela' }).click()
+    await page.getByRole('menuitem', { name: /^Ordenar por: Status/ }).click()
+    await page.getByRole('menuitem', { name: 'Remover ordenação' }).click()
+    await eventually(() => lastTable(patches).sort === undefined, 'ordenação removida')
+    assert.equal(await page.getByLabel('Ordem crescente').count(), 0)
+    console.log('PASS desktop: remover ordenação')
 
     assert.deepEqual(errors, [])
     await context.close()

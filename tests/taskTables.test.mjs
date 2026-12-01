@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cellText, convertColumn, formatNumber, moveItem, nextCheckbox, parseDateText, parseNumber, sortRows, tablesForNextCycle } from '../src/lib/taskTables.ts'
+import { cellText, convertColumn, formatNumber, moveItem, nextCheckbox, parseDateText, parseNumber, applyTableSort, sortRows, tablesForNextCycle } from '../src/lib/taskTables.ts'
 
 const lookup = { members: [{ id: 'm1', name: 'Ana Souza' }, { id: 'm2', name: 'Bruno' }], files: [{ id: 'f1', name: 'contrato.pdf' }] }
 
@@ -146,4 +146,19 @@ test('ordena as linhas por coluna, com vazios sempre no fim', () => {
   assert.equal(order('status', 'asc'), 'cadb')
   assert.equal(order('feito', 'asc'), 'bdca')
   assert.equal(table.rows[0].id, 'a', 'não altera a tabela original')
+})
+
+test('ordenação ativa: reaplica e desliga se a coluna sumiu', () => {
+  const table = {
+    id: 't1',
+    sort: { columnId: 'n', direction: 'desc' },
+    columns: [{ id: 'n', title: 'Valor', type: 'number' }],
+    rows: [{ id: 'a', cells: { n: '1' } }, { id: 'b', cells: { n: '3' } }, { id: 'c', cells: { n: '' } }],
+  }
+  assert.deepEqual(applyTableSort(table, lookup).rows.map((row) => row.id), ['b', 'a', 'c'])
+  const semColuna = applyTableSort({ ...table, columns: [] }, lookup)
+  assert.equal(semColuna.sort, undefined)
+  assert.deepEqual(semColuna.rows.map((row) => row.id), ['a', 'b', 'c'])
+  const { sort: _s, ...semOrdenacao } = table
+  assert.equal(applyTableSort(semOrdenacao, lookup), semOrdenacao)
 })

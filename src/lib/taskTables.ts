@@ -217,6 +217,17 @@ export function sortRows(table: TaskTable, columnId: string, direction: SortDire
   return { ...table, rows: keyed.map((item) => item.row) }
 }
 
+// Aplica a ordenação ativa da tabela (se houver). Se a coluna ordenada foi
+// excluída, a ordenação é desligada e as linhas ficam como estão.
+export function applyTableSort(table: TaskTable, lookup: TableLookup): TaskTable {
+  if (!table.sort) return table
+  if (!table.columns.some((column) => column.id === table.sort!.columnId)) {
+    const { sort: _removed, ...rest } = table
+    return rest
+  }
+  return sortRows(table, table.sort.columnId, table.sort.direction, lookup)
+}
+
 function normalizeName(name: string) {
   return name.trim().toLocaleLowerCase('pt-BR')
 }
