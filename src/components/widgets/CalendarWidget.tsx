@@ -1,6 +1,8 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Card } from '@/components/ui/Card'
+import { OccurrenceRow } from '@/components/calendar/ListViews'
+import { isOccurrence } from '@/components/calendar/calendarShared'
 import { TaskRow } from '@/components/tasks/TaskRow'
 import {
   WEEKDAY_LABELS,
@@ -15,19 +17,21 @@ import {
   monthGrid,
   weekGrid,
 } from '@/lib/calendar'
+import { projectRecurringTasks } from '@/lib/recurrenceProjection'
 import { cn } from '@/lib/utils'
 import { widgetContentSize } from '@/lib/widgetCatalog'
-import { useDataStore, useWorkspaceTasks } from '@/store/dataStore'
+import { useWorkspaceProjects, useWorkspaceTasks } from '@/store/dataStore'
 import type { Task, WidgetSize } from '@/types'
 
 // Além disso a célula fica apertada demais em meses cheios.
 const MAX_DOTS = 3
 
-// Pendentes primeiro: quem já concluiu a tarefa não precisa dela no topo da lista.
+// Pendentes primeiro: quem já concluiu a tarefa não precisa dela no topo da
+// lista. As ocorrências previstas das recorrentes vêm depois das reais.
 function byPendingFirst(a: Task, b: Task): number {
   const aDone = a.status === 'done' ? 1 : 0
   const bDone = b.status === 'done' ? 1 : 0
-  return aDone - bDone
+  return aDone - bDone || Number(isOccurrence(a)) - Number(isOccurrence(b))
 }
 
 function TaskDots({ tasks, colorOf }: { tasks: Task[]; colorOf: (task: Task) => string | undefined }) {
@@ -87,15 +91,17 @@ function DayCell({ date, tasks, selected, isToday, muted, colorOf, onSelect }: D
 export function CalendarWidget({ size }: { size: WidgetSize }) {
   const content = widgetContentSize(size)
   const tasks = useWorkspaceTasks()
-  const projects = useDataStore((s) => s.projects)
+  const projects = useWorkspaceProjects()
   const [cursor, setCursor] = useState(() => new Date())
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
 
   const todayKey = dateKey(new Date())
 
+  // Como na tela Calendário: as próximas ocorrências das recorrentes (60 dias)
+  // aparecem junto com as tarefas reais, só para exibição.
   const tasksByDay = useMemo(() => {
     const map = new Map<string, Task[]>()
-    for (const task of tasks) {
+    for (const task of [...tasks, ...projectRecurringTasks(tasks, projects, new Date())]) {
       if (!task.dueDate) continue
       const key = dueDateKey(task.dueDate)
       const list = map.get(key)
@@ -104,7 +110,7 @@ export function CalendarWidget({ size }: { size: WidgetSize }) {
     }
     for (const list of map.values()) list.sort(byPendingFirst)
     return map
-  }, [tasks])
+  }, [tasks, projects])
 
   const projectColors = useMemo(() => new Map(projects.map((p) => [p.id, p.color])), [projects])
   // Tarefa sem projeto não tem cor própria; a bolinha cai no cinza neutro.
@@ -128,8 +134,9 @@ export function CalendarWidget({ size }: { size: WidgetSize }) {
   const expanded = selectedKey && selectedTasks.length > 0 && (
     <div className="flex flex-col gap-1 border-t border-border-soft pt-3">
       <p className="px-1 text-xs font-semibold text-text-faint">{formatFullDate(keyToDate(selectedKey))}</p>
-      {selectedTasks.map((task) => (
-        <TaskRow key={task.id} task={task} />
+      {selectedTasks.map((task) => (isOccurrence(task)
+        ? <OccurrenceRow key={task.id} task={task} to={`/tasks/${task.occurrenceOf}`} />
+        : <TaskRow key={task.id} task={task} />
       ))}
     </div>
   )
