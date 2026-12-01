@@ -69,7 +69,7 @@ function TimeInput({ id, label, value, onChange }: { id: string; label: string; 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <label className="flex h-13 min-w-0 items-center gap-2 rounded-2xl border border-border bg-surface px-3.5 text-sm text-text transition-colors focus-within:border-accent">
+      <label className="ui-field flex h-13 min-w-0 items-center gap-2 rounded-2xl border border-border bg-surface px-3.5 text-sm text-text transition-colors focus-within:border-accent">
         <input
           id={id}
           type="time"
@@ -91,7 +91,7 @@ function DateButton({ label, value, onClick }: { label: string; value: string; o
         type="button"
         onClick={onClick}
         aria-label={`${label}: ${value ? formatShortDate(value) : 'Nenhum'}`}
-        className="flex h-13 items-center gap-2 rounded-2xl border border-border bg-surface px-3.5 text-left text-sm text-text outline-none transition-colors focus:border-accent"
+        className="ui-field flex h-13 items-center gap-2 rounded-2xl border border-border bg-surface px-3.5 text-left text-sm text-text outline-none transition-colors focus:border-accent"
       >
         <CalendarIcon size={16} className="shrink-0 text-text-faint" />
         <span className={cn('flex-1 truncate', !value && 'text-text-faint')}>{value ? formatShortDate(value) : 'Nenhum'}</span>
@@ -383,7 +383,7 @@ export function TaskFormSheet({ open, onClose, task, defaultProjectId, defaultDu
             <button
               type="button"
               onClick={() => setProjectSheetOpen(true)}
-              className="flex h-13 items-center gap-2 rounded-2xl border border-border bg-surface px-3.5 text-left text-sm text-text outline-none transition-colors focus:border-accent"
+              className="ui-field flex h-13 items-center gap-2 rounded-2xl border border-border bg-surface px-3.5 text-left text-sm text-text outline-none transition-colors focus:border-accent"
             >
               <FolderKanban size={16} className="shrink-0 text-text-faint" />
               <span className={cn('flex-1 truncate', !projectId && 'text-text-faint')}>

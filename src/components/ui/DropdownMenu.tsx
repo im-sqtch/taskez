@@ -106,7 +106,7 @@ export function DropdownMenu({ label, align = 'left', width = 'auto', blockTrigg
           ref={panelRef}
           role="menu"
           aria-label={label}
-          className="fixed z-50 overflow-y-auto rounded-2xl border border-border bg-surface p-1.5 shadow-lg"
+          className="ui-menu fixed z-50 overflow-y-auto rounded-2xl border border-border bg-surface p-1.5 shadow-lg"
           style={{ top: position.top, bottom: position.bottom, left: position.left, width: position.width, maxHeight: position.maxHeight }}
         >
           {children(() => setOpen(false))}

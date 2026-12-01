@@ -56,10 +56,19 @@ try {
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
 
+    const theme = () => page.evaluate(() => document.documentElement.getAttribute('data-theme'))
+
     // Sem ativar: nada do modo aparece, nem nas configurações.
     await page.goto(`${base}/settings`)
     await page.getByRole('heading', { name: 'Configurações' }).waitFor()
     assert.equal(await page.getByText('Modo game').count(), 0)
+    assert.equal(await page.getByRole('button', { name: 'Game', exact: true }).count(), 0, 'sem o tema Game para quem não ativou')
+    // Tema game salvo de outra conta no mesmo aparelho não vale aqui.
+    await page.evaluate(() => localStorage.setItem('taskez-theme', JSON.stringify({ state: { theme: 'game' }, version: 0 })))
+    await page.reload()
+    await page.getByRole('heading', { name: 'Configurações' }).waitFor()
+    await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'dark')
+    await page.evaluate(() => localStorage.setItem('taskez-theme', JSON.stringify({ state: { theme: 'dark' }, version: 0 })))
     await page.goto(`${base}/profile`)
     await page.getByRole('heading', { name: 'Perfil' }).waitFor()
     assert.equal(await page.getByRole('progressbar').count(), 0)
@@ -77,6 +86,7 @@ try {
     await page.getByRole('button', { name: 'Bora!' }).click()
     await page.getByRole('dialog', { name: 'Modo game ativado' }).waitFor({ state: 'detached' })
     assert.equal(await dialog.count(), 0, 'a sheet fecha depois de ativar')
+    assert.equal(await theme(), 'game', 'ativar veste o tema game')
     console.log(`PASS ${desktop ? 'desktop' : 'celular'}: código no "Adicionar contato" ativa o modo`)
 
     // Nível e barra no perfil.
@@ -112,13 +122,24 @@ try {
     await page.screenshot({ path: join(process.env.TEMP ?? '/tmp', `game-profile-${desktop ? 'desktop' : 'mobile'}.png`) })
     console.log(`PASS ${desktop ? 'desktop' : 'celular'}: +XP, barra e subida de nível`)
 
-    // Desligar em Configurações esconde tudo, mas mantém a opção para religar.
+    // Tema e sons em Configurações.
     await page.goto(`${base}/settings`)
+    await page.getByRole('button', { name: 'Claro', exact: true }).click()
+    assert.equal(await theme(), 'light')
+    await page.getByRole('button', { name: 'Game', exact: true }).click()
+    assert.equal(await theme(), 'game')
+    await page.getByRole('switch', { name: 'Sons do jogo' }).click()
+    assert.deepEqual(gamePatches.at(-1), { sound_enabled: false })
+    console.log(`PASS ${desktop ? 'desktop' : 'celular'}: tema game e sons nas configurações`)
+
+    // Desligar em Configurações esconde tudo, mas mantém a opção para religar.
     const toggle = page.getByRole('switch', { name: 'Modo game' })
     await toggle.waitFor()
     await toggle.click()
     await page.getByText('Desligado. Seu XP e seu nível ficam guardados.').waitFor()
     assert.deepEqual(gamePatches.at(-1), { enabled: false })
+    assert.equal(await theme(), 'dark', 'desligar volta ao tema escuro')
+    assert.equal(await page.getByRole('button', { name: 'Game', exact: true }).count(), 0)
     await page.goto(`${base}/profile`)
     await page.getByRole('heading', { name: 'Perfil' }).waitFor()
     assert.equal(await page.getByRole('progressbar').filter({ visible: true }).count(), 0)

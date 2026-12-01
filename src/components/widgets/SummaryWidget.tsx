@@ -90,7 +90,7 @@ export function SummaryWidget({ size }: { size: WidgetSize }) {
   ]
 
   return (
-    <Card elevated role="region" aria-label="Progresso da semana" className={cn('relative overflow-hidden bg-gradient-to-br from-accent to-[#5A3FD6] border-none text-white lg:h-full', compact && 'p-3!')}>
+    <Card elevated role="region" aria-label="Progresso da semana" className={cn('relative overflow-hidden bg-gradient-to-br from-accent to-accent-deep border-none text-white lg:h-full', compact && 'p-3!')}>
       <div className="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full bg-white/10" />
       <div className={cn('relative flex flex-col', compact ? 'gap-2' : 'gap-4')}>
         <div className="flex items-center justify-between gap-2">

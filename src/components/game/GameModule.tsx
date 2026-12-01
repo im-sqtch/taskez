@@ -1,12 +1,13 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Gamepad2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Gamepad2, Volume2, VolumeX } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Switch } from '@/components/ui/Switch'
 import { LiquidXpBar } from '@/components/game/LiquidXpBar'
 import { levelForXp, levelName, levelProgress, levelTier, XP_BY_PRIORITY } from '@/lib/game'
+import { playLevelUp, playXpGain, playXpLoss } from '@/lib/gameSound'
 import { cn } from '@/lib/utils'
 import { useGameStore } from '@/store/gameStore'
 
@@ -105,6 +106,18 @@ export function GameLayer() {
     const level = levelForXp(lastChange.to)
     if (level > levelForXp(lastChange.from)) setLevelUp(level)
   }
+
+  // Som de cada mudança (moedinha, perda ou fanfarra de nível), se não estiver silenciado.
+  const soundEnabled = useGameStore((s) => s.profile?.soundEnabled ?? true)
+  const playedChange = useRef(lastChange?.id ?? 0)
+  useEffect(() => {
+    if (!lastChange || lastChange.id === playedChange.current) return
+    playedChange.current = lastChange.id
+    if (!soundEnabled) return
+    if (levelForXp(lastChange.to) > levelForXp(lastChange.from)) playLevelUp()
+    else if (lastChange.to > lastChange.from) playXpGain()
+    else playXpLoss()
+  }, [lastChange, soundEnabled])
 
   useEffect(() => {
     if (chips.length === 0) return
@@ -237,13 +250,14 @@ function Sparkles({ animate }: { animate: boolean }) {
 export function GameSettingsSection() {
   const profile = useGameStore((s) => s.profile)
   const setEnabled = useGameStore((s) => s.setEnabled)
+  const setSoundEnabled = useGameStore((s) => s.setSoundEnabled)
   if (!profile) return null
   const progress = levelProgress(profile.xp)
   return (
     <div className="flex flex-col gap-2 px-5">
       <p className="px-1 text-xs font-bold uppercase tracking-wide text-text-faint">Modo game</p>
       <div className="flex flex-col overflow-hidden rounded-xl bg-surface">
-        <div className="flex items-center gap-3 px-4 py-3.5">
+        <div className="flex items-center gap-3 border-b border-border-soft px-4 py-3.5 last:border-b-0">
           <Gamepad2 size={17} className="text-text-muted" />
           <div className="flex-1">
             <p className="text-sm font-medium text-text">Modo game</p>
@@ -255,6 +269,13 @@ export function GameSettingsSection() {
           </div>
           <Switch checked={profile.enabled} onChange={() => setEnabled(!profile.enabled)} aria-label="Modo game" />
         </div>
+        {profile.enabled && (
+          <div className="flex items-center gap-3 px-4 py-3.5">
+            {profile.soundEnabled ? <Volume2 size={17} className="text-text-muted" /> : <VolumeX size={17} className="text-text-muted" />}
+            <p className="flex-1 text-sm font-medium text-text">Sons do jogo</p>
+            <Switch checked={profile.soundEnabled} onChange={() => setSoundEnabled(!profile.soundEnabled)} aria-label="Sons do jogo" />
+          </div>
+        )}
       </div>
     </div>
   )

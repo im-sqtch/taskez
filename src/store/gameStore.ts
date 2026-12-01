@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { fireAndForget, supabase } from '@/lib/supabase'
+import { useThemeStore } from '@/store/themeStore'
 
 // Modo game: só existe para quem o ativou. O XP é pago pelo banco (gatilhos
 // em tarefas, projetos e timers de foco); aqui só se lê o perfil e se avisa a
@@ -9,11 +10,14 @@ import { fireAndForget, supabase } from '@/lib/supabase'
 interface GameProfileRow {
   enabled: boolean
   xp: number
+  // Coluna mais nova: pode faltar enquanto a migration não foi aplicada.
+  sound_enabled?: boolean
 }
 
 export interface GameProfile {
   enabled: boolean
   xp: number
+  soundEnabled: boolean
 }
 
 export interface XpChange {
@@ -24,6 +28,8 @@ export interface XpChange {
 
 interface GameState {
   userId: string | null
+  // Já se sabe se a conta tem o modo (o perfil do jogo foi lido).
+  loaded: boolean
   // null: a conta nunca ativou o modo.
   profile: GameProfile | null
   lastChange: XpChange | null
@@ -32,6 +38,7 @@ interface GameState {
   load: (userId: string | null) => Promise<void>
   refresh: () => Promise<void>
   setEnabled: (enabled: boolean) => void
+  setSoundEnabled: (enabled: boolean) => void
   checkCode: (code: string) => Promise<string | null>
   redeemCode: (code: string) => Promise<boolean>
   dismissWelcome: () => void
@@ -41,7 +48,7 @@ let channel: RealtimeChannel | null = null
 let changeId = 0
 
 function mapProfile(row: GameProfileRow): GameProfile {
-  return { enabled: row.enabled, xp: row.xp }
+  return { enabled: row.enabled, xp: row.xp, soundEnabled: row.sound_enabled ?? true }
 }
 
 export const useGameStore = create<GameState>()((set, get) => {
@@ -69,13 +76,14 @@ export const useGameStore = create<GameState>()((set, get) => {
 
   return {
     userId: null,
+    loaded: false,
     profile: null,
     lastChange: null,
     justActivated: false,
 
     load: async (userId) => {
       if (get().userId === userId) return
-      set({ userId, profile: null, lastChange: null, justActivated: false })
+      set({ userId, loaded: !userId, profile: null, lastChange: null, justActivated: false })
       if (!userId) {
         if (channel) void supabase.removeChannel(channel)
         channel = null
@@ -88,9 +96,12 @@ export const useGameStore = create<GameState>()((set, get) => {
     refresh: async () => {
       const userId = get().userId
       if (!userId) return
-      const { data } = await supabase.from('game_profiles').select('enabled, xp').eq('user_id', userId).maybeSingle()
+      const { data, error } = await supabase.from('game_profiles').select('*').eq('user_id', userId).maybeSingle()
       if (get().userId !== userId) return
+      // Sem rede, mantém o que já se sabia em vez de "desligar" o jogo.
+      if (error && get().loaded) return
       applyProfile(data ? mapProfile(data as GameProfileRow) : null)
+      set({ loaded: true })
     },
 
     setEnabled: (enabled) => {
@@ -98,6 +109,17 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (!userId || !profile) return
       set({ profile: { ...profile, enabled } })
       fireAndForget(supabase.from('game_profiles').update({ enabled }).eq('user_id', userId))
+      // Ligar o modo veste o tema game; desligar volta ao escuro.
+      const { theme, setTheme } = useThemeStore.getState()
+      if (enabled) setTheme('game')
+      else if (theme === 'game') setTheme('dark')
+    },
+
+    setSoundEnabled: (soundEnabled) => {
+      const { userId, profile } = get()
+      if (!userId || !profile) return
+      set({ profile: { ...profile, soundEnabled } })
+      fireAndForget(supabase.from('game_profiles').update({ sound_enabled: soundEnabled }).eq('user_id', userId))
     },
 
     checkCode: async (code) => {
@@ -109,6 +131,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       const { data } = await supabase.rpc('redeem_invite_code', { p_code: code })
       if (data !== true) return false
       await get().refresh()
+      useThemeStore.getState().setTheme('game')
       set({ justActivated: true })
       return true
     },
@@ -119,4 +142,12 @@ export const useGameStore = create<GameState>()((set, get) => {
 
 export function useGameEnabled(): boolean {
   return useGameStore((s) => Boolean(s.profile?.enabled))
+}
+
+// O tema game está vestido agora (tema escolhido e modo ligado)? Enquanto o
+// perfil do jogo carrega, confia no tema salvo para não piscar.
+export function useIsGameTheme(): boolean {
+  const theme = useThemeStore((s) => s.theme)
+  const enabled = useGameStore((s) => !s.loaded || Boolean(s.profile?.enabled))
+  return theme === 'game' && enabled
 }

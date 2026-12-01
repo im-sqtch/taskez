@@ -17,7 +17,7 @@ export function WorkspaceDropdown({ onClose, onManageWorkspaces }: WorkspaceDrop
   return (
     <div
       role="menu"
-      className="absolute left-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-border bg-surface shadow-lg"
+      className="ui-menu absolute left-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-border bg-surface shadow-lg"
     >
       <div className="max-h-72 overflow-y-auto p-1.5">
         {workspaces.map((w) => {

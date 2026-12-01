@@ -19,6 +19,7 @@ import { TasksLayout } from '@/pages/tasks/TasksLayout'
 import { TrashPage } from '@/pages/trash/TrashPage'
 import { useAuthStore } from '@/store/authStore'
 import { useThemeStore } from '@/store/themeStore'
+import { useGameStore } from '@/store/gameStore'
 import { getLastScreen } from '@/lib/lastScreen'
 import { RestoreLastScreen } from '@/components/layout/RestoreLastScreen'
 
@@ -53,7 +54,11 @@ function RedirectIfAuthed({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  const theme = useThemeStore((s) => s.theme)
+  const savedTheme = useThemeStore((s) => s.theme)
+  // O tema game só vale com o modo game ligado. Enquanto o perfil do jogo não
+  // carregou, mantém o tema salvo para não piscar o escuro ao abrir o app.
+  const gameOff = useGameStore((s) => s.loaded && !s.profile?.enabled)
+  const theme = savedTheme === 'game' && gameOff ? 'dark' : savedTheme
   const authReady = useAuthStore((s) => s.authReady)
   const hasHydrated = useAuthStore((s) => s.hasHydrated)
 

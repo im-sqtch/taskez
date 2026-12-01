@@ -36,7 +36,7 @@ export function Button({
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center rounded-2xl font-semibold transition-all duration-150 disabled:opacity-40 disabled:pointer-events-none',
+        `ui-btn ui-btn-${variant} inline-flex items-center justify-center rounded-2xl font-semibold transition-all duration-150 disabled:opacity-40 disabled:pointer-events-none`,
         variants[variant],
         sizes[size],
         fullWidth && 'w-full',

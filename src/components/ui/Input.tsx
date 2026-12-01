@@ -20,7 +20,7 @@ export function Field({ label, icon, error, className, id, ...props }: FieldProp
         <input
           id={id}
           className={cn(
-            'h-13 w-full rounded-2xl border border-border bg-surface px-4 py-3.5 text-[15px] text-text placeholder:text-text-faint outline-none transition-colors focus:border-accent',
+            'ui-field h-13 w-full rounded-2xl border border-border bg-surface px-4 py-3.5 text-[15px] text-text placeholder:text-text-faint outline-none transition-colors focus:border-accent',
             icon && 'pl-11',
             error && 'border-danger',
             className,
@@ -67,7 +67,7 @@ export function TextArea({ label, className, id, value, textareaRef, singleLine,
         rows={singleLine ? 1 : rows}
         className={cn(
           singleLine ? 'min-h-13' : 'min-h-24',
-          'w-full resize-none overflow-y-auto rounded-2xl border border-border bg-surface px-4 py-3.5 text-[15px] leading-[22px] text-text placeholder:text-text-faint outline-none transition-colors focus:border-accent',
+          'ui-field w-full resize-none overflow-y-auto rounded-2xl border border-border bg-surface px-4 py-3.5 text-[15px] leading-[22px] text-text placeholder:text-text-faint outline-none transition-colors focus:border-accent',
           className,
         )}
         {...props}
