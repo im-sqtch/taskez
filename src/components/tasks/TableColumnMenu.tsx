@@ -1,7 +1,11 @@
 import {
-  ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, CopyPlus, ChevronLeft, ChevronRight, List, Plus, Repeat, Trash2,
+  ArrowDown, ArrowUp, GripVertical, ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, CopyPlus, ChevronLeft, ChevronRight, List, Plus, Repeat, Trash2,
 } from 'lucide-react'
-import { useState } from 'react'
+import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { useState, type ReactNode } from 'react'
+import { cn } from '@/lib/utils'
 import { COLUMN_ICONS } from '@/components/tasks/columnIcons'
 import { DraftInput } from '@/components/ui/DraftInput'
 import { DropdownMenu, MenuItem } from '@/components/ui/DropdownMenu'
@@ -23,13 +27,15 @@ interface TableColumnMenuProps {
   onToggleRecurrence: () => void
   // Coluna estreita: o cabeçalho mostra só o ícone do tipo.
   compact?: boolean
+  // Ordenação ativa da tabela por esta coluna: seta ao lado do título.
+  sorted?: 'asc' | 'desc'
   // Alça do arraste (dnd-kit): o próprio cabeçalho é arrastado para os lados.
   dragHandle?: { ref: (element: HTMLElement | null) => void; props: Record<string, unknown> }
 }
 
 // Cabeçalho da coluna: ao clicar, abre o menu para renomear, trocar o tipo,
 // mover e excluir a coluna.
-export function TableColumnMenu({ column, canMoveLeft, canMoveRight, onRename, onChangeType, onMove, onDelete, onEditOptions, onInsert, onDuplicate, onToggleRecurrence, compact, dragHandle }: TableColumnMenuProps) {
+export function TableColumnMenu({ column, canMoveLeft, canMoveRight, onRename, onChangeType, onMove, onDelete, onEditOptions, onInsert, onDuplicate, onToggleRecurrence, compact, sorted, dragHandle }: TableColumnMenuProps) {
   const type = columnType(column)
   const Icon = COLUMN_ICONS[type]
   return (
@@ -53,6 +59,9 @@ export function TableColumnMenu({ column, canMoveLeft, canMoveRight, onRename, o
             ? <span className="flex w-7 shrink-0 justify-center"><Icon size={14} className="text-text-faint" /></span>
             : <Icon size={14} className="shrink-0 text-text-faint" />}
           {!compact && <span className="min-w-0 flex-1 truncate">{column.title || 'Sem nome'}</span>}
+          {!compact && sorted && (sorted === 'asc'
+            ? <ArrowUp size={13} className="shrink-0 text-accent" aria-label="Ordem crescente" />
+            : <ArrowDown size={13} className="shrink-0 text-accent" aria-label="Ordem decrescente" />)}
         </button>
       )}
     >
@@ -135,42 +144,60 @@ export function SelectOptionsSheet({ column, open, onClose, onChange, onDeleteOp
   onDeleteOption: (optionId: string) => void
 }) {
   const options = column?.options ?? []
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
   const update = (id: string, patch: Partial<TableSelectOption>) => onChange(options.map((option) => (option.id === id ? { ...option, ...patch } : option)))
   return (
     <Sheet open={open} onClose={onClose} title="Editar opções" subtitle={column?.title}>
       <div className="flex flex-col gap-2">
         {options.length === 0 && <p className="py-2 text-sm text-text-muted">Nenhuma opção ainda. Crie a primeira abaixo ou direto na célula.</p>}
-        {options.map((option) => (
-          <div key={option.id} className="flex items-center gap-2 rounded-xl bg-surface p-2">
-            <DropdownMenu
-              label="Cor da opção"
-              renderTrigger={({ open: menuOpen, toggle }) => (
-                <button type="button" onClick={toggle} aria-haspopup="menu" aria-expanded={menuOpen} aria-label={`Cor de ${option.name}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-surface-alt">
-                  <span className="h-4 w-4 rounded-full" style={{ backgroundColor: option.color }} />
-                </button>
-              )}
-            >
-              {(close) => OPTION_COLORS.map((item) => (
-                <MenuItem
-                  key={item.color}
-                  icon={<span className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: item.color }} />}
-                  label={item.name}
-                  selected={item.color === option.color}
-                  onClick={() => { update(option.id, { color: item.color }); close() }}
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={({ active, over }) => {
+            if (!over || active.id === over.id) return
+            const from = options.findIndex((option) => option.id === active.id)
+            const to = options.findIndex((option) => option.id === over.id)
+            if (from >= 0 && to >= 0) onChange(arrayMove(options, from, to))
+          }}
+        >
+          <SortableContext items={options.map((option) => option.id)} strategy={verticalListSortingStrategy}>
+            {options.map((option) => (
+              <SortableOption key={option.id} id={option.id} name={option.name}>
+                <DropdownMenu
+                  label="Cor da opção"
+                  renderTrigger={({ open: menuOpen, toggle }) => (
+                    <button type="button" onClick={toggle} aria-haspopup="menu" aria-expanded={menuOpen} aria-label={`Cor de ${option.name}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full hover:bg-surface-alt">
+                      <span className="h-4 w-4 rounded-full" style={{ backgroundColor: option.color }} />
+                    </button>
+                  )}
+                >
+                  {(close) => OPTION_COLORS.map((item) => (
+                    <MenuItem
+                      key={item.color}
+                      icon={<span className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: item.color }} />}
+                      label={item.name}
+                      selected={item.color === option.color}
+                      onClick={() => { update(option.id, { color: item.color }); close() }}
+                    />
+                  ))}
+                </DropdownMenu>
+                <DraftInput
+                  value={option.name}
+                  onCommit={(name) => update(option.id, { name })}
+                  aria-label="Nome da opção"
+                  className="h-10 min-w-0 flex-1 rounded-xl bg-transparent px-2 text-sm text-text outline-none focus:bg-base"
                 />
-              ))}
-            </DropdownMenu>
-            <DraftInput
-              value={option.name}
-              onCommit={(name) => update(option.id, { name })}
-              aria-label="Nome da opção"
-              className="h-10 min-w-0 flex-1 rounded-xl bg-transparent px-2 text-sm text-text outline-none focus:bg-base"
-            />
-            <button type="button" onClick={() => onDeleteOption(option.id)} aria-label={`Excluir opção ${option.name}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-text-faint hover:text-danger">
-              <Trash2 size={16} />
-            </button>
-          </div>
-        ))}
+                <button type="button" onClick={() => onDeleteOption(option.id)} aria-label={`Excluir opção ${option.name}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-text-faint hover:text-danger">
+                  <Trash2 size={16} />
+                </button>
+              </SortableOption>
+            ))}
+          </SortableContext>
+        </DndContext>
         <button
           type="button"
           onClick={() => onChange([...options, { id: crypto.randomUUID(), name: `Opção ${options.length + 1}`, color: OPTION_COLORS[options.length % OPTION_COLORS.length]!.color }])}
@@ -180,5 +207,30 @@ export function SelectOptionsSheet({ column, open, onClose, onChange, onDeleteOp
         </button>
       </div>
     </Sheet>
+  )
+}
+
+// Linha de opção arrastável pela alça à esquerda (o resto da linha continua
+// editável: cor, nome e excluir).
+function SortableOption({ id, name, children }: { id: string; name: string; children: ReactNode }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={cn('flex items-center gap-1 rounded-xl bg-surface p-2 pl-1', isDragging && 'relative z-10 opacity-80 shadow-lg')}
+    >
+      <button
+        ref={setActivatorNodeRef}
+        type="button"
+        {...attributes}
+        {...listeners}
+        aria-label={`Arrastar opção ${name}`}
+        className="flex h-9 w-6 shrink-0 cursor-grab touch-none items-center justify-center text-text-faint hover:text-accent active:cursor-grabbing"
+      >
+        <GripVertical size={16} />
+      </button>
+      {children}
+    </div>
   )
 }

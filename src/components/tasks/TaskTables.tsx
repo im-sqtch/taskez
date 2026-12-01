@@ -1,6 +1,6 @@
 import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, horizontalListSortingStrategy, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { ArrowDown, ArrowDownWideNarrow, ArrowUp, ArrowUpDown, ArrowUpNarrowWide, BetweenHorizontalStart, ChevronLeft, CopyPlus, GripVertical, MoreHorizontal, Plus, Trash2, WrapText } from 'lucide-react'
+import { ArrowDown, ArrowDownWideNarrow, ArrowUp, ArrowUpDown, ArrowUpNarrowWide, BetweenHorizontalStart, ChevronLeft, CopyPlus, GripVertical, MoreHorizontal, Plus, Trash2, WrapText, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { CopyableCell, TableCell, type TableContext } from '@/components/tasks/TableCells'
 import { TableCalcMenu } from '@/components/tasks/TableCalcMenu'
@@ -10,7 +10,7 @@ import { DraftInput } from '@/components/ui/DraftInput'
 import { SelectOptionsSheet, TableColumnMenu } from '@/components/tasks/TableColumnMenu'
 import { COLUMN_ICONS } from '@/components/tasks/columnIcons'
 import { DropdownMenu, MenuItem } from '@/components/ui/DropdownMenu'
-import { cellText, columnType, columnTypeLabel, convertColumn, emptyCell, isEmptyCell, moveItem, sortRows, type SortDirection, type TableLookup } from '@/lib/taskTables'
+import { cellText, columnType, columnTypeLabel, convertColumn, emptyCell, applyTableSort, isEmptyCell, moveItem, type SortDirection, type TableLookup } from '@/lib/taskTables'
 import { cn } from '@/lib/utils'
 import { confirmAction } from '@/store/confirmStore'
 import { useDataStore } from '@/store/dataStore'
@@ -61,8 +61,10 @@ export function TaskTables({ taskId, tables }: { taskId: string; tables: TaskTab
     return useDataStore.getState().tasks.find((task) => task.id === taskId)?.tables ?? tables
   }
 
+  // Toda alteração passa por aqui e reaplica a ordenação ativa da tabela:
+  // editar uma célula, criar linha, reordenar opções de select etc.
   function updateTable(id: string, change: (table: TaskTable) => TaskTable) {
-    updateTask(taskId, { tables: currentTables().map((table) => (table.id === id ? change(table) : table)) })
+    updateTask(taskId, { tables: currentTables().map((table) => (table.id === id ? applyTableSort(change(table), context) : table)) })
   }
 
   function deleteTable(table: TaskTable, index: number) {
@@ -292,7 +294,8 @@ function TableBlock({ table, index, context, update, onDelete, onEditOptions }: 
               columns={table.columns}
               wrap={wrap}
               onToggleWrap={() => update((current) => ({ ...current, wrap: !current.wrap }))}
-              onSort={(columnId, direction) => { close(); update((current) => sortRows(current, columnId, direction, lookup)) }}
+              sort={table.sort}
+              onSort={(sort) => { close(); update((current) => ({ ...current, sort })) }}
               onDelete={() => { close(); onDelete() }}
             />
           )}
@@ -308,7 +311,7 @@ function TableBlock({ table, index, context, update, onDelete, onEditOptions }: 
           onDragEnd={(event) => {
             endDrag()
             if (event.active.data.current?.kind === 'column') update((current) => ({ ...current, columns: reorder(current.columns, event) }))
-            else update((current) => ({ ...current, rows: reorder(current.rows, event) }))
+            else update((current) => ({ ...current, sort: undefined, rows: reorder(current.rows, event) }))
           }}
         >
           <table className="table-fixed border-collapse text-left text-sm" style={{ width: tableWidth }}>
@@ -323,6 +326,7 @@ function TableBlock({ table, index, context, update, onDelete, onEditOptions }: 
                           <TableColumnMenu
                             column={column}
                             compact={widthOf(column) < COMPACT_HEADER_WIDTH}
+                            sorted={table.sort?.columnId === column.id ? table.sort.direction : undefined}
                             canMoveLeft={columnIndex > 0}
                             canMoveRight={columnIndex < table.columns.length - 1}
                             dragHandle={drag}
@@ -379,7 +383,7 @@ function TableBlock({ table, index, context, update, onDelete, onEditOptions }: 
                             isLast={rowIndex === table.rows.length - 1}
                             onInsert={(side) => insertRow(row.id, side, (current) => newRow(current.columns))}
                             onDuplicate={() => insertRow(row.id, 1, (current, at) => ({ id: crypto.randomUUID(), cells: structuredClone(current.rows[at]!.cells) }))}
-                            onMove={(delta) => update((current) => ({ ...current, rows: moveItem(current.rows, current.rows.findIndex((item) => item.id === row.id), delta) }))}
+                            onMove={(delta) => update((current) => ({ ...current, sort: undefined, rows: moveItem(current.rows, current.rows.findIndex((item) => item.id === row.id), delta) }))}
                             onDelete={() => update((current) => ({ ...current, rows: current.rows.filter((item) => item.id !== row.id) }))}
                           />
                         </td>
@@ -481,16 +485,18 @@ function SortableRow({ id, children }: { id: string; children: (handle: DragHand
 
 // Alça da linha (aparece ao passar o mouse; sempre visível no toque):
 // arraste para reordenar, clique para abrir o menu da linha.
-// Menu "…" da tabela. "Ordenar por" escolhe a coluna e depois a direção, e
-// reordena as linhas de vez (a ordem continua editável arrastando).
-function TableMenuPanel({ columns, wrap, onToggleWrap, onSort, onDelete }: {
+// Menu "…" da tabela. "Ordenar por" escolhe a coluna e depois a direção; a
+// ordenação fica ativa até ser removida ou até uma linha ser arrastada à mão.
+function TableMenuPanel({ columns, wrap, sort, onToggleWrap, onSort, onDelete }: {
   columns: TableColumn[]
   wrap: boolean
+  sort: TaskTable['sort']
   onToggleWrap: () => void
-  onSort: (columnId: string, direction: SortDirection) => void
+  onSort: (sort: { columnId: string; direction: SortDirection } | undefined) => void
   onDelete: () => void
 }) {
   const [view, setView] = useState<'main' | 'sort' | { columnId: string }>('main')
+  const sortedColumn = sort && columns.find((column) => column.id === sort.columnId)
 
   if (view === 'sort') {
     return (
@@ -498,8 +504,9 @@ function TableMenuPanel({ columns, wrap, onToggleWrap, onSort, onDelete }: {
         <MenuItem icon={<ChevronLeft size={14} />} label="Voltar" onClick={() => setView('main')} />
         {columns.map((column) => {
           const Icon = COLUMN_ICONS[columnType(column)]
-          return <MenuItem key={column.id} icon={<Icon size={14} />} label={column.title || 'Sem nome'} submenu onClick={() => setView({ columnId: column.id })} />
+          return <MenuItem key={column.id} icon={<Icon size={14} />} label={column.title || 'Sem nome'} submenu selected={sort ? sort.columnId === column.id : undefined} onClick={() => setView({ columnId: column.id })} />
         })}
+        {sort && <MenuItem icon={<X size={14} />} label="Remover ordenação" danger onClick={() => onSort(undefined)} />}
       </>
     )
   }
@@ -508,8 +515,15 @@ function TableMenuPanel({ columns, wrap, onToggleWrap, onSort, onDelete }: {
     return (
       <>
         <MenuItem icon={<ChevronLeft size={14} />} label="Voltar" onClick={() => setView('sort')} />
-        <MenuItem icon={<ArrowUpNarrowWide size={14} />} label="Crescente" onClick={() => onSort(view.columnId, 'asc')} />
-        <MenuItem icon={<ArrowDownWideNarrow size={14} />} label="Decrescente" onClick={() => onSort(view.columnId, 'desc')} />
+        {(['asc', 'desc'] as const).map((direction) => (
+          <MenuItem
+            key={direction}
+            icon={direction === 'asc' ? <ArrowUpNarrowWide size={14} /> : <ArrowDownWideNarrow size={14} />}
+            label={direction === 'asc' ? 'Crescente' : 'Decrescente'}
+            selected={sort?.columnId === view.columnId ? sort.direction === direction : undefined}
+            onClick={() => onSort({ columnId: view.columnId, direction })}
+          />
+        ))}
       </>
     )
   }
@@ -522,7 +536,14 @@ function TableMenuPanel({ columns, wrap, onToggleWrap, onSort, onDelete }: {
         selected={wrap}
         onClick={onToggleWrap}
       />
-      {columns.length > 0 && <MenuItem icon={<ArrowUpDown size={14} />} label="Ordenar por" submenu onClick={() => setView('sort')} />}
+      {columns.length > 0 && (
+        <MenuItem
+          icon={<ArrowUpDown size={14} />}
+          label={sortedColumn ? `Ordenar por: ${sortedColumn.title || 'Sem nome'} ${sort!.direction === 'asc' ? '↑' : '↓'}` : 'Ordenar por'}
+          submenu
+          onClick={() => setView('sort')}
+        />
+      )}
       <MenuItem icon={<Trash2 size={14} />} label="Excluir tabela" danger onClick={onDelete} />
     </>
   )
