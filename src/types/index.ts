@@ -159,6 +159,8 @@ export interface TaskView {
     due: TaskViewDue
   }
   sort: TaskViewSort
+  // Abre nela ao entrar na aba Tarefas do projeto. Nenhuma marcada = "Todas".
+  isDefault?: boolean
 }
 
 export interface TaskViewSort {

@@ -113,7 +113,11 @@ export function ProjectDetailPage() {
   }, [tab, currentUserId, id, latestChatMessageAt, markChatRead])
 
   // Visualização salva escolhida na aba Tarefas (fica na URL, como a aba).
-  const activeView = project?.taskViews.find((view) => view.id === searchParams.get('view'))
+  // Sem `view` na URL, abre na visualização padrão (ou na "Todas", se não houver);
+  // `view=all` é a "Todas" escolhida de propósito.
+  const viewParam = searchParams.get('view')
+  const defaultView = project?.taskViews.find((view) => view.isDefault)
+  const activeView = viewParam === 'all' ? undefined : viewParam ? project?.taskViews.find((view) => view.id === viewParam) : defaultView
   // Sem visualização escolhida, vale a "Todas": sem filtros, com a ordenação do projeto.
   const displayedTasks = project ? applyTaskView(tasks, activeView ?? allTasksView(project), new Date()) : tasks
   useRegisterTaskNav(`project:${id}`, displayedTasks.map((t) => t.id))
@@ -167,8 +171,9 @@ export function ProjectDetailPage() {
   function selectView(viewId: string | undefined) {
     setSearchParams((current) => {
       const next = new URLSearchParams(current)
-      if (viewId) next.set('view', viewId)
-      else next.delete('view')
+      // A padrão fica sem parâmetro; as outras (inclusive a "Todas") vão na URL.
+      if (viewId === defaultView?.id) next.delete('view')
+      else next.set('view', viewId ?? 'all')
       return next
     }, { replace: true })
   }
