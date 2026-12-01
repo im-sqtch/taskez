@@ -38,7 +38,7 @@ export function TabBar() {
   const openQuickCreate = useUiStore((s) => s.openQuickCreate)
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-md items-center overflow-x-clip border-t border-border-soft bg-base-alt/90 px-2 pb-[calc(env(safe-area-inset-bottom)+4px)] pt-1 backdrop-blur-lg">
+    <nav data-tab-bar className="fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-md items-center overflow-x-clip border-t border-border-soft bg-base-alt/90 px-2 pb-[calc(env(safe-area-inset-bottom)+4px)] pt-1 backdrop-blur-lg">
       {tabs.map((tab) => (
         <TabLink key={tab.to} {...tab} />
       ))}

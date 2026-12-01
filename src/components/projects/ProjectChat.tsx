@@ -1,5 +1,5 @@
 import { MessageCircle } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Avatar } from '@/components/ui/Avatar'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { MentionText } from '@/components/ui/MentionText'
@@ -8,6 +8,16 @@ import { ReactionControl } from '@/components/ui/ReactionControl'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useDataStore, useWorkspaceTeam } from '@/store/dataStore'
+
+// Distância mínima entre a caixa de mensagem e o fundo da tela (ou a barra
+// inferior no celular): pelo menos a altura da própria caixa.
+const COMPOSER_GAP = 48
+
+// Painel que rola o chat: no desktop, o painel de detalhe; no celular, a página.
+function scrollerOf(el: HTMLElement): HTMLElement | null {
+  if (!window.matchMedia('(min-width: 1024px)').matches) return null
+  return el.closest<HTMLElement>('[data-scroll-pane]')
+}
 
 function formatTime(iso: string) {
   return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
@@ -23,14 +33,39 @@ export function ProjectChat({ projectId }: { projectId: string }) {
   const addChatMessage = useDataStore((s) => s.addChatMessage)
   const currentUser = useAuthStore((s) => s.currentUser())
   const [text, setText] = useState('')
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [minHeight, setMinHeight] = useState<number>()
 
   const messages = allMessages.filter((m) => m.projectId === projectId).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   const selfId = team.find((m) => m.isSelf)?.id
 
-  // Rola a página inteira (não um contêiner interno) até o fim, já que o app usa
-  // scroll de página e o AppShell reserva espaço embaixo para a tab bar fixa.
+  // Estica o chat até o fundo da tela para a caixa de mensagem ficar embaixo,
+  // a COMPOSER_GAP do fundo (ou da barra inferior no celular), mesmo com
+  // poucas mensagens.
+  useLayoutEffect(() => {
+    function measure() {
+      const el = rootRef.current
+      if (!el) return
+      const scroller = scrollerOf(el)
+      const top = scroller
+        ? el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+        : el.getBoundingClientRect().top + window.scrollY
+      const viewport = scroller ? scroller.clientHeight : window.innerHeight
+      const tabBar = scroller ? null : document.querySelector('[data-tab-bar]')
+      const bottomBar = tabBar ? window.innerHeight - tabBar.getBoundingClientRect().top : 0
+      setMinHeight(Math.max(0, viewport - top - bottomBar - COMPOSER_GAP))
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
+
+  // Rola até a última mensagem: no desktop, o painel de detalhe; no celular, a
+  // página (o AppShell reserva espaço embaixo para a tab bar fixa).
   useEffect(() => {
-    window.scrollTo({ top: document.body.scrollHeight })
+    const scroller = rootRef.current ? scrollerOf(rootRef.current) : null
+    if (scroller) scroller.scrollTo({ top: scroller.scrollHeight })
+    else window.scrollTo({ top: document.body.scrollHeight })
   }, [messages.length])
 
   function isOwnMessage(authorId: string | null) {
@@ -55,7 +90,7 @@ export function ProjectChat({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <div ref={rootRef} className="flex min-w-0 flex-col gap-3" style={{ minHeight }}>
       {messages.length === 0 ? (
         <EmptyState icon={<MessageCircle size={22} />} title="Nenhuma mensagem ainda" description="Converse com a equipe deste projeto." />
       ) : (
@@ -93,14 +128,16 @@ export function ProjectChat({ projectId }: { projectId: string }) {
         </div>
       )}
 
-      <MessageComposer
-        value={text}
+      <div className="mt-auto">
+        <MessageComposer
+          value={text}
         onChange={setText}
-        onSubmit={handleSend}
-        placeholder="Escreva uma mensagem... Use @ para mencionar"
-        sendLabel="Enviar mensagem"
-        workspaceId={workspaceId}
-      />
+          onSubmit={handleSend}
+          placeholder="Escreva uma mensagem... Use @ para mencionar"
+          sendLabel="Enviar mensagem"
+          workspaceId={workspaceId}
+        />
+      </div>
     </div>
   )
 }

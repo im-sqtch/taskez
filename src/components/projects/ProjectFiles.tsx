@@ -87,19 +87,24 @@ export function ProjectFiles({ projectId }: { projectId: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <input ref={inputRef} type="file" onChange={handleFileChange} className="hidden" />
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={<Upload size={15} />}
-          onClick={() => inputRef.current?.click()}
-          disabled={uploading}
-        >
-          {uploading ? 'Enviando...' : 'Enviar arquivo'}
-        </Button>
-        <Button variant="secondary" size="sm" icon={<Search size={15} />} onClick={() => setFindOpen(true)}>
-          Encontrar arquivo
-        </Button>
+      {/* Lado a lado sempre que couber; em telas estreitas os rótulos encurtam. */}
+      <div className="@container">
+        <div className="flex gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Upload size={15} />}
+            onClick={() => inputRef.current?.click()}
+            disabled={uploading}
+            aria-label={uploading ? 'Enviando arquivo' : 'Enviar arquivo'}
+            className="min-w-0 shrink-0"
+          >
+            {uploading ? 'Enviando...' : <span>Enviar<span className="hidden @[332px]:inline"> arquivo</span></span>}
+          </Button>
+          <Button variant="secondary" size="sm" icon={<Search size={15} />} onClick={() => setFindOpen(true)} aria-label="Encontrar arquivo" className="min-w-0 shrink-0">
+            <span>Encontrar<span className="hidden @[332px]:inline"> arquivo</span></span>
+          </Button>
+        </div>
       </div>
       <p className="text-xs text-text-faint">Até {formatBytes(MAX_FILE_SIZE)} por arquivo, visível para toda a equipe do workspace.</p>
       {error && <p className="text-xs font-medium text-danger">{error}</p>}

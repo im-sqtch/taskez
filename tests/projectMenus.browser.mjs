@@ -103,6 +103,23 @@ try {
   await allMenu.getByRole('menuitem', { name: 'Editar ordenação' }).click()
   await page.getByRole('heading', { name: 'Ordenar Tarefas' }).waitFor()
   console.log('PASS tarefas: "+" só com ícone, menu da Todas (ordenação e duplicar) e sem setinha')
+
+  // Arquivos: os dois botões lado a lado.
+  await page.goto(`${base}/projects/${project.id}?tab=files`)
+  const send = page.getByRole('button', { name: 'Enviar arquivo', exact: true })
+  await send.waitFor()
+  const findBox = await page.getByRole('button', { name: 'Encontrar arquivo', exact: true }).boundingBox()
+  assert.equal(Math.round((await send.boundingBox()).y), Math.round(findBox.y))
+
+  // Chat: caixa de mensagem perto do fundo, com margem de pelo menos a altura dela.
+  await page.goto(`${base}/projects/${project.id}?tab=chat`)
+  const composer = page.getByPlaceholder('Escreva uma mensagem... Use @ para mencionar')
+  await composer.waitFor()
+  await page.waitForTimeout(400)
+  const box = await composer.boundingBox()
+  const gap = 800 - (box.y + box.height)
+  assert.ok(gap >= box.height && gap <= box.height + 24, `margem do chat: ${gap}px`)
+  console.log('PASS arquivos lado a lado e chat perto do fundo')
   await context.close()
 } finally {
   await browser.close()
