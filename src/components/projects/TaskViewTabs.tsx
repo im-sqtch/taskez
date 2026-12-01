@@ -1,4 +1,4 @@
-import { ArrowUpDown, Copy, Filter, LayoutList, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowUpDown, Copy, Star, Filter, LayoutList, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { DropdownMenu, MenuItem } from '@/components/ui/DropdownMenu'
 import { activeFilterCount, allTasksView, newTaskView } from '@/lib/taskViews'
@@ -43,11 +43,20 @@ export function TaskViewTabs({ project, team, activeId, onSelect, children }: Ta
   }
 
   function duplicate(view: TaskView) {
-    const copy = { ...structuredClone(view), id: crypto.randomUUID(), name: `${view.name} (cópia)` }
+    const copy = { ...structuredClone(view), id: crypto.randomUUID(), name: `${view.name} (cópia)`, isDefault: undefined }
     const index = views.findIndex((item) => item.id === view.id)
     setProjectTaskViews(project.id, [...views.slice(0, index + 1), copy, ...views.slice(index + 1)])
     onSelect(copy.id)
   }
+
+  // Visualização em que a aba Tarefas abre (undefined = "Todas"). Só uma por vez.
+  function makeDefault(viewId: string | undefined) {
+    setProjectTaskViews(project.id, views.map((item) => {
+      const { isDefault: _isDefault, ...rest } = item
+      return item.id === viewId ? { ...rest, isDefault: true } : rest
+    }))
+  }
+  const hasDefaultView = views.some((item) => item.isDefault)
 
   // "Todas" vira uma visualização salva sem filtros, logo depois dela.
   function duplicateAll() {
@@ -110,6 +119,7 @@ export function TaskViewTabs({ project, team, activeId, onSelect, children }: Ta
                 <>
                   <MenuItem icon={<ArrowUpDown size={14} />} label="Editar ordenação" onClick={() => { close(); setEditing({ view: allTasksView(project), isNew: false, sortOnly: true }) }} />
                   <MenuItem icon={<Copy size={14} />} label="Duplicar" onClick={() => { close(); duplicateAll() }} />
+                  {hasDefaultView && <MenuItem icon={<Star size={14} />} label="Tornar padrão" onClick={() => { close(); makeDefault(undefined) }} />}
                 </>
               )}
             </DropdownMenu>
@@ -145,6 +155,7 @@ export function TaskViewTabs({ project, team, activeId, onSelect, children }: Ta
                   <>
                     <MenuItem icon={<Pencil size={14} />} label="Editar filtros e ordenação" onClick={() => { close(); setEditing({ view, isNew: false }) }} />
                     <MenuItem icon={<Copy size={14} />} label="Duplicar" onClick={() => { close(); duplicate(view) }} />
+                    {!view.isDefault && <MenuItem icon={<Star size={14} />} label="Tornar padrão" onClick={() => { close(); makeDefault(view.id) }} />}
                     <MenuItem icon={<Trash2 size={14} />} label="Excluir" danger onClick={() => { close(); remove(view) }} />
                   </>
                 )}

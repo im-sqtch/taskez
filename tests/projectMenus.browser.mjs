@@ -111,6 +111,23 @@ try {
   const saved = page.waitForRequest((request) => request.method() === 'PATCH' && request.postDataJSON()?.all_tasks_sort)
   await page.getByRole('button', { name: 'Salvar ordenação', exact: true }).click()
   assert.deepEqual((await saved).postDataJSON().all_tasks_sort, { field: 'title', direction: 'desc' })
+
+  // "Tornar padrão": a aba Tarefas passa a abrir na visualização escolhida.
+  await page.getByRole('tab', { name: 'Todas (cópia)', exact: true }).click()
+  await page.getByRole('tab', { name: 'Todas (cópia)', exact: true, selected: true }).click()
+  const viewsSaved = page.waitForRequest((request) => request.method() === 'PATCH' && request.postDataJSON()?.task_views)
+  await page.getByRole('menuitem', { name: 'Tornar padrão' }).click()
+  const savedViews = (await viewsSaved).postDataJSON().task_views
+  assert.deepEqual(savedViews.map((view) => Boolean(view.isDefault)), [true])
+  responses.projects[0].task_views = savedViews
+  await page.goto(`${base}/projects/${project.id}?tab=tasks`)
+  await page.getByRole('tab', { name: 'Todas (cópia)', exact: true, selected: true }).waitFor()
+  // A "Todas" continua acessível e pode voltar a ser a padrão.
+  await page.getByRole('tab', { name: 'Todas', exact: true }).click()
+  await page.getByRole('tab', { name: 'Todas', exact: true, selected: true }).click()
+  await page.getByRole('menuitem', { name: 'Tornar padrão' }).click()
+  await page.waitForFunction(async () => !(await import('/src/store/dataStore.ts')).useDataStore.getState().projects[0].taskViews.some((view) => view.isDefault))
+  responses.projects[0].task_views = []
   console.log('PASS tarefas: "+" só com ícone, menu da Todas (ordenação igual às visualizações, sem manual) e sem setinha')
 
   // Arquivos: os dois botões lado a lado.
