@@ -314,8 +314,20 @@ try {
     const checkboxBox = await checkbox.boundingBox()
     const columnBox = await doneHeader.boundingBox()
     assert.ok(checkboxBox.x >= columnBox.x && checkboxBox.x + checkboxBox.width <= columnBox.x + columnBox.width + 1, 'o ícone da checkbox cabe na coluna')
+    const headerIconBox = await doneHeader.locator('svg').boundingBox()
+    const center = (box) => box.x + box.width / 2
+    assert.ok(Math.abs(center(headerIconBox) - center(checkboxBox)) <= 1, `ícone do cabeçalho alinhado aos checkboxes (${center(headerIconBox)} x ${center(checkboxBox)})`)
     await page.locator('table').first().screenshot({ path: path.join(process.env.TEMP, 'taskTables-checkbox.png') })
     console.log('PASS desktop: checkbox fininha só com o ícone')
+
+    // Opção de recorrência da coluna checkbox: alterna entre manter e desmarcar.
+    await doneHeader.click()
+    await page.getByRole('menuitem', { name: 'Recorrência: manter marcado' }).click()
+    await eventually(() => lastTable(patches).columns.find((column) => column.id === 'c-done')?.recurrence === 'clear', 'recorrência desmarcado salva na coluna')
+    await page.getByRole('menuitem', { name: 'Recorrência: desmarcado' }).click()
+    await eventually(() => lastTable(patches).columns.find((column) => column.id === 'c-done')?.recurrence === 'keep', 'recorrência manter salva na coluna')
+    await page.keyboard.press('Escape')
+    console.log('PASS desktop: opção de recorrência da coluna checkbox')
 
     assert.deepEqual(errors, [])
     await context.close()

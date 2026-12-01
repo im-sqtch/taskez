@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cellText, convertColumn, formatNumber, moveItem, nextCheckbox, parseDateText, parseNumber } from '../src/lib/taskTables.ts'
+import { cellText, convertColumn, formatNumber, moveItem, nextCheckbox, parseDateText, parseNumber, tablesForNextCycle } from '../src/lib/taskTables.ts'
 
 const lookup = { members: [{ id: 'm1', name: 'Ana Souza' }, { id: 'm2', name: 'Bruno' }], files: [{ id: 'f1', name: 'contrato.pdf' }] }
 
@@ -94,4 +94,28 @@ test('move itens e alterna o checkbox', () => {
   assert.equal(nextCheckbox(''), 'done')
   assert.equal(nextCheckbox('done'), 'failed')
   assert.equal(nextCheckbox('failed'), '')
+})
+
+test('no próximo ciclo, esvazia só as colunas checkbox marcadas como desmarcado', () => {
+  const table = {
+    id: 't1',
+    title: 'Hábitos',
+    columns: [
+      { id: 'nome', title: 'Nome' },
+      { id: 'manter', title: 'Manter', type: 'checkbox' },
+      { id: 'limpar', title: 'Limpar', type: 'checkbox', recurrence: 'clear' },
+    ],
+    rows: [
+      { id: 'r1', cells: { nome: 'Água', manter: 'done', limpar: 'done' } },
+      { id: 'r2', cells: { nome: 'Leitura', manter: 'failed', limpar: 'failed' } },
+    ],
+  }
+  const [next] = tablesForNextCycle([table])
+  assert.deepEqual(next.rows.map((row) => row.cells), [
+    { nome: 'Água', manter: 'done' },
+    { nome: 'Leitura', manter: 'failed' },
+  ])
+  assert.equal(table.rows[0].cells.limpar, 'done')
+  assert.notEqual(next, table)
+  assert.deepEqual(tablesForNextCycle(undefined), [])
 })

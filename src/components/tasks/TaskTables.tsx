@@ -335,6 +335,7 @@ function TableBlock({ table, index, context, update, onDelete, onEditOptions }: 
                               { ...column, id: crypto.randomUUID(), title: `${column.title} (cópia)` },
                               (row) => structuredClone(row.cells[column.id] ?? emptyCell(columnType(column))),
                             )}
+                            onToggleRecurrence={() => updateColumn(column.id, (current) => ({ ...current, recurrence: current.recurrence === 'clear' ? 'keep' : 'clear' }))}
                             onDelete={() => deleteColumn(column)}
                             onEditOptions={() => onEditOptions(column.id)}
                           />

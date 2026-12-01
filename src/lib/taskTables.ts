@@ -32,6 +32,23 @@ export const OPTION_COLORS: { color: string; name: string }[] = [
 
 export const CHECKBOX_LABELS: Record<string, string> = { done: 'Concluído', failed: 'Não cumprido' }
 
+// Tabelas do próximo ciclo de uma recorrência: copia tudo, mas esvazia as
+// colunas checkbox marcadas como "Recorrência: desmarcado".
+export function tablesForNextCycle(tables: TaskTable[] | undefined): TaskTable[] {
+  return (tables ?? []).map((table) => {
+    const cleared = table.columns.filter((column) => columnType(column) === 'checkbox' && column.recurrence === 'clear').map((column) => column.id)
+    if (cleared.length === 0) return structuredClone(table)
+    return {
+      ...structuredClone(table),
+      rows: table.rows.map((row) => {
+        const cells = structuredClone(row.cells)
+        for (const id of cleared) delete cells[id]
+        return { ...row, cells }
+      }),
+    }
+  })
+}
+
 export interface TableLookup {
   members: { id: string; name: string }[]
   files: { id: string; name: string }[]

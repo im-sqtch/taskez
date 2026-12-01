@@ -11,6 +11,7 @@ import { WIDGET_CATALOG, WIDGET_TYPES } from '@/lib/widgetCatalog'
 import { NOTIFICATION_EVENTS, type NotificationEvent } from '@/lib/notificationCatalog'
 import { isNotificationEventEnabled } from '@/store/notificationPrefsStore'
 import { applyOffset, dueOccurrence, fieldsFromTemplate, isSkipped, offsetDays, ruleForNextCycle, taskCycleAnchor, dueTaskCycle } from '@/lib/recurrence'
+import { tablesForNextCycle } from '@/lib/taskTables'
 import { dateKey, keyToDate } from '@/lib/calendar'
 import type {
   ChatMessage,
@@ -487,6 +488,7 @@ async function generateDueRecurrences(userId: string) {
           completedAt: undefined,
           comments: [],
           subtasks: task.subtasks.map((s) => ({ ...s, done: false })),
+          tables: tablesForNextCycle(task.tables),
           dueDate: task.dueDate ? applyOffset(appearance, offsetDays(task.dueDate, project.createdAt)) : undefined,
           startDate: task.startDate ? applyOffset(appearance, offsetDays(task.startDate, project.createdAt)) : undefined,
           createdAt: cycleCreatedAt,
@@ -523,6 +525,7 @@ async function generateDueRecurrences(userId: string) {
         ...(template ? fieldsFromTemplate(template, uuid) : {
           subtasks: task.subtasks.map((s) => ({ ...s, done: false, notFulfilled: false })),
         }),
+        tables: tablesForNextCycle(task.tables),
         id: uuid(),
         status: 'todo',
         notFulfilled: false,
