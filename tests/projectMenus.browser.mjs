@@ -142,14 +142,24 @@ try {
   await page.getByRole('heading', { name: 'Workspaces', exact: true }).waitFor()
   console.log('PASS celular: Início ativo abre o seletor de workspaces')
 
-  // Tela da tarefa: editar e excluir ficam no menu "…".
+  // Tela da tarefa aberta direto (app recém-carregado): setas de navegação
+  // presentes, e editar, reordenar subtarefas e excluir ficam no menu "…".
+  responses.tasks[0].subtasks = [{ id: 's1', title: 'Um', done: false }, { id: 's2', title: 'Dois', done: false }]
+  responses.tasks.push({ ...responses.tasks[0], id: 'task-2', title: 'Segunda tarefa', subtasks: [], order: 1 })
   await page.goto(`${base}/tasks/${task.id}`)
+  await page.getByRole('button', { name: 'Próxima tarefa', exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Tarefa anterior', exact: true }).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Reordenar subtarefa' }).count(), 0)
   await page.getByRole('button', { name: 'Ações da tarefa', exact: true }).click()
   const taskMenu = page.getByRole('menu', { name: 'Ações da tarefa' })
   await taskMenu.getByRole('menuitem', { name: 'Editar tarefa' }).waitFor()
+  await taskMenu.getByRole('menuitem', { name: 'Reordenar subtarefas' }).waitFor()
   await taskMenu.getByRole('menuitem', { name: 'Excluir tarefa' }).waitFor()
   assert.equal(await page.getByRole('button', { name: 'Excluir tarefa', exact: true }).count(), 0)
-  console.log('PASS tarefa: editar e excluir ficam no menu "…"')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Próxima tarefa', exact: true }).click()
+  await page.waitForURL('**/tasks/task-2')
+  console.log('PASS tarefa: setas sem passar pela lista; editar, reordenar e excluir no menu "…"')
 
   // Pular uma ocorrência prevista pede confirmação.
   Object.assign(responses.tasks[0], { due_date: '2026-12-01T00:00:00.000Z', recurrence: { frequency: 'daily' }, series_id: task.id })
