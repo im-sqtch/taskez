@@ -1,26 +1,13 @@
 import {
-  ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, CopyPlus, Calendar, ChevronLeft, ChevronRight, CircleCheck, CircleDollarSign, Hash, Link2, List, Paperclip, Plus, Repeat, Tags, Trash2, Type, User, Wallet, type LucideIcon,
+  ArrowLeft, ArrowLeftToLine, ArrowRight, ArrowRightToLine, CopyPlus, ChevronLeft, ChevronRight, List, Plus, Repeat, Trash2,
 } from 'lucide-react'
 import { useState } from 'react'
+import { COLUMN_ICONS } from '@/components/tasks/columnIcons'
 import { DraftInput } from '@/components/ui/DraftInput'
 import { DropdownMenu, MenuItem } from '@/components/ui/DropdownMenu'
 import { Sheet } from '@/components/ui/Sheet'
 import { COLUMN_TYPES, OPTION_COLORS, columnType, columnTypeLabel } from '@/lib/taskTables'
 import type { TableColumn, TableColumnType, TableSelectOption } from '@/types'
-
-const COLUMN_ICONS: Record<TableColumnType, LucideIcon> = {
-  text: Type,
-  number: Hash,
-  usd: CircleDollarSign,
-  brl: Wallet,
-  select: List,
-  multiSelect: Tags,
-  date: Calendar,
-  person: User,
-  files: Paperclip,
-  checkbox: CircleCheck,
-  link: Link2,
-}
 
 interface TableColumnMenuProps {
   column: TableColumn
