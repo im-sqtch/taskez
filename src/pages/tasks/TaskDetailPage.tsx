@@ -1,4 +1,5 @@
-import { ArrowLeft, Check, CheckCheck, ChevronLeft, ChevronRight, Circle, Pencil, Repeat, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Check, CheckCheck, ChevronLeft, ChevronRight, Circle, MoreHorizontal, Pencil, Repeat, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { DropdownMenu, MenuItem } from '@/components/ui/DropdownMenu'
 import { useEffect, useState } from 'react'
 import { useLocation, useMatch, useNavigate, useParams } from 'react-router-dom'
 import { ListCollapseButton } from '@/components/layout/ListCollapseButton'
@@ -177,9 +178,6 @@ export function TaskDetailPage() {
                 </button>
               </>
             )}
-            <button aria-label="Editar tarefa" onClick={() => setEditOpen(true)} className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-muted">
-              <Pencil size={16} />
-            </button>
             {task.subtasks.length > 1 && (
               <button
                 onClick={() => setReorderSubtasksOpen(true)}
@@ -189,9 +187,29 @@ export function TaskDetailPage() {
                 <SlidersHorizontal size={16} />
               </button>
             )}
-            <button aria-label="Excluir tarefa" onClick={handleDelete} className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-danger">
-              <Trash2 size={16} />
-            </button>
+            <DropdownMenu
+              label="Ações da tarefa"
+              align="right"
+              renderTrigger={({ open, toggle }) => (
+                <button
+                  onClick={toggle}
+                  aria-haspopup="menu"
+                  aria-expanded={open}
+                  aria-label="Ações da tarefa"
+                  title="Ações da tarefa"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-muted"
+                >
+                  <MoreHorizontal size={18} />
+                </button>
+              )}
+            >
+              {(close) => (
+                <>
+                  <MenuItem icon={<Pencil size={14} />} label="Editar tarefa" onClick={() => { close(); setEditOpen(true) }} />
+                  <MenuItem icon={<Trash2 size={14} />} label="Excluir tarefa" danger onClick={() => { close(); handleDelete() }} />
+                </>
+              )}
+            </DropdownMenu>
           </div>
         </header>
 

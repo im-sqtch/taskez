@@ -1,4 +1,6 @@
+import { dueDateToLocalDate, formatFullDate } from '@/lib/calendar'
 import type { ProjectedTask } from '@/lib/recurrenceProjection'
+import { confirmAction } from '@/store/confirmStore'
 import { useDataStore } from '@/store/dataStore'
 import type { Project, RecurrenceRule, Task } from '@/types'
 
@@ -33,6 +35,17 @@ export function skipOccurrence(occurrence: ProjectedTask) {
     const owner = projects.find((item) => item.id === id)
     if (owner?.recurrence) updateProject(owner.id, { recurrence: addSkip(owner.recurrence) })
   }
+}
+
+// Pular só depois de o usuário confirmar.
+export function confirmSkipOccurrence(occurrence: ProjectedTask) {
+  const day = occurrence.dueDate ? ` de ${formatFullDate(dueDateToLocalDate(occurrence.dueDate)).toLocaleLowerCase('pt-BR')}` : ''
+  confirmAction({
+    title: 'Pular ocorrência',
+    description: `Pular a ocorrência${day} de "${occurrence.title}"? Dá para desfazer em Repetir → Restaurar.`,
+    confirmLabel: 'Pular',
+    onConfirm: () => skipOccurrence(occurrence),
+  })
 }
 
 export function reminderLabel(minutes: number): string {

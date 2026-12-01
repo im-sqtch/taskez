@@ -44,7 +44,8 @@ try {
   page.on('pageerror', (error) => errors.push(error.message))
 
   async function editTitle(title) {
-    await page.getByRole('button', { name: 'Editar tarefa' }).click()
+    await page.getByRole('button', { name: 'Ações da tarefa' }).click()
+    await page.getByRole('menuitem', { name: 'Editar tarefa' }).click()
     const input = page.getByPlaceholder('Ex: Enviar proposta para o cliente')
     await input.fill(title)
     await page.getByRole('button', { name: 'Salvar alterações', exact: true }).click()
