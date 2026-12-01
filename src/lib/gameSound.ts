@@ -1,0 +1,53 @@
+// Sons do modo game, sintetizados na hora (onda quadrada, estilo 8 bits):
+// nada de arquivo para baixar. Só tocam depois de um toque ou clique do
+// usuário, que é quando o navegador libera o áudio.
+
+let context: AudioContext | null = null
+
+function audio(): AudioContext | null {
+  if (typeof window === 'undefined' || !('AudioContext' in window)) return null
+  context ??= new AudioContext()
+  if (context.state === 'suspended') void context.resume()
+  return context
+}
+
+function tone(ctx: AudioContext, frequency: number, start: number, duration: number, volume = 0.06, type: OscillatorType = 'square') {
+  const oscillator = ctx.createOscillator()
+  const gain = ctx.createGain()
+  oscillator.type = type
+  oscillator.frequency.setValueAtTime(frequency, start)
+  gain.gain.setValueAtTime(volume, start)
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration)
+  oscillator.connect(gain).connect(ctx.destination)
+  oscillator.start(start)
+  oscillator.stop(start + duration + 0.02)
+}
+
+// Moedinha: duas notas rápidas subindo.
+export function playXpGain() {
+  const ctx = audio()
+  if (!ctx) return
+  const now = ctx.currentTime
+  tone(ctx, 988, now, 0.08)
+  tone(ctx, 1319, now + 0.08, 0.22)
+}
+
+// XP devolvido: duas notas descendo, mais graves.
+export function playXpLoss() {
+  const ctx = audio()
+  if (!ctx) return
+  const now = ctx.currentTime
+  tone(ctx, 392, now, 0.1, 0.05, 'triangle')
+  tone(ctx, 294, now + 0.1, 0.2, 0.05, 'triangle')
+}
+
+// Subiu de nível: arpejo e uma nota longa no fim.
+export function playLevelUp() {
+  const ctx = audio()
+  if (!ctx) return
+  const now = ctx.currentTime
+  const notes = [523, 659, 784, 1047]
+  notes.forEach((frequency, index) => tone(ctx, frequency, now + index * 0.09, 0.12))
+  tone(ctx, 1319, now + notes.length * 0.09, 0.45, 0.05)
+  tone(ctx, 659, now + notes.length * 0.09, 0.45, 0.03, 'triangle')
+}

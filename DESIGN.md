@@ -222,4 +222,5 @@ Seguem este padrão `ProjectsLayout` e `TasksLayout`:
 - **`cn()` é só `clsx`, sem `tailwind-merge`.** Passar `className="h-10"` para um componente que já tem `h-11` **não sobrescreve**: as duas classes ficam e vence a que vem depois no CSS. Defina o tamanho certo no próprio componente em vez de tentar sobrescrever.
 - Não use hexadecimal nem `bg-white`/`text-black` diretamente: o tema claro quebra. Branco só como `text-white` sobre `bg-accent` ou sobre a cor do projeto.
 - Não crie um menu, modal ou botão com visual próprio se já existe um equivalente.
+- As classes `ui-*` dos componentes base (`ui-card`, `ui-btn`, `ui-sheet`, `ui-menu`, `ui-field`) e os atributos `data-tab-bar`, `data-sidebar` e `data-create-button` são ganchos de tema. Mantenha-os ao editar esses componentes, e use-os em painéis e campos novos com o mesmo visual.
 - Dados do usuário (preferências, timers, layouts) ficam na conta, no Supabase, e não só no `localStorage`.

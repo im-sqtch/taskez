@@ -61,7 +61,7 @@ export function AnchoredPopover({ anchor, onClose, width = 320, label, children 
       aria-label={label}
       tabIndex={-1}
       data-calendar-popover
-      className="fixed z-50 max-h-[70vh] overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-lg outline-none"
+      className="ui-menu fixed z-50 max-h-[70vh] overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-lg outline-none"
       style={{ width, top: position?.top ?? -9999, left: position?.left ?? -9999 }}
     >
       {children}

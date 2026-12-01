@@ -83,7 +83,7 @@ export function RecurrenceField({ value, onChange }: RecurrenceFieldProps) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex h-13 items-center gap-2 rounded-2xl border border-border bg-surface px-3.5 text-left text-sm text-text outline-none transition-colors focus:border-accent"
+          className="ui-field flex h-13 items-center gap-2 rounded-2xl border border-border bg-surface px-3.5 text-left text-sm text-text outline-none transition-colors focus:border-accent"
         >
           <Repeat size={16} className="shrink-0 text-text-faint" />
           <span className={cn('flex-1 truncate', !value && 'text-text-faint')}>{summarize(value)}</span>

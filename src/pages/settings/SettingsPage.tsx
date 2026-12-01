@@ -1,4 +1,4 @@
-import { ArrowLeft, Bell, Camera, Check, ChevronRight, Globe, LogOut, Monitor, Moon, SlidersHorizontal, Sun, Trash2 } from 'lucide-react'
+import { ArrowLeft, Bell, Camera, Check, ChevronRight, Gamepad2, Globe, LogOut, Monitor, Moon, SlidersHorizontal, Sun, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Avatar } from '@/components/ui/Avatar'
@@ -19,6 +19,7 @@ import { useDataStore } from '@/store/dataStore'
 import { confirmAction } from '@/store/confirmStore'
 import { useNotificationPrefsStore } from '@/store/notificationPrefsStore'
 import { useThemeStore } from '@/store/themeStore'
+import { useGameEnabled } from '@/store/gameStore'
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -130,6 +131,7 @@ export function SettingsPage() {
   }
   const theme = useThemeStore((s) => s.theme)
   const setTheme = useThemeStore((s) => s.setTheme)
+  const gameEnabled = useGameEnabled()
   const disabledEvents = useNotificationPrefsStore((s) => s.disabled)
 
   const [editOpen, setEditOpen] = useState(false)
@@ -225,12 +227,12 @@ export function SettingsPage() {
 
       <Section title="Aparência">
         <div className="flex items-center gap-3 px-4 py-3.5">
-          {theme === 'dark' ? <Moon size={17} className="text-text-muted" /> : <Sun size={17} className="text-text-muted" />}
+          {theme === 'game' && gameEnabled ? <Gamepad2 size={17} className="text-text-muted" /> : theme === 'light' ? <Sun size={17} className="text-text-muted" /> : <Moon size={17} className="text-text-muted" />}
           <span className="flex-1 text-sm font-medium text-text">Tema</span>
           <div className="flex gap-1 rounded-full bg-surface-alt p-1">
             <button
               onClick={() => setTheme('dark')}
-              className={cn('rounded-full px-3 py-1 text-xs font-semibold', theme === 'dark' ? 'bg-accent text-white' : 'text-text-muted')}
+              className={cn('rounded-full px-3 py-1 text-xs font-semibold', theme === 'dark' || (theme === 'game' && !gameEnabled) ? 'bg-accent text-white' : 'text-text-muted')}
             >
               Escuro
             </button>
@@ -240,6 +242,14 @@ export function SettingsPage() {
             >
               Claro
             </button>
+            {gameEnabled && (
+              <button
+                onClick={() => setTheme('game')}
+                className={cn('rounded-full px-3 py-1 text-xs font-semibold', theme === 'game' ? 'bg-accent text-white' : 'text-text-muted')}
+              >
+                Game
+              </button>
+            )}
           </div>
         </div>
       </Section>

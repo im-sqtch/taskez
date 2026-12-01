@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type Theme = 'dark' | 'light'
+// 'game' só é oferecido (e só vale) para quem tem o modo game ligado; ver App.
+export type Theme = 'dark' | 'light' | 'game'
 
 interface ThemeState {
   theme: Theme

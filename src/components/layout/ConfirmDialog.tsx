@@ -29,7 +29,7 @@ export function ConfirmDialog() {
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-center justify-center px-6">
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={close} />
-      <div className="relative flex w-full max-w-sm flex-col gap-5 rounded-2xl border border-border bg-surface-alt p-5 animate-[confirm-in_0.15s_ease-out]">
+      <div className="ui-sheet relative flex w-full max-w-sm flex-col gap-5 rounded-2xl border border-border bg-surface-alt p-5 animate-[confirm-in_0.15s_ease-out]">
         <div className="flex flex-col gap-1.5">
           <h2 className="text-base font-bold text-text">{options.title}</h2>
           {options.description && <p className="text-sm leading-relaxed text-text-muted">{options.description}</p>}

@@ -32,7 +32,7 @@ export function Sheet({ open, onClose, title, subtitle, headerAction, children, 
             aria-modal="true"
             aria-label={title}
             className={cn(
-              'relative flex max-h-[88vh] w-full max-w-md flex-col rounded-t-2xl border-t border-border bg-surface-alt pb-[env(safe-area-inset-bottom)]',
+              'ui-sheet relative flex max-h-[88vh] w-full max-w-md flex-col rounded-t-2xl border-t border-border bg-surface-alt pb-[env(safe-area-inset-bottom)]',
               'lg:max-h-[85vh] lg:rounded-2xl lg:border lg:pb-0 lg:shadow-2xl',
             )}
             initial={{ y: 40, opacity: 0 }}

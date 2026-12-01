@@ -1,4 +1,7 @@
 @import 'tailwindcss';
+/* Fonte pixelada do tema game: só é baixada quando algum texto a usa. */
+@import '@fontsource/pixelify-sans/latin-600.css';
+@import '@fontsource/pixelify-sans/latin-700.css';
 
 @theme {
   --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
@@ -21,6 +24,8 @@
   --color-accent: #7c5cff;
   --color-accent-hover: #8f72ff;
   --color-accent-soft: rgba(124, 92, 255, 0.15);
+  /* Fim do degradê do card de progresso da semana. */
+  --color-accent-deep: #5a3fd6;
 
   /* Estados semânticos */
   --color-success: #34d399;
@@ -55,6 +60,8 @@
   --color-game-gold-light: #ffe39a;
   --color-game-gold: #f2b22a;
   --color-game-gold-dark: #c2850c;
+  --color-game-check: rgb(0 25 41 / 0.045);
+  --font-pixel: 'Pixelify Sans', 'Inter', system-ui, sans-serif;
 }
 
 :root {
@@ -121,4 +128,127 @@ button {
   0% { transform: translateX(0); }
   50% { transform: translateX(1px); }
   100% { transform: translateX(-1px); }
+}
+
+/* ============================================================
+   Tema game (inspirado no Inku): papel creme, tinta azul-marinho,
+   acento verde, cantos quase retos, bordas grossas e sombras em
+   degrau. Os componentes base trazem classes-gancho (ui-card,
+   ui-btn, ui-sheet, ui-menu, ui-field) que só ganham estilo aqui.
+   ============================================================ */
+[data-theme='game'] {
+  color-scheme: light;
+  --color-base: #ece4cc;
+  --color-base-alt: #f5efdc;
+  --color-surface: #fffbf2;
+  --color-surface-alt: #f5eedb;
+  --color-surface-hover: #ebe0c3;
+  --color-border: #001929;
+  --color-border-soft: #d9cdae;
+
+  --color-text: #001929;
+  --color-text-muted: #34495a;
+  --color-text-faint: #56687a;
+
+  --color-accent: #017b5f;
+  --color-accent-hover: #00976f;
+  --color-accent-soft: rgba(1, 123, 95, 0.14);
+  --color-accent-deep: #01523f;
+
+  --color-success: #1f8a3b;
+  --color-success-soft: rgba(31, 138, 59, 0.14);
+  --color-warning: #b86e00;
+  --color-warning-soft: rgba(217, 138, 0, 0.16);
+  --color-danger: #d40000;
+  --color-danger-soft: rgba(229, 0, 0, 0.12);
+
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 5px;
+  --radius-2xl: 6px;
+  --radius-3xl: 8px;
+}
+
+/* Fundo de quadradinhos, fixo na tela para os cabeçalhos grudados
+   continuarem o mesmo desenho. */
+[data-theme='game'] .bg-base {
+  background-image:
+    conic-gradient(var(--color-game-check) 25%, transparent 0 50%, var(--color-game-check) 0 75%, transparent 0);
+  background-size: 32px 32px;
+  background-attachment: fixed;
+}
+
+/* Títulos na fonte pixelada. */
+[data-theme='game'] :is(h1, h2, h3) {
+  font-family: var(--font-pixel);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+/* Cards: contorno de tinta e sombra em degrau. */
+[data-theme='game'] .ui-card:not(.border-none) {
+  border-width: 2px;
+  border-color: var(--color-game-ink);
+  box-shadow: 0 3px 0 0 var(--color-surface-hover);
+}
+
+/* Botões: "tecla" que afunda ao apertar. */
+[data-theme='game'] .ui-btn {
+  font-family: var(--font-pixel);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+[data-theme='game'] :is(.ui-btn-primary, .ui-btn-secondary, .ui-btn-danger) {
+  border: 2px solid var(--color-game-ink);
+  box-shadow: 0 3px 0 0 var(--color-game-ink);
+}
+[data-theme='game'] :is(.ui-btn-primary, .ui-btn-secondary, .ui-btn-danger):active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 var(--color-game-ink);
+}
+[data-theme='game'] .ui-btn-primary {
+  box-shadow: 0 3px 0 0 var(--color-game-ink), inset 0 -3px 0 0 var(--color-accent-deep);
+}
+
+/* Sheets, diálogos e menus: moldura de tinta e sombra dura. */
+[data-theme='game'] .ui-sheet {
+  border: 2px solid var(--color-game-ink);
+  box-shadow: 0 6px 0 0 rgb(0 25 41 / 0.28);
+}
+[data-theme='game'] .ui-menu {
+  border: 2px solid var(--color-game-ink);
+  box-shadow: 4px 4px 0 0 rgb(0 25 41 / 0.22);
+}
+
+/* Campos: contorno grosso, verde no foco. */
+[data-theme='game'] .ui-field {
+  border-width: 2px;
+}
+
+[data-theme='game'] .ui-empty-icon {
+  border: 2px solid var(--color-game-ink);
+}
+
+/* Navegação: barra e lateral sólidas, com linha de tinta. */
+[data-theme='game'] [data-tab-bar] {
+  border-top: 2px solid var(--color-game-ink);
+  background-color: var(--color-base-alt);
+}
+[data-theme='game'] [data-sidebar] {
+  border-right: 2px solid var(--color-game-ink);
+}
+[data-theme='game'] [data-create-button] {
+  border-radius: 6px;
+  border: 2px solid var(--color-game-ink);
+  box-shadow: 0 4px 0 0 var(--color-game-ink);
+}
+[data-theme='game'] [data-create-button]:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 0 var(--color-game-ink);
+}
+[data-theme='game'] [data-tab-bar] [data-create-button] {
+  transform: translateY(-1rem);
+}
+[data-theme='game'] [data-tab-bar] [data-create-button]:active {
+  transform: translateY(calc(-1rem + 2px));
 }

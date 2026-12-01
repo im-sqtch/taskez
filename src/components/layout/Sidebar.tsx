@@ -19,6 +19,8 @@ import { NavLink } from 'react-router-dom'
 import { Avatar } from '@/components/ui/Avatar'
 import { WorkspaceSwitcherSheet } from '@/components/workspace/WorkspaceSwitcherSheet'
 import { GameHudSlot } from '@/components/game'
+import { useIsGameTheme } from '@/store/gameStore'
+import { PixelIcon, type PixelIconName } from '@/components/game/PixelIcon'
 import { useAuthStore } from '@/store/authStore'
 import { usePendingInvites } from '@/store/contactsStore'
 import { useCurrentWorkspace, useCurrentWorkspaceNotifications } from '@/store/dataStore'
@@ -42,11 +44,26 @@ interface SidebarItemProps {
   badge?: boolean
 }
 
+// Versão pixelada de cada ícone, usada no tema game.
+const PIXEL_ICONS = new Map<LucideIcon, PixelIconName>([
+  [House, 'home'],
+  [Search, 'search'],
+  [FolderKanban, 'folder'],
+  [CheckSquare, 'tasks'],
+  [CalendarDays, 'calendar'],
+  [Paperclip, 'files'],
+  [Bell, 'bell'],
+  [User, 'user'],
+  [Settings, 'settings'],
+  [Trash2, 'trash'],
+])
+
 function SidebarItem({ icon: Icon, label, collapsed, to, onClick, active, badge }: SidebarItemProps) {
-  const content = (
+  const pixel = useIsGameTheme() ? PIXEL_ICONS.get(Icon) : undefined
+  const content = (isActive: boolean) => (
     <>
       <span className="relative shrink-0">
-        <Icon size={19} strokeWidth={2} />
+        {pixel ? <PixelIcon name={pixel} size={22} filled={isActive} /> : <Icon size={19} strokeWidth={2} />}
         {badge && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-danger ring-2 ring-base-alt" />}
       </span>
       {!collapsed && <span className="truncate">{label}</span>}
@@ -63,14 +80,14 @@ function SidebarItem({ icon: Icon, label, collapsed, to, onClick, active, badge 
   if (to) {
     return (
       <NavLink to={to} title={collapsed ? label : undefined} onClick={onClick} className={({ isActive }) => className(isActive)}>
-        {content}
+        {({ isActive }) => content(isActive)}
       </NavLink>
     )
   }
 
   return (
     <button type="button" onClick={onClick} title={collapsed ? label : undefined} className={className(Boolean(active))}>
-      {content}
+      {content(Boolean(active))}
     </button>
   )
 }
@@ -91,6 +108,7 @@ export function Sidebar() {
   const unreadCount = notifications.filter((n) => !n.read).length + pendingInvites.length
 
   const [workspaceSheetOpen, setWorkspaceSheetOpen] = useState(false)
+  const gameTheme = useIsGameTheme()
 
   // Navegar pra qualquer outro item da sidebar fecha o painel de notificações
   // encaixado — ele só fica aberto "por cima" enquanto o usuário não troca de
@@ -106,6 +124,7 @@ export function Sidebar() {
 
   return (
     <aside
+      data-sidebar
       className={cn(
         'sticky top-0 flex h-screen shrink-0 flex-col border-r border-border-soft bg-base-alt transition-[width] duration-150',
         collapsed ? 'w-[76px] items-center px-2' : 'w-64 px-3',
@@ -134,13 +153,14 @@ export function Sidebar() {
 
       <button
         onClick={openQuickCreate}
+        data-create-button
         title={collapsed ? 'Criar' : undefined}
         className={cn(
           'mt-4 flex items-center gap-2 rounded-xl bg-accent font-semibold text-white shadow-md shadow-accent/20 transition-transform active:scale-95',
           collapsed ? 'h-11 w-11 justify-center' : 'w-full justify-center px-4 py-2.5 text-sm',
         )}
       >
-        <Plus size={18} strokeWidth={2.5} />
+        {gameTheme ? <PixelIcon name="plus" size={18} /> : <Plus size={18} strokeWidth={2.5} />}
         {!collapsed && <span>Criar</span>}
       </button>
 

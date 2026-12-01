@@ -9,7 +9,7 @@ export function Card({ elevated, className, children, ...props }: CardProps) {
   return (
     <div
       className={cn(
-        'rounded-xl border border-border-soft p-4',
+        'ui-card rounded-xl border border-border-soft p-4',
         elevated ? 'bg-surface-alt' : 'bg-surface',
         className,
       )}
