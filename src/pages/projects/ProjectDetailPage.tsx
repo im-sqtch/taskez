@@ -9,7 +9,6 @@ import {
   Pencil,
   Plus,
   Repeat,
-  SlidersHorizontal,
   Trash2,
   UserPlus,
   UserX,
@@ -61,11 +60,6 @@ const slideVariants = {
   center: { opacity: 1, x: 0 },
   exit: (direction: number) => ({ opacity: 0, x: direction > 0 ? -48 : 48 }),
 }
-
-// Botão "Ordenar tarefas" da aba Tarefas: oculto desde que as visualizações
-// (filtros e ordenação) chegaram. O código fica para o caso de voltar; basta
-// trocar para true.
-const SHOW_REORDER_BUTTON = false
 
 export function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -353,19 +347,16 @@ export function ProjectDetailPage() {
 
         {tab === 'tasks' && (
           <div className="flex flex-col gap-3">
-            <TaskViewTabs project={project} team={team} activeId={activeView?.id} onSelect={selectView}>
-              <Button variant="secondary" size="sm" icon={<Plus size={15} />} onClick={() => setTaskFormOpen(true)} className="shrink-0">
-                Nova tarefa
-              </Button>
-              {SHOW_REORDER_BUTTON && !activeView && tasks.length > 1 && (
-                <button
-                  onClick={() => setReorderOpen(true)}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-alt text-text"
-                  aria-label="Ordenar tarefas"
-                >
-                  <SlidersHorizontal size={16} />
-                </button>
-              )}
+            <TaskViewTabs project={project} team={team} activeId={activeView?.id} onSelect={selectView} onEditAllOrder={() => setReorderOpen(true)}>
+              <button
+                type="button"
+                onClick={() => setTaskFormOpen(true)}
+                aria-label="Nova tarefa"
+                title="Nova tarefa"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-alt text-text transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-accent active:scale-90"
+              >
+                <Plus size={16} />
+              </button>
               {!activeView && tasks.length > 1 && (
                 <button
                   onClick={() => toggleGroupDoneLast(project.id)}

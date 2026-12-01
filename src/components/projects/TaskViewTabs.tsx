@@ -1,4 +1,4 @@
-import { ChevronDown, Copy, Filter, LayoutList, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowUpDown, Copy, Filter, LayoutList, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { DropdownMenu, MenuItem } from '@/components/ui/DropdownMenu'
 import { activeFilterCount, newTaskView } from '@/lib/taskViews'
@@ -14,6 +14,8 @@ interface TaskViewTabsProps {
   // Id da visualização ativa (undefined = "Todas").
   activeId?: string
   onSelect: (id: string | undefined) => void
+  // "Editar ordenação" da aba Todas (ordem manual das tarefas).
+  onEditAllOrder: () => void
   // Botões que vêm antes das visualizações, na mesma linha (Nova tarefa etc.).
   children?: ReactNode
 }
@@ -26,7 +28,7 @@ const tabClass = (active: boolean) =>
 
 // Abas de visualização da aba Tarefas do projeto, como no Notion: "Todas" +
 // as visualizações salvas (filtros e ordenação) + o botão de criar.
-export function TaskViewTabs({ project, team, activeId, onSelect, children }: TaskViewTabsProps) {
+export function TaskViewTabs({ project, team, activeId, onSelect, onEditAllOrder, children }: TaskViewTabsProps) {
   const setProjectTaskViews = useDataStore((s) => s.setProjectTaskViews)
   const views = project.taskViews
   const [editing, setEditing] = useState<{ view: TaskView; isNew: boolean } | null>(null)
@@ -41,6 +43,13 @@ export function TaskViewTabs({ project, team, activeId, onSelect, children }: Ta
     const copy = { ...structuredClone(view), id: crypto.randomUUID(), name: `${view.name} (cópia)` }
     const index = views.findIndex((item) => item.id === view.id)
     setProjectTaskViews(project.id, [...views.slice(0, index + 1), copy, ...views.slice(index + 1)])
+    onSelect(copy.id)
+  }
+
+  // "Todas" vira uma visualização salva sem filtros, logo depois dela.
+  function duplicateAll() {
+    const copy = newTaskView(crypto.randomUUID(), 'Todas (cópia)')
+    setProjectTaskViews(project.id, [copy, ...views])
     onSelect(copy.id)
   }
 
@@ -62,20 +71,46 @@ export function TaskViewTabs({ project, team, activeId, onSelect, children }: Ta
       <div className="-mx-5 flex items-center gap-2 overflow-x-auto px-5 pb-1">
         {children}
         <div className="flex shrink-0 items-center gap-2" role="tablist" aria-label="Visualizações">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!activeId}
-            aria-label="Todas"
-            title="Todas as tarefas"
-            onClick={() => onSelect(undefined)}
-            className={cn(
-              'flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-accent',
-              !activeId ? 'bg-accent text-white' : 'bg-surface-alt text-text hover:text-accent',
-            )}
-          >
-            <LayoutList size={16} />
-          </button>
+          {activeId ? (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={false}
+              aria-label="Todas"
+              title="Todas as tarefas"
+              onClick={() => onSelect(undefined)}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-alt text-text transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <LayoutList size={16} />
+            </button>
+          ) : (
+            // Ativa, a aba Todas abre o menu dela.
+            <DropdownMenu
+              label="Opções da visualização Todas"
+              renderTrigger={({ open, toggle }) => (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected
+                  aria-haspopup="menu"
+                  aria-expanded={open}
+                  aria-label="Todas"
+                  title="Todas as tarefas"
+                  onClick={toggle}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-white focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <LayoutList size={16} />
+                </button>
+              )}
+            >
+              {(close) => (
+                <>
+                  <MenuItem icon={<ArrowUpDown size={14} />} label="Editar ordenação" onClick={() => { close(); onEditAllOrder() }} />
+                  <MenuItem icon={<Copy size={14} />} label="Duplicar" onClick={() => { close(); duplicateAll() }} />
+                </>
+              )}
+            </DropdownMenu>
+          )}
           {views.map((view) => {
             const active = view.id === activeId
             const filters = activeFilterCount(view)
@@ -100,7 +135,6 @@ export function TaskViewTabs({ project, team, activeId, onSelect, children }: Ta
                 renderTrigger={({ open, toggle }) => (
                   <button type="button" role="tab" aria-selected aria-haspopup="menu" aria-expanded={open} onClick={toggle} className={tabClass(true)}>
                     {label}
-                    <ChevronDown size={14} aria-hidden="true" />
                   </button>
                 )}
               >
