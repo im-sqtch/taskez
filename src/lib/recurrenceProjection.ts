@@ -70,13 +70,11 @@ export function projectRecurringTasks(tasks: Task[], projects: Project[], today:
   for (const task of tasks) {
     if (!task.recurrence || !task.dueDate) continue
     try {
-      const { anchor, ruleOnDue, dueOffset: offset, startOffset } = taskCycleAnchor(task)
+      const { anchor, dueOffset: offset, startOffset } = taskCycleAnchor(task)
       if (offset === undefined) continue
-      // Com a regra no prazo, as datas da regra são os prazos; o ciclo nasce
-      // `offset` dias antes. Sem isso, as datas da regra são os nascimentos.
-      const limit = ruleOnDue ? horizon : addDays(horizon, Math.max(0, -offset))
-      for (const match of appearances(task.recurrence, anchor, limit)) {
-        const appearance = ruleOnDue ? addDays(match, -offset) : match
+      // As datas da regra são os nascimentos (dias de início); o prazo fica
+      // `offset` dias depois, então olhamos um pouco antes quando ele é negativo.
+      for (const appearance of appearances(task.recurrence, anchor, addDays(horizon, Math.max(0, -offset)))) {
         // Ciclos que já "apareceram" são gerados de verdade pela store.
         if (appearance <= start || isSkipped(task.recurrence, appearance)) continue
         const due = addDays(appearance, offset)

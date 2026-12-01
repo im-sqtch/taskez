@@ -59,15 +59,15 @@ export function applyOffset(appearanceDate: Date, days: number): string {
 }
 
 // Como os ciclos de uma tarefa com regra própria caem no calendário.
-// Com prazo, os dias da regra SÃO os dias do prazo: a série parte do prazo
-// original e cada ciclo nasce `lead` dias antes do próprio prazo (a mesma
-// antecedência com que a tarefa foi criada). Sem prazo, os ciclos nascem nos
-// dias da regra contados a partir da criação. Em todos os casos, `dueOffset`
-// e `startOffset` são relativos ao dia em que o ciclo nasce.
+// A série se baseia na data de início (ou, sem início, no prazo): os dias da
+// regra são os dias de início, e cada ciclo nasce no próprio dia em que
+// começa, nunca antes. Assim só existe a tarefa de hoje, e não as dos
+// próximos dias. Sem datas (ou com datas antes da criação), os ciclos nascem
+// nos dias da regra contados a partir da criação. Em todos os casos,
+// `dueOffset` e `startOffset` são relativos ao dia em que o ciclo nasce.
 export interface TaskCycleAnchor {
+  // Dia em que nasceu o ciclo atual; os próximos são os dias da regra depois dele.
   anchor: Date
-  // true: a regra casa com o dia do prazo; false: com o dia em que nasce.
-  ruleOnDue: boolean
   dueOffset?: number
   startOffset?: number
 }
@@ -77,21 +77,19 @@ export function taskCycleAnchor(task: Task): TaskCycleAnchor {
   const createdAnchor = keyToDate(dateKey(new Date(task.createdAt)))
   const dueRel = template ? template.dueOffset : task.dueDate ? offsetDays(task.dueDate, task.createdAt) : undefined
   const startRel = template ? template.startOffset : task.startDate ? offsetDays(task.startDate, task.createdAt) : undefined
-  if (dueRel !== undefined && dueRel >= 0) {
-    // Com modelo ("só esta"), a série segue o prazo original guardado nele,
-    // e não o prazo editado só nesta ocorrência.
-    return { anchor: addDays(createdAnchor, dueRel), ruleOnDue: true, dueOffset: dueRel, startOffset: startRel }
+  // Com modelo ("só esta"), a série segue as datas originais guardadas nele,
+  // e não as editadas só nesta ocorrência.
+  const base = startRel !== undefined && startRel >= 0 ? startRel : dueRel !== undefined && dueRel >= 0 ? dueRel : 0
+  return {
+    anchor: addDays(createdAnchor, base),
+    dueOffset: dueRel === undefined ? undefined : dueRel - base,
+    startOffset: startRel === undefined ? undefined : startRel - base,
   }
-  return { anchor: createdAnchor, ruleOnDue: false, dueOffset: dueRel, startOffset: startRel }
 }
 
-// Dia em que nasce o ciclo vencido mais recente (ou null), já considerando a
-// antecedência quando a regra casa com o prazo.
+// Dia em que nasce o ciclo vencido mais recente (ou null).
 export function dueTaskCycle(rule: RecurrenceRule, cycle: TaskCycleAnchor, today: Date): Date | null {
-  if (!cycle.ruleOnDue) return dueOccurrence(rule, cycle.anchor, today)
-  const lead = cycle.dueOffset ?? 0
-  const due = dueOccurrence(rule, cycle.anchor, addDays(today, lead))
-  return due ? addDays(due, -lead) : null
+  return dueOccurrence(rule, cycle.anchor, today)
 }
 
 // --- Ocorrências puladas e "só esta" (modelo dos próximos ciclos) ---
