@@ -5,7 +5,7 @@ import { Outlet, useMatch, useNavigate, useSearchParams } from 'react-router-dom
 import { CalendarFilters, type CalendarFilterProject } from '@/components/calendar/CalendarFilters'
 import { isOccurrence, markDragEnd } from '@/components/calendar/calendarShared'
 import { ChipBody } from '@/components/calendar/EventChip'
-import { AgendaView, CalendarTaskList, DayHeading, DayView, MobileWeek } from '@/components/calendar/ListViews'
+import { AgendaView, CalendarTaskList, DayHeading, DayView, MobileAgenda, MobileWeek } from '@/components/calendar/ListViews'
 import { MiniMonth } from '@/components/calendar/MiniMonth'
 import { MonthView } from '@/components/calendar/MonthView'
 import { TaskQuickView } from '@/components/calendar/TaskQuickView'
@@ -249,6 +249,7 @@ export function CalendarPage() {
     const shared = { todayKey, byDay, projectsById, onCreate: (key: string, time?: string) => openCreate(key, time), onOpenDay: (date: Date) => selectDate(date, 'day'), onOpenTask: (task: Task, anchor: HTMLElement) => setQuickView({ task, anchor }) }
     if (view === 'day' && isDesktop) return <TimeGrid days={[cursor]} {...shared} />
     if (view === 'day') return <DayView date={cursor} todayKey={todayKey} tasks={byDay.get(selectedKey) ?? []} taskTo={taskTo} onCreate={() => openCreate(selectedKey)} />
+    if (view === 'agenda' && !isDesktop) return <MobileAgenda cursor={cursor} todayKey={todayKey} byDay={byDay} taskTo={taskTo} onCreate={(key) => openCreate(key)} />
     if (view === 'agenda') return <AgendaView cursor={cursor} todayKey={todayKey} byDay={byDay} taskTo={taskTo} onOpenDay={(date) => selectDate(date, 'day')} />
     if (view === 'week') {
       return isDesktop

@@ -138,6 +138,43 @@ export function AgendaView({ cursor, todayKey, byDay, taskTo, onOpenDay }: Agend
   )
 }
 
+interface MobileAgendaProps {
+  cursor: Date
+  todayKey: string
+  byDay: Map<string, Task[]>
+  taskTo: (task: Task) => string
+  onCreate: (key: string) => void
+}
+
+// Agenda no celular: como a Semana, um bloco por dia com o dia em cima da
+// lista; só os dias do mês que têm tarefas.
+export function MobileAgenda({ cursor, todayKey, byDay, taskTo, onCreate }: MobileAgendaProps) {
+  const lastDay = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate()
+  const days = Array.from({ length: lastDay }, (_, index) => new Date(cursor.getFullYear(), cursor.getMonth(), index + 1))
+    .filter((day) => byDay.has(dateKey(day)))
+  if (days.length === 0) {
+    return (
+      <section aria-label="Agenda do mês" className="rounded-2xl border border-border-soft bg-base-alt">
+        <CalendarTaskList tasks={[]} taskTo={taskTo} empty="Nenhuma tarefa neste mês com os filtros atuais." />
+      </section>
+    )
+  }
+  return (
+    <section aria-label="Agenda do mês" className="flex flex-col gap-3">
+      {days.map((date) => {
+        const key = dateKey(date)
+        const list = byDay.get(key) ?? []
+        return (
+          <div key={key} data-calendar-day={key} className="rounded-2xl border border-border-soft bg-base-alt p-3">
+            <DayHeading date={date} todayKey={todayKey} count={list.length} onCreate={() => onCreate(key)} size="md" />
+            <div className="mt-2 border-t border-border-soft pt-1"><CalendarTaskList tasks={list} taskTo={taskTo} empty="" /></div>
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+
 interface MobileWeekProps {
   cursor: Date
   todayKey: string
