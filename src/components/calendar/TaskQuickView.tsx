@@ -8,7 +8,7 @@ import { useDataStore } from '@/store/dataStore'
 import type { ProjectedTask } from '@/lib/recurrenceProjection'
 import type { Project, Task } from '@/types'
 import { AnchoredPopover } from './AnchoredPopover'
-import { isOccurrence, projectColor, reminderLabel, skipOccurrence } from './calendarShared'
+import { confirmSkipOccurrence, isOccurrence, projectColor, reminderLabel } from './calendarShared'
 
 interface TaskQuickViewProps {
   // A tarefa clicada. Tarefas reais são relidas da store (para refletir
@@ -34,8 +34,8 @@ export function TaskQuickView({ task: clicked, anchor, onClose, onOpenDetails, o
   const updateTask = useDataStore((s) => s.updateTask)
   const deleteTask = useDataStore((s) => s.deleteTask)
   function handleSkip() {
-    if (isOccurrence(clicked)) skipOccurrence(clicked as ProjectedTask)
     onClose()
+    if (isOccurrence(clicked)) confirmSkipOccurrence(clicked as ProjectedTask)
   }
   if (!task) return null
   const done = task.status === 'done'

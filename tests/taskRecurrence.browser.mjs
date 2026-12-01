@@ -63,7 +63,8 @@ try {
     window.recurrenceStore = (await import('/src/store/dataStore.ts')).useDataStore
   })
 
-  await page.locator('button:has(svg.lucide-pencil)').click()
+  await page.getByRole('button', { name: 'Ações da tarefa' }).click()
+  await page.getByRole('menuitem', { name: 'Editar tarefa' }).click()
   await page.getByRole('button', { name: 'Não repete', exact: true }).click()
   await page.getByRole('button', { name: 'Diariamente', exact: true }).click()
   await page.getByRole('button', { name: 'Aplicar', exact: true }).click()
@@ -72,7 +73,8 @@ try {
   assert.equal(saved.projectId, project.id)
   assert.equal(saved.recurrence.frequency, 'daily')
   await page.waitForFunction(() => !document.querySelector('h2'))
-  await page.locator('button:has(svg.lucide-pencil)').click()
+  await page.getByRole('button', { name: 'Ações da tarefa' }).click()
+  await page.getByRole('menuitem', { name: 'Editar tarefa' }).click()
   await page.getByRole('button', { name: 'Todo dia', exact: true }).waitFor()
   await page.getByRole('button', { name: project.name, exact: true }).last().click()
   await page.getByRole('button', { name: 'Nenhum', exact: true }).last().click()

@@ -7,7 +7,7 @@ import { formatDue } from '@/lib/utils'
 import { useDataStore } from '@/store/dataStore'
 import type { Task } from '@/types'
 import type { ProjectedTask } from '@/lib/recurrenceProjection'
-import { isOccurrence, projectColor, skipOccurrence } from './calendarShared'
+import { isOccurrence, projectColor, confirmSkipOccurrence } from './calendarShared'
 
 interface TaskListProps {
   tasks: Task[]
@@ -48,7 +48,7 @@ export function OccurrenceRow({ task, to }: { task: Task; to: string }) {
         </span>
       </span>
     </Link>
-    <button type="button" onClick={() => skipOccurrence(task as ProjectedTask)} aria-label={`Pular esta ocorrência de ${task.title}`} title="Pular esta ocorrência" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-text-faint hover:text-accent focus-visible:outline-2 focus-visible:outline-accent">
+    <button type="button" onClick={() => confirmSkipOccurrence(task as ProjectedTask)} aria-label={`Pular esta ocorrência de ${task.title}`} title="Pular esta ocorrência" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-text-faint hover:text-accent focus-visible:outline-2 focus-visible:outline-accent">
       <SkipForward size={15} />
     </button>
     </div>

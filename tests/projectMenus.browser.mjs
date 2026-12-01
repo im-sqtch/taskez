@@ -141,6 +141,32 @@ try {
   await home.click()
   await page.getByRole('heading', { name: 'Workspaces', exact: true }).waitFor()
   console.log('PASS celular: Início ativo abre o seletor de workspaces')
+
+  // Tela da tarefa: editar e excluir ficam no menu "…".
+  await page.goto(`${base}/tasks/${task.id}`)
+  await page.getByRole('button', { name: 'Ações da tarefa', exact: true }).click()
+  const taskMenu = page.getByRole('menu', { name: 'Ações da tarefa' })
+  await taskMenu.getByRole('menuitem', { name: 'Editar tarefa' }).waitFor()
+  await taskMenu.getByRole('menuitem', { name: 'Excluir tarefa' }).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Excluir tarefa', exact: true }).count(), 0)
+  console.log('PASS tarefa: editar e excluir ficam no menu "…"')
+
+  // Pular uma ocorrência prevista pede confirmação.
+  Object.assign(responses.tasks[0], { due_date: '2026-12-01T00:00:00.000Z', recurrence: { frequency: 'daily' }, series_id: task.id })
+  await page.clock.setFixedTime(new Date('2026-12-01T15:00:00.000Z'))
+  await page.goto(`${base}/calendar?view=agenda&date=2026-12-01`)
+  await page.getByRole('button', { name: `Pular esta ocorrência de ${task.title}` }).first().click()
+  const confirmTitle = page.getByText('Pular ocorrência', { exact: true })
+  await confirmTitle.waitFor()
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click()
+  await confirmTitle.waitFor({ state: 'hidden' })
+  assert.equal(await page.evaluate(async () => (await import('/src/store/dataStore.ts')).useDataStore.getState().tasks[0].recurrence.skip), undefined, 'cancelar não pula')
+  await page.getByRole('button', { name: `Pular esta ocorrência de ${task.title}` }).first().click()
+  await confirmTitle.waitFor()
+  await page.getByRole('button', { name: 'Pular', exact: true }).click()
+  await confirmTitle.waitFor({ state: 'hidden' })
+  assert.deepEqual(await page.evaluate(async () => (await import('/src/store/dataStore.ts')).useDataStore.getState().tasks[0].recurrence.skip), ['2026-12-02'])
+  console.log('PASS calendário: pular ocorrência pede confirmação')
   await context.close()
 } finally {
   await browser.close()
