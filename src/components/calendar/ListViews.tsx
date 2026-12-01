@@ -32,7 +32,8 @@ export function CalendarTaskList({ tasks, taskTo, empty, onCreate }: TaskListPro
 
 // Ocorrência futura de uma tarefa recorrente: ainda não existe, então não dá
 // para concluir; tocar leva à tarefa original.
-function OccurrenceRow({ task, to }: { task: Task; to: string }) {
+// Linha de uma ocorrência futura de recorrente ("Prevista"); também usada no widget de calendário.
+export function OccurrenceRow({ task, to }: { task: Task; to: string }) {
   const project = useDataStore((s) => s.projects.find((item) => item.id === task.projectId))
   return (
     <div className="flex items-center gap-1">
