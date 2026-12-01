@@ -1,0 +1,88 @@
+// Run against Vite with PLAYWRIGHT_MODULE pointing to an installed playwright package.
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright')
+const base = process.env.TEST_BASE_URL || 'http://127.0.0.1:5174'
+// PLAYWRIGHT_CHANNEL vazio usa o Chromium do próprio Playwright (padrão: Edge).
+const channel = process.env.PLAYWRIGHT_CHANNEL ?? 'msedge'
+const browser = await chromium.launch({ ...(channel ? { channel } : {}), headless: true })
+const createdAt = '2026-11-16T12:00:00.000Z'
+const project = {
+  id: 'project-1', workspaceId: 'workspace-1', name: 'Rotina de casa',
+  color: '#7c5cff', status: 'active', memberIds: [], links: [], createdAt,
+  order: 0, completionAck: false,
+}
+const task = {
+  id: 'task-1', workspaceId: 'workspace-1', projectId: project.id,
+  title: 'Ler Escrituras', status: 'todo', priority: 'medium',
+  assigneeIds: ['member-1'], subtasks: [], comments: [], links: [],
+  createdAt, updatedAt: createdAt, order: 0,
+}
+const responses = {
+  workspace_members: [{
+    workspace_id: 'workspace-1', role: 'owner',
+    workspaces: { id: 'workspace-1', name: 'Meu workspace', color: '#7c5cff', created_by: 'test-user', created_at: createdAt },
+  }],
+  team_members: [{ id: 'member-1', workspace_id: 'workspace-1', name: 'Teste', role: 'Organizador', avatar_color: '#123456', status: 'online', workload: 0, linked_user_id: 'test-user', created_at: createdAt }],
+  projects: [{
+    id: project.id, workspace_id: project.workspaceId, name: project.name,
+    color: project.color, status: 'active', member_ids: [], links: [],
+    created_at: createdAt, order: 0, completion_ack: false,
+  }],
+  tasks: [{
+    id: task.id, workspace_id: task.workspaceId, project_id: task.projectId,
+    title: task.title, status: task.status, priority: task.priority,
+    assignee_ids: task.assigneeIds, subtasks: [], comments: [], links: [],
+    created_at: createdAt, updated_at: createdAt, order: 0,
+  }],
+}
+
+try {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'America/Sao_Paulo' })
+  const writes = []
+  // All authentication and database access is mocked; no real user data is changed.
+  await context.route('**/src/store/authStore.ts', (route) => route.fulfill({
+    contentType: 'application/javascript',
+    body: `const user = { id: 'test-user', name: 'Teste', email: 'test@example.com', avatarColor: '#123456' };
+      const state = { currentUserId: user.id, profile: user, authReady: true, hasHydrated: true,
+        hasSeenOnboarding: true, currentUser: () => user };
+      export const useAuthStore = (selector) => selector(state);
+      useAuthStore.getState = () => state;`,
+  }))
+  await context.route('**/*.supabase.co/**', (route) => {
+    const request = route.request()
+    const table = new URL(request.url()).pathname.split('/rest/v1/')[1]?.split('/')[0]
+    if (request.method() !== 'GET') writes.push({ table, method: request.method(), body: request.postDataJSON() })
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(responses[table] || []) })
+  })
+  const page = await context.newPage()
+  const shot = (name) => process.env.TEMP ? page.screenshot({ path: `${process.env.TEMP}/${name}.png` }) : null
+
+  // Lista de projetos: um botão "…" no lugar de ordenar e arquivos.
+  await page.goto(`${base}/projects`)
+  await page.getByRole('heading', { name: 'Projetos', exact: true }).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Ordenar projetos', exact: true }).count(), 0)
+  await page.getByRole('button', { name: 'Mais ações', exact: true }).click()
+  const listMenu = page.getByRole('menu', { name: 'Ações dos projetos' })
+  await listMenu.getByRole('menuitem', { name: 'Ordenar projetos' }).waitFor()
+  await listMenu.getByRole('menuitem', { name: 'Arquivos' }).waitFor()
+  await shot('projetos-menu')
+  await listMenu.getByRole('menuitem', { name: 'Arquivos' }).click()
+  await page.waitForURL('**/files')
+  console.log('PASS lista: ordenar e arquivos ficam no menu "…"')
+
+  // Detalhe do projeto: editar, arquivar e excluir num só menu.
+  await page.goto(`${base}/projects/${project.id}`)
+  await page.getByRole('heading', { name: project.name, exact: true }).first().waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Arquivar projeto', exact: true }).count(), 0)
+  await page.getByRole('button', { name: 'Ações do projeto', exact: true }).click()
+  const detailMenu = page.getByRole('menu', { name: 'Ações do projeto' })
+  for (const name of ['Editar projeto', 'Arquivar projeto', 'Excluir projeto']) await detailMenu.getByRole('menuitem', { name }).waitFor()
+  await shot('projeto-menu')
+  await detailMenu.getByRole('menuitem', { name: 'Editar projeto' }).click()
+  await page.getByRole('heading', { name: 'Editar projeto' }).waitFor()
+  console.log('PASS detalhe: editar, arquivar e excluir ficam no menu "…"')
+  await context.close()
+} finally {
+  await browser.close()
+}
