@@ -327,6 +327,28 @@ try {
     assert.ok(Math.abs(right(tableMenuBox) - right(tableBox)) <= 1, `"…" alinhado à borda da tabela (${right(tableMenuBox)} x ${right(tableBox)})`)
     console.log('PASS desktop: menu da tabela acompanha a largura dela')
 
+    // Ordenar por: escolhe a coluna e a direção, e as linhas são reordenadas.
+    const priceOf = (row) => Number(row.cells['c-price']) || 0
+    const sortBy = async (direction) => {
+      await page.getByRole('button', { name: 'Opções da tabela' }).first().click()
+      await page.getByRole('menuitem', { name: 'Ordenar por' }).click()
+      await page.getByRole('menuitem', { name: 'Valor' }).click()
+      await page.getByRole('menuitem', { name: direction, exact: true }).click()
+    }
+    await sortBy('Decrescente')
+    await eventually(() => {
+      const prices = lastTable(patches).rows.filter((row) => row.cells['c-price']).map(priceOf)
+      return prices.length > 1 && prices.every((price, i) => i === 0 || prices[i - 1] >= price)
+    }, 'linhas em ordem decrescente de valor')
+    await sortBy('Crescente')
+    await eventually(() => {
+      const rows = lastTable(patches).rows
+      const prices = rows.filter((row) => row.cells['c-price']).map(priceOf)
+      const firstEmpty = rows.findIndex((row) => !row.cells['c-price'])
+      return prices.every((price, i) => i === 0 || prices[i - 1] <= price) && (firstEmpty === -1 || rows.slice(firstEmpty).every((row) => !row.cells['c-price']))
+    }, 'linhas em ordem crescente, com vazios no fim')
+    console.log('PASS desktop: ordenar por coluna')
+
     // Opção de recorrência da coluna checkbox: alterna entre manter e desmarcar.
     await doneHeader.click()
     await page.getByRole('menuitem', { name: 'Recorrência: manter marcado' }).click()

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cellText, convertColumn, formatNumber, moveItem, nextCheckbox, parseDateText, parseNumber, tablesForNextCycle } from '../src/lib/taskTables.ts'
+import { cellText, convertColumn, formatNumber, moveItem, nextCheckbox, parseDateText, parseNumber, sortRows, tablesForNextCycle } from '../src/lib/taskTables.ts'
 
 const lookup = { members: [{ id: 'm1', name: 'Ana Souza' }, { id: 'm2', name: 'Bruno' }], files: [{ id: 'f1', name: 'contrato.pdf' }] }
 
@@ -118,4 +118,32 @@ test('no próximo ciclo, esvazia só as colunas checkbox marcadas como desmarcad
   assert.equal(table.rows[0].cells.limpar, 'done')
   assert.notEqual(next, table)
   assert.deepEqual(tablesForNextCycle(undefined), [])
+})
+
+test('ordena as linhas por coluna, com vazios sempre no fim', () => {
+  const table = {
+    id: 't1',
+    columns: [
+      { id: 'nome', title: 'Nome' },
+      { id: 'valor', title: 'Valor', type: 'brl' },
+      { id: 'prazo', title: 'Prazo', type: 'date' },
+      { id: 'status', title: 'Status', type: 'select', options: [{ id: 'o1', name: 'Zeta', color: '#000' }, { id: 'o2', name: 'Alfa', color: '#000' }] },
+      { id: 'feito', title: 'Feito', type: 'checkbox' },
+    ],
+    rows: [
+      { id: 'a', cells: { nome: 'item 10', valor: '5', prazo: '2026-12-10', status: 'o2', feito: '' } },
+      { id: 'b', cells: { nome: 'Item 2', valor: '', prazo: '2026-01-05', status: '', feito: 'done' } },
+      { id: 'c', cells: { nome: '', valor: '-3', prazo: '', status: 'o1', feito: 'failed' } },
+      { id: 'd', cells: { nome: 'abacaxi', valor: '100', prazo: '2025-06-01', status: 'o2', feito: 'done' } },
+    ],
+  }
+  const order = (columnId, direction) => sortRows(table, columnId, direction, lookup).rows.map((row) => row.id).join('')
+  assert.equal(order('nome', 'asc'), 'dbac')
+  assert.equal(order('nome', 'desc'), 'abdc')
+  assert.equal(order('valor', 'asc'), 'cadb')
+  assert.equal(order('valor', 'desc'), 'dacb')
+  assert.equal(order('prazo', 'asc'), 'dbac')
+  assert.equal(order('status', 'asc'), 'cadb')
+  assert.equal(order('feito', 'asc'), 'bdca')
+  assert.equal(table.rows[0].id, 'a', 'não altera a tabela original')
 })

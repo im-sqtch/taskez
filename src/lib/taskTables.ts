@@ -172,6 +172,51 @@ export function cellText(column: TableColumn, value: TableCellValue | undefined,
   return cellTexts(column, value, lookup).join(', ')
 }
 
+export type SortDirection = 'asc' | 'desc'
+
+const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' })
+
+// Chave de ordenação de uma célula: número (números, datas, select, checkbox)
+// ou texto. Vazio é `null` e vai sempre para o fim, nas duas direções.
+function sortKey(column: TableColumn, value: TableCellValue | undefined, lookup: TableLookup): number | string | null {
+  if (isEmptyCell(value)) return null
+  const type = columnType(column)
+  switch (type) {
+    case 'number':
+    case 'usd':
+    case 'brl': {
+      const number = Number(asText(value))
+      return Number.isFinite(number) ? number : null
+    }
+    case 'date':
+      return asText(value)
+    case 'select':
+    case 'multiSelect': {
+      // Como no Notion: segue a ordem das opções, e não a alfabética.
+      const index = column.options?.findIndex((option) => option.id === asList(value)[0]) ?? -1
+      return index >= 0 ? index : null
+    }
+    case 'checkbox':
+      return asText(value) === 'done' ? 0 : asText(value) === 'failed' ? 1 : null
+    default:
+      return cellText(column, value, lookup) || null
+  }
+}
+
+// Reordena as linhas pela coluna escolhida. Estável: empates mantêm a ordem atual.
+export function sortRows(table: TaskTable, columnId: string, direction: SortDirection, lookup: TableLookup): TaskTable {
+  const column = table.columns.find((item) => item.id === columnId)
+  if (!column) return table
+  const keyed = table.rows.map((row) => ({ row, key: sortKey(column, row.cells[columnId], lookup) }))
+  const sign = direction === 'asc' ? 1 : -1
+  keyed.sort((a, b) => {
+    if (a.key === null || b.key === null) return a.key === b.key ? 0 : a.key === null ? 1 : -1
+    if (typeof a.key === 'number' && typeof b.key === 'number') return sign * (a.key - b.key)
+    return sign * collator.compare(String(a.key), String(b.key))
+  })
+  return { ...table, rows: keyed.map((item) => item.row) }
+}
+
 function normalizeName(name: string) {
   return name.trim().toLocaleLowerCase('pt-BR')
 }

@@ -1,6 +1,6 @@
 import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, horizontalListSortingStrategy, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { ArrowDown, ArrowUp, BetweenHorizontalStart, CopyPlus, GripVertical, MoreHorizontal, Plus, Trash2, WrapText } from 'lucide-react'
+import { ArrowDown, ArrowDownWideNarrow, ArrowUp, ArrowUpDown, ArrowUpNarrowWide, BetweenHorizontalStart, ChevronLeft, CopyPlus, GripVertical, MoreHorizontal, Plus, Trash2, WrapText } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { CopyableCell, TableCell, type TableContext } from '@/components/tasks/TableCells'
 import { TableCalcMenu } from '@/components/tasks/TableCalcMenu'
@@ -8,8 +8,9 @@ import { computeCalc } from '@/lib/tableCalc'
 import { moveFromCell } from '@/lib/tableKeyboard'
 import { DraftInput } from '@/components/ui/DraftInput'
 import { SelectOptionsSheet, TableColumnMenu } from '@/components/tasks/TableColumnMenu'
+import { COLUMN_ICONS } from '@/components/tasks/columnIcons'
 import { DropdownMenu, MenuItem } from '@/components/ui/DropdownMenu'
-import { cellText, columnType, columnTypeLabel, convertColumn, emptyCell, isEmptyCell, moveItem, type TableLookup } from '@/lib/taskTables'
+import { cellText, columnType, columnTypeLabel, convertColumn, emptyCell, isEmptyCell, moveItem, sortRows, type SortDirection, type TableLookup } from '@/lib/taskTables'
 import { cn } from '@/lib/utils'
 import { confirmAction } from '@/store/confirmStore'
 import { useDataStore } from '@/store/dataStore'
@@ -287,15 +288,13 @@ function TableBlock({ table, index, context, update, onDelete, onEditOptions }: 
           )}
         >
           {(close) => (
-            <>
-              <MenuItem
-                icon={<WrapText size={14} />}
-                label={wrap ? 'Quebrar texto: ativado' : 'Quebrar texto: desativado'}
-                selected={wrap}
-                onClick={() => update((current) => ({ ...current, wrap: !current.wrap }))}
-              />
-              <MenuItem icon={<Trash2 size={14} />} label="Excluir tabela" danger onClick={() => { close(); onDelete() }} />
-            </>
+            <TableMenuPanel
+              columns={table.columns}
+              wrap={wrap}
+              onToggleWrap={() => update((current) => ({ ...current, wrap: !current.wrap }))}
+              onSort={(columnId, direction) => { close(); update((current) => sortRows(current, columnId, direction, lookup)) }}
+              onDelete={() => { close(); onDelete() }}
+            />
           )}
         </DropdownMenu>
       </div>
@@ -482,6 +481,53 @@ function SortableRow({ id, children }: { id: string; children: (handle: DragHand
 
 // Alça da linha (aparece ao passar o mouse; sempre visível no toque):
 // arraste para reordenar, clique para abrir o menu da linha.
+// Menu "…" da tabela. "Ordenar por" escolhe a coluna e depois a direção, e
+// reordena as linhas de vez (a ordem continua editável arrastando).
+function TableMenuPanel({ columns, wrap, onToggleWrap, onSort, onDelete }: {
+  columns: TableColumn[]
+  wrap: boolean
+  onToggleWrap: () => void
+  onSort: (columnId: string, direction: SortDirection) => void
+  onDelete: () => void
+}) {
+  const [view, setView] = useState<'main' | 'sort' | { columnId: string }>('main')
+
+  if (view === 'sort') {
+    return (
+      <>
+        <MenuItem icon={<ChevronLeft size={14} />} label="Voltar" onClick={() => setView('main')} />
+        {columns.map((column) => {
+          const Icon = COLUMN_ICONS[columnType(column)]
+          return <MenuItem key={column.id} icon={<Icon size={14} />} label={column.title || 'Sem nome'} submenu onClick={() => setView({ columnId: column.id })} />
+        })}
+      </>
+    )
+  }
+
+  if (typeof view === 'object') {
+    return (
+      <>
+        <MenuItem icon={<ChevronLeft size={14} />} label="Voltar" onClick={() => setView('sort')} />
+        <MenuItem icon={<ArrowUpNarrowWide size={14} />} label="Crescente" onClick={() => onSort(view.columnId, 'asc')} />
+        <MenuItem icon={<ArrowDownWideNarrow size={14} />} label="Decrescente" onClick={() => onSort(view.columnId, 'desc')} />
+      </>
+    )
+  }
+
+  return (
+    <>
+      <MenuItem
+        icon={<WrapText size={14} />}
+        label={wrap ? 'Quebrar texto: ativado' : 'Quebrar texto: desativado'}
+        selected={wrap}
+        onClick={onToggleWrap}
+      />
+      {columns.length > 0 && <MenuItem icon={<ArrowUpDown size={14} />} label="Ordenar por" submenu onClick={() => setView('sort')} />}
+      <MenuItem icon={<Trash2 size={14} />} label="Excluir tabela" danger onClick={onDelete} />
+    </>
+  )
+}
+
 function RowMenu({ drag, isFirst, isLast, onInsert, onDuplicate, onMove, onDelete }: {
   drag: DragHandle
   isFirst: boolean

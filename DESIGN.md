@@ -134,7 +134,7 @@ className="flex h-10 w-10 items-center justify-center rounded-full bg-surface te
 
 Inspiradas nas tabelas do Notion. Ficam em `src/components/tasks/` (`TaskTables`, `TableCells`, `TableColumnMenu`), com a lógica pura em `src/lib/taskTables.ts`.
 
-- **Visual:** sem caixa em volta e sem borda acima do cabeçalho. Só linhas horizontais e divisórias verticais suaves (`border-border-soft`). O cabeçalho usa ícone do tipo e texto `text-[13px] font-medium text-text-muted`, sem fundo. O título da tabela é um campo `text-base font-bold` que se edita direto, com o menu "…" ao lado (Quebrar texto, Excluir tabela).
+- **Visual:** sem caixa em volta e sem borda acima do cabeçalho. Só linhas horizontais e divisórias verticais suaves (`border-border-soft`). O cabeçalho usa ícone do tipo e texto `text-[13px] font-medium text-text-muted`, sem fundo. O título da tabela é um campo `text-base font-bold` que se edita direto, com o menu "…" ao lado, alinhado à borda direita da tabela (Quebrar texto, Ordenar por › coluna › Crescente/Decrescente, Excluir tabela). Ordenar reordena as linhas uma vez (vazios sempre no fim; select segue a ordem das opções), e a ordem continua editável arrastando.
 - **Sem modo edição:** tudo se faz direto na tabela.
   - Clicar em qualquer ponto da célula edita o valor. O fundo da célula nunca muda.
   - Linhas: a alça (`GripVertical`) aparece à esquerda ao passar o mouse e fica sempre visível no toque. Arrastar reordena; clicar abre o menu (inserir acima/abaixo, duplicar, mover, excluir). O "+" (nova linha, só o ícone) fica no fim da tabela, na primeira coluna.
