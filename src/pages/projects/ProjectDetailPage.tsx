@@ -5,6 +5,7 @@ import {
   Calendar,
   CheckCircle2,
   ListChecks,
+  MoreHorizontal,
   Pencil,
   Plus,
   Repeat,
@@ -28,6 +29,7 @@ import { TaskFormSheet } from '@/components/tasks/TaskFormSheet'
 import { TaskRow } from '@/components/tasks/TaskRow'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
+import { DropdownMenu, MenuItem } from '@/components/ui/DropdownMenu'
 import { CollapsibleDescription } from '@/components/ui/CollapsibleDescription'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { LinksList } from '@/components/ui/LinksField'
@@ -206,23 +208,36 @@ export function ProjectDetailPage() {
             </button>
             <ListCollapseButton />
           </div>
-          <div className="flex gap-2">
-            <button onClick={() => setEditOpen(true)} className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-muted">
-              <Pencil size={16} />
-            </button>
-            <button
-              onClick={handleToggleArchive}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-muted"
-              aria-label={project.status === 'archived' ? 'Desarquivar projeto' : 'Arquivar projeto'}
-            >
-              {project.status === 'archived' ? <ArchiveRestore size={16} /> : <Archive size={16} />}
-            </button>
-            {isWorkspaceOwner && (
-              <button onClick={handleDelete} className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-danger">
-                <Trash2 size={16} />
+          <DropdownMenu
+            label="Ações do projeto"
+            align="right"
+            renderTrigger={({ open, toggle }) => (
+              <button
+                onClick={toggle}
+                aria-haspopup="menu"
+                aria-expanded={open}
+                aria-label="Ações do projeto"
+                title="Ações do projeto"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-muted"
+              >
+                <MoreHorizontal size={18} />
               </button>
             )}
-          </div>
+          >
+            {(close) => (
+              <>
+                <MenuItem icon={<Pencil size={14} />} label="Editar projeto" onClick={() => { close(); setEditOpen(true) }} />
+                <MenuItem
+                  icon={project.status === 'archived' ? <ArchiveRestore size={14} /> : <Archive size={14} />}
+                  label={project.status === 'archived' ? 'Desarquivar projeto' : 'Arquivar projeto'}
+                  onClick={() => { close(); handleToggleArchive() }}
+                />
+                {isWorkspaceOwner && (
+                  <MenuItem icon={<Trash2 size={14} />} label="Excluir projeto" danger onClick={() => { close(); handleDelete() }} />
+                )}
+              </>
+            )}
+          </DropdownMenu>
         </header>
 
         <div className="flex flex-col gap-3 px-5">

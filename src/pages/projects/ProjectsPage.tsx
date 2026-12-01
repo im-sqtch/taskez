@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { FolderKanban, Plus, SlidersHorizontal, Upload } from 'lucide-react'
+import { FolderKanban, MoreHorizontal, Plus, SlidersHorizontal, Upload } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ProjectFormSheet } from '@/components/projects/ProjectFormSheet'
 import { ProjectCardContent } from '@/components/projects/ProjectCardContent'
 import { ReorderProjectsSheet } from '@/components/projects/ReorderProjectsSheet'
+import { DropdownMenu, MenuItem } from '@/components/ui/DropdownMenu'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { cn } from '@/lib/utils'
 import { useCurrentWorkspace, useWorkspaceProjects, useWorkspaceTasks } from '@/store/dataStore'
@@ -97,20 +98,29 @@ export function ProjectsPage({ selectedId }: { selectedId?: string } = {}) {
           <h1 className="text-2xl font-bold text-text">Projetos</h1>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <button
-            onClick={() => setReorderOpen(true)}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-alt text-text"
-            aria-label="Ordenar projetos"
+          <DropdownMenu
+            label="Ações dos projetos"
+            align="right"
+            renderTrigger={({ open, toggle }) => (
+              <button
+                onClick={toggle}
+                aria-haspopup="menu"
+                aria-expanded={open}
+                aria-label="Mais ações"
+                title="Mais ações"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-alt text-text"
+              >
+                <MoreHorizontal size={18} />
+              </button>
+            )}
           >
-            <SlidersHorizontal size={18} />
-          </button>
-          <button
-            onClick={() => navigate('/files')}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-alt text-text"
-            aria-label="Enviar arquivo"
-          >
-            <Upload size={18} />
-          </button>
+            {(close) => (
+              <>
+                <MenuItem icon={<SlidersHorizontal size={14} />} label="Ordenar projetos" onClick={() => { close(); setReorderOpen(true) }} />
+                <MenuItem icon={<Upload size={14} />} label="Arquivos" onClick={() => { close(); navigate('/files') }} />
+              </>
+            )}
+          </DropdownMenu>
           <button
             onClick={() => setFormOpen(true)}
             className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-white"
