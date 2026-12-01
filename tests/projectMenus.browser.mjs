@@ -94,9 +94,9 @@ try {
   await allMenu.getByRole('menuitem', { name: 'Editar ordenação' }).waitFor()
   await shot('todas-menu')
   await allMenu.getByRole('menuitem', { name: 'Duplicar' }).click()
-  const copy = page.getByRole('tab', { name: 'Todas (cópia)', exact: true })
+  // A cópia é criada e em seguida selecionada: espera ela ficar ativa.
+  const copy = page.getByRole('tab', { name: 'Todas (cópia)', exact: true, selected: true })
   await copy.waitFor()
-  assert.equal(await copy.getAttribute('aria-selected'), 'true')
   assert.equal(await copy.locator('svg').count(), 0, 'a aba ativa não mostra mais a setinha')
   await page.getByRole('tab', { name: 'Todas', exact: true }).click()
   await page.getByRole('tab', { name: 'Todas', exact: true }).click()
