@@ -1,6 +1,6 @@
 import { ArrowLeft, Check, CheckCheck, ChevronLeft, ChevronRight, Circle, MoreHorizontal, Pencil, Repeat, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { DropdownMenu, MenuItem } from '@/components/ui/DropdownMenu'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useMatch, useNavigate, useParams } from 'react-router-dom'
 import { ListCollapseButton } from '@/components/layout/ListCollapseButton'
 import { AddSubItemMenu } from '@/components/tasks/AddSubItemMenu'
@@ -19,10 +19,11 @@ import { MentionText } from '@/components/ui/MentionText'
 import { MentionTextArea } from '@/components/ui/MentionTextArea'
 import { MessageComposer } from '@/components/ui/MessageComposer'
 import { ReactionControl } from '@/components/ui/ReactionControl'
+import { allTasksView, applyTaskView } from '@/lib/taskViews'
 import { cn, formatDate, formatDue, isOverdue } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { confirmAction } from '@/store/confirmStore'
-import { useDataStore } from '@/store/dataStore'
+import { useDataStore, useWorkspaceTasks } from '@/store/dataStore'
 import { useCommentReadStore } from '@/store/commentReadStore'
 import { useTaskNavStore } from '@/store/taskNavStore'
 
@@ -36,7 +37,19 @@ export function TaskDetailPage() {
   const navigate = useNavigate()
   // Setas anterior/próxima: seguem a lista de onde a tarefa foi aberta.
   const navContext = projectContext ? `project:${projectContext.params.projectId}` : calendarContext ? null : 'tasks'
-  const navIds = useTaskNavStore((s) => (s.context === navContext ? s.ids : null))
+  const registeredIds = useTaskNavStore((s) => (s.context === navContext ? s.ids : null))
+  // Sem a lista registrada (app recarregado, ou tarefa aberta por fora da
+  // lista, como no Início), usa a ordem padrão da lista de origem.
+  const workspaceTasks = useWorkspaceTasks()
+  const navProject = useDataStore((s) => (projectContext ? s.projects.find((p) => p.id === projectContext.params.projectId) : undefined))
+  const fallbackIds = useMemo(() => {
+    if (registeredIds?.includes(id ?? '') || !navContext) return null
+    if (navProject) return applyTaskView(workspaceTasks.filter((t) => t.projectId === navProject.id), allTasksView(navProject), new Date()).map((t) => t.id)
+    if (navContext !== 'tasks') return null
+    // Mesma ordem da lista da tela Tarefas: em progresso, a fazer, concluídas.
+    return (['in_progress', 'todo', 'done'] as const).flatMap((status) => workspaceTasks.filter((t) => t.status === status).map((t) => t.id))
+  }, [registeredIds, id, navContext, navProject, workspaceTasks])
+  const navIds = fallbackIds ?? registeredIds
   const navIndex = navIds && id ? navIds.indexOf(id) : -1
   const prevId = navIndex > 0 ? navIds![navIndex - 1] : undefined
   const nextId = navIndex >= 0 && navIds && navIndex < navIds.length - 1 ? navIds[navIndex + 1] : undefined
@@ -178,15 +191,6 @@ export function TaskDetailPage() {
                 </button>
               </>
             )}
-            {task.subtasks.length > 1 && (
-              <button
-                onClick={() => setReorderSubtasksOpen(true)}
-                aria-label="Reordenar subtarefa"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-muted"
-              >
-                <SlidersHorizontal size={16} />
-              </button>
-            )}
             <DropdownMenu
               label="Ações da tarefa"
               align="right"
@@ -206,6 +210,9 @@ export function TaskDetailPage() {
               {(close) => (
                 <>
                   <MenuItem icon={<Pencil size={14} />} label="Editar tarefa" onClick={() => { close(); setEditOpen(true) }} />
+                  {task.subtasks.length > 1 && (
+                    <MenuItem icon={<SlidersHorizontal size={14} />} label="Reordenar subtarefas" onClick={() => { close(); setReorderSubtasksOpen(true) }} />
+                  )}
                   <MenuItem icon={<Trash2 size={14} />} label="Excluir tarefa" danger onClick={() => { close(); handleDelete() }} />
                 </>
               )}
