@@ -129,6 +129,18 @@ try {
   const gap = 800 - (box.y + box.height)
   assert.ok(gap >= box.height && gap <= box.height + 24, `margem do chat: ${gap}px`)
   console.log('PASS arquivos lado a lado e chat perto do fundo')
+
+  // Celular: tocar em Início já estando no Início abre o seletor de workspaces.
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto(`${base}/projects`)
+  const home = page.locator('[data-tab-bar]').getByRole('link', { name: 'Início' })
+  await home.click()
+  await page.waitForURL('**/dashboard')
+  await page.waitForTimeout(300)
+  assert.equal(await page.getByRole('heading', { name: 'Workspaces', exact: true }).count(), 0, 'o primeiro toque só navega')
+  await home.click()
+  await page.getByRole('heading', { name: 'Workspaces', exact: true }).waitFor()
+  console.log('PASS celular: Início ativo abre o seletor de workspaces')
   await context.close()
 } finally {
   await browser.close()

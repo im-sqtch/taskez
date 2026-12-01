@@ -1,5 +1,5 @@
 import { CalendarDays, FolderKanban, House, Plus, User } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useMatch } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { useUiStore } from '@/store/uiStore'
 
@@ -14,9 +14,17 @@ const tabsRight = [
 ]
 
 function TabLink({ to, label, icon: Icon }: (typeof tabs)[number]) {
+  const openWorkspaceSwitcher = useUiStore((s) => s.openWorkspaceSwitcher)
+  const onDashboard = useMatch('/dashboard')
   return (
     <NavLink
       to={to}
+      // Tocar em Início já estando no Início abre o seletor de workspaces.
+      onClick={(event) => {
+        if (to !== '/dashboard' || !onDashboard) return
+        event.preventDefault()
+        openWorkspaceSwitcher()
+      }}
       className={({ isActive }) =>
         cn(
           'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium transition-colors',
