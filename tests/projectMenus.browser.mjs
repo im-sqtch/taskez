@@ -82,6 +82,27 @@ try {
   await detailMenu.getByRole('menuitem', { name: 'Editar projeto' }).click()
   await page.getByRole('heading', { name: 'Editar projeto' }).waitFor()
   console.log('PASS detalhe: editar, arquivar e excluir ficam no menu "…"')
+
+  // Aba Tarefas: "+" só com o ícone e menu na visualização Todas ativa.
+  await page.goto(`${base}/projects/${project.id}?tab=tasks`)
+  await page.keyboard.press('Escape')
+  const plus = page.getByRole('button', { name: 'Nova tarefa', exact: true })
+  await plus.waitFor()
+  assert.equal((await plus.innerText()).trim(), '')
+  await page.getByRole('tab', { name: 'Todas', exact: true }).click()
+  const allMenu = page.getByRole('menu', { name: 'Opções da visualização Todas' })
+  await allMenu.getByRole('menuitem', { name: 'Editar ordenação' }).waitFor()
+  await shot('todas-menu')
+  await allMenu.getByRole('menuitem', { name: 'Duplicar' }).click()
+  // A cópia é criada e em seguida selecionada: espera ela ficar ativa.
+  const copy = page.getByRole('tab', { name: 'Todas (cópia)', exact: true, selected: true })
+  await copy.waitFor()
+  assert.equal(await copy.locator('svg').count(), 0, 'a aba ativa não mostra mais a setinha')
+  await page.getByRole('tab', { name: 'Todas', exact: true }).click()
+  await page.getByRole('tab', { name: 'Todas', exact: true }).click()
+  await allMenu.getByRole('menuitem', { name: 'Editar ordenação' }).click()
+  await page.getByRole('heading', { name: 'Ordenar Tarefas' }).waitFor()
+  console.log('PASS tarefas: "+" só com ícone, menu da Todas (ordenação e duplicar) e sem setinha')
   await context.close()
 } finally {
   await browser.close()
