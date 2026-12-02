@@ -323,6 +323,19 @@ export function moveItem<T>(list: T[], index: number, delta: -1 | 1): T[] {
   return next
 }
 
+// Clique na checkbox: vazia -> marcada; marcada ou com X -> vazia. O X (não
+// cumprido) só vem do menu (botão direito ou segurar o dedo).
 export function nextCheckbox(value: string): string {
-  return value === '' ? 'done' : value === 'done' ? 'failed' : ''
+  return value === '' ? 'done' : ''
+}
+
+const CHECKBOX_STATES = { '': 'pending', done: 'done', failed: 'not_fulfilled' } as const
+export type CheckboxState = (typeof CHECKBOX_STATES)[keyof typeof CHECKBOX_STATES]
+
+export function checkboxState(value: string): CheckboxState {
+  return CHECKBOX_STATES[value as keyof typeof CHECKBOX_STATES] ?? 'pending'
+}
+
+export function checkboxValue(state: CheckboxState): string {
+  return state === 'done' ? 'done' : state === 'not_fulfilled' ? 'failed' : ''
 }

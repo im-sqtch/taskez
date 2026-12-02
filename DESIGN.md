@@ -126,6 +126,7 @@ className="flex h-10 w-10 items-center justify-center rounded-full bg-surface te
 
 - **Linha de tarefa (`TaskRow`):** `flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-surface-alt`, com `bg-accent-soft` quando selecionada.
   - À esquerda fica o círculo de conclusão, com ícone de 22 px: concluída em `text-success`, não cumprida em `text-danger` e pendente em `text-text-faint hover:text-accent`.
+  - O círculo é o `CompletionButton` (`src/components/tasks/`), usado também em subtarefas e nas checkboxes das tabelas. O clique só alterna entre pendente e concluída. "Não cumprida" fica num menu aberto com o botão direito (desktop) ou segurando o dedo (celular, com vibração), para chegar ao X sem concluir antes.
   - Abaixo do título vêm os metadados em `text-[11px]`: ponto colorido do projeto (`h-1.5 w-1.5 rounded-full`), data (`text-danger` se atrasada), contagem de subtarefas e ícone de recorrência.
 - **Card de projeto:** ícone colorido `h-10 w-10 rounded-xl text-white` com a cor do projeto, título `font-semibold`, percentual em `text-xs font-semibold text-text-muted` e `ProgressBar`.
 - **Widgets do painel:** usam `Card`, com ícone num quadrado `h-9 w-9 rounded-lg bg-accent-soft text-accent`, título `font-semibold` e número em destaque `text-lg font-bold`.
@@ -141,6 +142,7 @@ Inspiradas nas tabelas do Notion. Ficam em `src/components/tasks/` (`TaskTables`
   - Colunas: clicar no cabeçalho abre o menu (renomear, tipo, inserir à esquerda/direita, duplicar, mover, excluir); arrastar o cabeçalho reordena; arrastar a borda direita muda a largura (salva na coluna; mínimo de 90 px, ou 44 px na checkbox, que fica só com o ícone). Abaixo de 72 px, o cabeçalho mostra só o ícone do tipo. O "+" no fim do cabeçalho cria uma coluna.
 - **Cálculos no rodapé** (`TableCalcMenu`, lógica em `src/lib/tableCalc.ts`): abaixo de cada coluna, na linha do "+" de nova linha. Sem cálculo, "Calcular" aparece só ao passar o mouse (sempre visível no toque); com cálculo, mostra o rótulo curto em maiúsculas (`text-[10px]`) e o valor alinhado à direita. Menu: Nenhum, Contar ›, Porcentagem › e, em número/dólar/real e data, Mais opções ›. Checkbox conta marcados, com X e desmarcados. O cálculo fica salvo na coluna (`calc`).
 - Cada coluna tem um tipo: Texto, Número, Dólar, Real, Select, Multi-select, Data, Pessoa, Arquivos, Checkbox e Link. Números ficam alinhados à direita.
+- Checkbox: o clique marca e desmarca; o X sai do menu do `CompletionButton` (botão direito ou segurar o dedo), e por isso a checkbox não tem copiar.
 - Colunas checkbox têm no menu "Recorrência: manter marcado" (padrão, o próximo ciclo copia os valores) ou "Recorrência: desmarcado" (o próximo ciclo vem vazio), salvo na coluna (`recurrence`). Estreita, o ícone do cabeçalho fica no mesmo eixo dos checkboxes.
 - Chips de select e de arquivos são `rounded-md` (como no Notion, exceção aos badges `rounded-full`), com a cor escolhida misturada à superfície (`color-mix`, 32 %).
 - Colunas com largura fixa (`table-fixed`): digitar ou passar o mouse nunca muda o tamanho da célula. No texto, Shift+Enter pula linha.

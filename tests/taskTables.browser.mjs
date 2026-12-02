@@ -100,6 +100,14 @@ try {
     await page.getByText('R$ 2.500,75').waitFor()
     await page.getByRole('button', { name: /Feito: Não cumprido/ }).click()
     assert.equal(lastTable(patches).rows[1].cells['c-done'], '')
+    // O X vem do menu (botão direito), sem passar pelo marcado.
+    const beforeMenu = patches.length
+    await page.getByRole('button', { name: 'Feito: vazio. Alternar' }).click({ button: 'right' })
+    await page.getByRole('menu', { name: 'Conclusão de Feito' }).getByRole('menuitemradio', { name: 'Não cumprida' }).click()
+    await eventually(() => lastTable(patches).rows[1].cells['c-done'] === 'failed', 'X escolhido no menu')
+    assert.ok(patches.slice(beforeMenu).every((patch) => patch.tables?.[0]?.rows?.[1]?.cells?.['c-done'] !== 'done'), 'não passou pelo marcado')
+    await page.getByRole('button', { name: /Feito: Não cumprido/ }).click()
+    assert.equal(lastTable(patches).rows[1].cells['c-done'], '')
     await page.getByRole('button', { name: 'Status: escolher opção' }).nth(1).click()
     await page.getByRole('textbox', { name: 'Buscar ou criar opção' }).fill('Pendente')
     await page.keyboard.press('Enter')

@@ -1,6 +1,8 @@
 export type Priority = 'low' | 'medium' | 'high' | 'urgent'
 
 export type TaskStatus = 'todo' | 'in_progress' | 'done'
+// Os três estados do círculo de conclusão (tarefa ou subtarefa).
+export type CompletionState = 'pending' | 'done' | 'not_fulfilled'
 
 export type ProjectStatus = 'active' | 'completed' | 'archived'
 

@@ -399,8 +399,8 @@ function TableBlock({ table, index, context, update, onDelete, onEditOptions }: 
                             }}
                             className={cn('h-px border-b border-r border-border-soft p-0', wrap ? 'align-top' : 'align-middle')}
                           >
-                            {/* Checkbox estreita: sem o botão de copiar, que cobriria o ícone. */}
-                            <CopyableCell text={columnType(column) === 'checkbox' && widthOf(column) < COMPACT_HEADER_WIDTH ? '' : cellText(column, row.cells[column.id], lookup)}>
+                            {/* Checkbox: sem copiar. Segurar o dedo nela abre o menu de conclusão. */}
+                            <CopyableCell text={columnType(column) === 'checkbox' ? '' : cellText(column, row.cells[column.id], lookup)}>
                               <TableCell
                                 column={column}
                                 value={row.cells[column.id] ?? emptyCell(columnType(column))}
