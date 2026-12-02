@@ -304,7 +304,7 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
             title="Abrir companheiro"
             className="rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <CompanionSprite model={model} anim={anim} scale={3} />
+            <CompanionSprite model={model} anim={anim} accessory={profile?.accessory} scale={3} />
           </button>
         </motion.div>
       )}

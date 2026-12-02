@@ -6,7 +6,8 @@
 // da paleta do modelo. As cores aqui são arte (como as cores de projeto), não
 // tokens de interface.
 
-export type CompanionModel = 'musgo' | 'brasa' | 'ferro' | 'broto'
+export type CompanionModel = 'musgo' | 'brasa' | 'ferro' | 'broto' | 'lume' | 'coral'
+export type CompanionAccessory = 'glasses' | 'mustache' | 'brooch'
 export type CompanionAnim = 'idle' | 'walk' | 'celebrate' | 'sleep'
 
 export const SPRITE_WIDTH = 16
@@ -28,6 +29,11 @@ export const SHARED_PALETTE: Record<string, string> = {
   e: '#1b1f2e',
   w: '#ffffff',
   m: '#b5544a',
+  // Acessórios da loja.
+  g: '#3b3045',
+  u: '#4a3020',
+  k: '#f2b22a',
+  K: '#c2850c',
 }
 
 export const COMPANIONS: Record<CompanionModel, ModelDef> = {
@@ -91,12 +97,61 @@ export const COMPANIONS: Record<CompanionModel, ModelDef> = {
     ],
     palette: { h: '#4a3020', x: '#f0cf6a', X: '#c99a3a', y: '#4caf50', c: '#7fb36a', C: '#5a8f48', a: '#c99a3a', p: '#5b6fa8', f: '#6b4a2f' },
   },
+  lume: {
+    name: 'Lume',
+    description: 'Mineiro de capacete com lanterna.',
+    top: [
+      '......oooo......',
+      '.....oyyyyo.....',
+      '....ooyyyyoo....',
+      '...oxxooooxxo...',
+      '..oxxxxxxxxxxo..',
+      '..oxxxxxxxxxxo..',
+      '.oXXXXXXXXXXXXo.',
+      '..ohhhhhhhhhho..',
+    ],
+    palette: { h: '#3a2a20', x: '#f2c230', X: '#c9941a', y: '#fff4b0', c: '#5b6b7a', C: '#435160', a: '#c9941a', p: '#3a4a5c', f: '#3a2a20' },
+  },
+  coral: {
+    name: 'Coral',
+    description: 'Pirata de bandana vermelha.',
+    top: [
+      '................',
+      '................',
+      '....oooooooo....',
+      '...oxxyxxxyxo...',
+      '..oxxxxxxyxxxo..',
+      '..oxyxxxxxxxxooo',
+      '..oXXXXXXXXXXoxo',
+      '..ohhhhhhhhhho.o',
+    ],
+    palette: { h: '#2a2230', x: '#d93b3b', X: '#a82a2a', y: '#ffffff', c: '#f2efe6', C: '#d6d0c0', a: '#2a2230', p: '#3a3f6a', f: '#2a1f1a' },
+  },
 }
 
 export const COMPANION_MODELS = Object.keys(COMPANIONS) as CompanionModel[]
 
 export function isCompanionModel(value: unknown): value is CompanionModel {
   return typeof value === 'string' && value in COMPANIONS
+}
+
+export const ACCESSORIES: Record<CompanionAccessory, { name: string; pixels: [row: number, col: number, char: string][] }> = {
+  glasses: {
+    name: 'Óculos redondos',
+    // Dois aros em volta dos olhos (linhas 8 a 11), unidos no meio.
+    pixels: [
+      [8, 5, 'g'], [8, 6, 'g'], [8, 9, 'g'], [8, 10, 'g'],
+      [9, 4, 'g'], [9, 7, 'g'], [9, 8, 'g'], [9, 11, 'g'],
+      [10, 4, 'g'], [10, 7, 'g'], [10, 8, 'g'], [10, 11, 'g'],
+      [11, 5, 'g'], [11, 6, 'g'], [11, 9, 'g'], [11, 10, 'g'],
+    ],
+  },
+  mustache: { name: 'Bigode', pixels: [5, 6, 7, 8, 9, 10].map((col) => [11, col, 'u'] as [number, number, string]) },
+  brooch: { name: 'Broche dourado', pixels: [[14, 9, 'k'], [14, 10, 'k'], [15, 9, 'K'], [15, 10, 'K']] },
+}
+
+export function isCompanionAccessory(value: unknown): value is CompanionAccessory {
+  return typeof value === 'string' && value in ACCESSORIES
 }
 
 const FACE_OPEN = [
@@ -164,7 +219,17 @@ export interface SpriteFrame {
 
 export const FRAME_COUNT = 4
 
-export function companionFrame(model: CompanionModel, anim: CompanionAnim, frame: number): SpriteFrame {
+export function companionFrame(model: CompanionModel, anim: CompanionAnim, frame: number, accessory?: CompanionAccessory | null): SpriteFrame {
+  const base = baseFrame(model, anim, frame)
+  if (!accessory) return base
+  const rows = [...base.rows]
+  for (const [row, col, char] of ACCESSORIES[accessory].pixels) {
+    rows[row] = rows[row]!.slice(0, col) + char + rows[row]!.slice(col + 1)
+  }
+  return { ...base, rows }
+}
+
+function baseFrame(model: CompanionModel, anim: CompanionAnim, frame: number): SpriteFrame {
   const f = ((frame % FRAME_COUNT) + FRAME_COUNT) % FRAME_COUNT
   switch (anim) {
     case 'idle':
