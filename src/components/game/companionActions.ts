@@ -26,6 +26,9 @@ export function useCompanionAction() {
       case 'achievements':
         navigate('/achievements')
         break
+      case 'chests':
+        navigate('/companion')
+        break
     }
   }
 }

@@ -102,3 +102,13 @@ export function previewSoundPack(preview: SoundPack) {
   playXpGain()
   pack = current
 }
+
+// Baú ganho: tilintar de duas notas e um brilho no fim.
+export function playChest() {
+  const ctx = audio()
+  if (!ctx) return
+  const now = ctx.currentTime
+  tone(ctx, 523, now, 0.08, 0.05, 'triangle')
+  tone(ctx, 784, now + 0.08, 0.08, 0.05, 'triangle')
+  tone(ctx, 1175, now + 0.16, 0.25, 0.04)
+}

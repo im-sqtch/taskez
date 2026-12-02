@@ -1,25 +1,58 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { COMPANION_MODELS, ACCESSORIES } from '../src/lib/companionSprites.ts'
-import { SHOP_ITEMS, purchaseOutcome } from '../src/lib/gameShop.ts'
+import { ACCESSORIES, COMPANION_MODELS } from '../src/lib/companionSprites.ts'
+import { ARMOR_STYLES, HELMET_ART, ICON_ART, SHIELD_ART, WEAPON_ART, armorIcon, chestArt } from '../src/lib/gameItemArt.ts'
+import { CHEST_ODDS, GAME_ITEMS, SHOP_ITEMS, dismantleValue, equipmentPower, itemByCode } from '../src/lib/gameShop.ts'
 
-test('catálogo igual ao do banco (códigos e preços)', () => {
-  const sql = readFileSync(new URL('../supabase/migrations/20261202140000_game_shop.sql', import.meta.url), 'utf8')
-  const prices = Object.fromEntries([...sql.matchAll(/when '([a-z:]+)' then (\d+)/g)].map((m) => [m[1], Number(m[2])]))
-  assert.deepEqual(Object.fromEntries(SHOP_ITEMS.map((item) => [item.code, item.price])), prices)
+const sql = readFileSync(new URL('../supabase/migrations/20261203130000_game_coins_chests.sql', import.meta.url), 'utf8')
+
+test('catálogo igual ao do banco', () => {
+  const rows = [...sql.matchAll(/\('([a-z_:]+)', '([a-z]+)', '([a-z]+)', (null|\d+), (\d+), (\d+)\)/g)].map((m) => ({
+    code: m[1], category: m[2], rarity: m[3], price: m[4] === 'null' ? null : Number(m[4]), value: Number(m[5]), power: Number(m[6]),
+  }))
+  assert.ok(rows.length >= 40)
+  assert.deepEqual(
+    GAME_ITEMS.map(({ code, category, rarity, price, value, power }) => ({ code, category, rarity, price, value, power })),
+    rows,
+  )
 })
 
-test('todo item da loja existe no jogo', () => {
-  for (const item of SHOP_ITEMS) {
-    if (item.category === 'companion') assert.ok(COMPANION_MODELS.includes(item.value), item.code)
-    if (item.category === 'accessory') assert.ok(item.value in ACCESSORIES, item.code)
+test('lendários só saem de baú', () => {
+  for (const entry of GAME_ITEMS) assert.equal(entry.rarity === 'legendary', entry.price === null, entry.code)
+  assert.ok(SHOP_ITEMS.every((entry) => entry.price !== null))
+})
+
+test('todo item tem arte, e as artes são grades retangulares', () => {
+  const grids = []
+  for (const entry of GAME_ITEMS) {
+    const art =
+      entry.category === 'weapon' ? WEAPON_ART[entry.code]
+      : entry.category === 'shield' ? SHIELD_ART[entry.code]
+      : entry.category === 'helmet' ? HELMET_ART[entry.code]
+      : entry.category === 'armor' ? (ARMOR_STYLES[entry.code] && armorIcon(ARMOR_STYLES[entry.code]))
+      : ['relic', 'utility', 'consumable'].includes(entry.category) ? ICON_ART[entry.code]
+      : true
+    assert.ok(art, `sem arte: ${entry.code}`)
+    if (art !== true) grids.push([entry.code, art])
+    if (entry.category === 'companion') assert.ok(COMPANION_MODELS.includes(entry.value_key), entry.code)
+    if (entry.category === 'accessory') assert.ok(entry.value_key in ACCESSORIES, entry.code)
+  }
+  for (const rarity of ['common', 'rare', 'mystic', 'legendary']) grids.push([rarity, chestArt(rarity)], [rarity, chestArt(rarity, true)])
+  for (const [code, art] of grids) {
+    const width = art.rows[0].length
+    for (const row of art.rows) {
+      assert.equal(row.length, width, `${code}: ${row}`)
+      for (const char of row) assert.ok(char === '.' || char === 'H' || (char === 'h' && code.startsWith('helmet:')) || art.palette[char], `${code}: cor "${char}"`)
+    }
+    if (code.startsWith('weapon:') || code.startsWith('shield:')) assert.ok(art.rows.join('').includes('H'), `${code} sem pegada`)
+    if (code.startsWith('helmet:')) assert.deepEqual([art.rows.length, width], [8, 16], code)
   }
 })
 
-test('comprar pode descer o nível', () => {
-  assert.deepEqual(purchaseOutcome(250, 200), { affordable: true, missing: 0, after: 50, levelBefore: 3, levelAfter: 1, levelName: 'Rascunho', dropsLevel: true })
-  assert.equal(purchaseOutcome(150, 200).affordable, false)
-  assert.equal(purchaseOutcome(150, 200).missing, 50)
-  assert.equal(purchaseOutcome(150, 40).dropsLevel, false)
+test('chances somam 100% e desmontar devolve 10%', () => {
+  for (const odds of Object.values(CHEST_ODDS)) assert.equal(Object.values(odds).reduce((a, b) => a + b, 0), 100)
+  assert.equal(dismantleValue(itemByCode('weapon:short_sword')), 6)
+  assert.equal(dismantleValue(itemByCode('weapon:rune_blade')), 150)
+  assert.equal(equipmentPower({ weapon: 'weapon:short_sword', shield: 'shield:wooden', helmet: null }), 13)
 })

@@ -22,12 +22,13 @@ export type CompanionAction =
   | { kind: 'openTask'; label: string; taskId: string }
   | { kind: 'focus'; label: string }
   | { kind: 'achievements'; label: string }
+  | { kind: 'chests'; label: string }
 
 export type CompanionMood = 'idle' | 'celebrate' | 'sleep'
 
 export interface CompanionMessage {
   // Identifica o tipo de fala (para não repetir e para os testes).
-  topic: 'greeting' | 'overdue' | 'suggestion' | 'allDone' | 'xp' | 'levelUp' | 'weekly' | 'tip' | 'achievement' | 'streak'
+  topic: 'greeting' | 'overdue' | 'suggestion' | 'allDone' | 'xp' | 'levelUp' | 'weekly' | 'tip' | 'achievement' | 'streak' | 'chest'
   mood: CompanionMood
   text: string
   actions: CompanionAction[]
@@ -98,6 +99,15 @@ function whenLabel(task: CompanionTask, now: Date) {
   return task.dueTime ? `${day}, às ${task.dueTime}` : day
 }
 
+// O XP ainda vale até a meia-noite do dia seguinte ao prazo (tolerância
+// para marcar depois o que foi feito no dia; mesma regra do banco).
+export function xpStillCounts(task: CompanionTask, now: Date): boolean {
+  if (!task.dueDate) return false
+  const limit = dueDateToLocalDate(task.dueDate)
+  limit.setDate(limit.getDate() + 2)
+  return now < limit
+}
+
 export function greeting(now: Date): string {
   const hour = now.getHours()
   if (hour < 5) return 'Boa noite'
@@ -143,7 +153,9 @@ export function overdueMessage({ now, tasks }: CompanionContext): CompanionMessa
   const first = overdue[0]!
   const text =
     overdue.length === 1
-      ? `${quoted(first.title)} ficou para trás. Ainda dá tempo de resolver, mas já sem XP. Quer abrir agora?`
+      ? xpStillCounts(first, now)
+        ? `${quoted(first.title)} venceu ontem. Se você já fez, marque até a meia-noite de hoje que o XP ainda vale.`
+        : `${quoted(first.title)} ficou para trás. Ainda dá tempo de resolver, mas já sem XP. Quer abrir agora?`
       : `Você tem ${plural(overdue.length, 'tarefa atrasada', 'tarefas atrasadas')}. Que tal começar por ${quoted(first.title)}?`
   return {
     topic: 'overdue',
@@ -212,4 +224,12 @@ export function streakRiskMessage(days: number, freezesNeeded: number): Companio
       ? `Sua sequência de ${plural(days, 'dia', 'dias')} está segura por um congelamento. Uma tarefa no prazo hoje mantém tudo em dia.`
       : `Sua sequência de ${plural(days, 'dia', 'dias')} termina hoje se nada for concluído. Uma tarefa no prazo garante mais um dia.`
   return { topic: 'streak', mood: 'idle', text, actions: [{ kind: 'today', label: 'Ver as de hoje' }] }
+}
+
+const CHEST_NAMES: Record<string, string> = { common: 'baú comum', rare: 'baú raro', mystic: 'baú místico', legendary: 'baú lendário' }
+
+export function chestMessage(rarity: string): CompanionMessage {
+  const name = CHEST_NAMES[rarity] ?? 'baú'
+  const text = rarity === 'legendary' ? `Um ${name}! Isso é raríssimo. Guardei aqui comigo.` : `Você ganhou um ${name}. Guardei aqui comigo.`
+  return { topic: 'chest', mood: 'celebrate', text, actions: [{ kind: 'chests', label: 'Abrir agora' }] }
 }

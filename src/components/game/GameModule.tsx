@@ -13,7 +13,11 @@ import { Card } from '@/components/ui/Card'
 import { Switch } from '@/components/ui/Switch'
 import { LiquidXpBar } from '@/components/game/LiquidXpBar'
 import { levelForXp, levelName, levelProgress, levelTier, XP_BY_PRIORITY } from '@/lib/game'
-import { playAchievement, playLevelUp, playXpGain, playXpLoss, setSoundPack } from '@/lib/gameSound'
+import { playAchievement, playChest, playLevelUp, playXpGain, playXpLoss, setSoundPack } from '@/lib/gameSound'
+import { CoinAmount } from '@/components/game/CoinAmount'
+import { PixelArtView } from '@/components/game/ItemIcon'
+import { chestArt } from '@/lib/gameItemArt'
+import { CHEST_LABELS, type ItemRarity } from '@/lib/gameShop'
 import { cn } from '@/lib/utils'
 import { useGameStore } from '@/store/gameStore'
 
@@ -58,6 +62,8 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
   const xp = useGameStore((s) => s.profile?.xp ?? 0)
   const avatar = useGameStore((s) => s.profile?.avatar ?? 'musgo')
   const accessory = useGameStore((s) => s.profile?.accessory)
+  const equipment = useGameStore((s) => s.profile?.equipment)
+  const coins = useGameStore((s) => s.profile?.coins ?? 0)
   const streakState = useGameStore((s) => s.profile?.streak)
   const navigate = useNavigate()
   const progress = levelProgress(xp)
@@ -82,7 +88,7 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
       title="Abrir companheiro"
       className="-my-2 -mr-1 shrink-0 rounded-lg outline-none transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-accent"
     >
-      <CompanionSprite model={avatar} anim="idle" accessory={accessory} scale={variant === 'card' ? 2 : 1.5} />
+      <CompanionSprite model={avatar} anim="idle" accessory={accessory} equipment={equipment} scale={variant === 'card' ? 2 : 1.5} />
     </button>
   )
 
@@ -108,10 +114,22 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
                 {streak.count}
               </button>
             )}
+
           </div>
-          <p className="text-[11px] font-medium text-text-faint">
-            {variant === 'card' ? `${xp} XP · faltam ${progress.toNext} para o nível ${progress.level + 1}` : `${xp} XP · faltam ${progress.toNext}`}
-          </p>
+          <div className="flex items-center gap-1.5">
+            <p className="min-w-0 truncate text-[11px] font-medium text-text-faint">
+              {variant === 'card' ? `${xp} XP · faltam ${progress.toNext} para o nível ${progress.level + 1}` : `${xp} XP · faltam ${progress.toNext}`}
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate('/shop')}
+              aria-label={`${coins} task coins · abrir a loja`}
+              title="Task coins · abrir a loja"
+              className="-my-0.5 flex shrink-0 items-center rounded-md px-1 py-0.5 text-[11px] text-text-muted transition-colors hover:bg-surface-alt"
+            >
+              <CoinAmount value={coins} />
+            </button>
+          </div>
         </div>
         {companionButton}
       </div>
@@ -126,9 +144,12 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
 
 interface FloatingChip {
   id: number
+  kind: 'xp' | 'coins' | 'achievement' | 'chest'
   delta: number
-  // Conquista liberada (no lugar do "+XP").
+  // Nome da conquista liberada.
   achievement?: string
+  // Raridade do baú ganho.
+  chest?: ItemRarity
 }
 
 interface Celebration {
@@ -148,7 +169,7 @@ export function GameLayer() {
   // Cada mudança de XP vira um "+25 XP" que sobe e some; subir de nível abre a comemoração.
   if (lastChange && lastChange.id !== seenChange) {
     setSeenChange(lastChange.id)
-    setChips((current) => [...current, { id: lastChange.id, delta: lastChange.to - lastChange.from }])
+    setChips((current) => [...current, { id: lastChange.id, kind: 'xp', delta: lastChange.to - lastChange.from }])
     const level = levelForXp(lastChange.to)
     if (level > levelForXp(lastChange.from)) setLevelUp(level)
   }
@@ -159,7 +180,23 @@ export function GameLayer() {
   if (lastAchievement && lastAchievement.id !== seenAchievement) {
     setSeenAchievement(lastAchievement.id)
     const achievement = achievementByCode(lastAchievement.code)
-    if (achievement) setChips((current) => [...current, { id: -lastAchievement.id, delta: 0, achievement: achievement.name }])
+    if (achievement) setChips((current) => [...current, { id: lastAchievement.id, kind: 'achievement', delta: 0, achievement: achievement.name }])
+  }
+
+  // Moedas que entram ou saem (baú aberto, compra, desmonte).
+  const lastCoinChange = useGameStore((s) => s.lastCoinChange)
+  const [seenCoins, setSeenCoins] = useState(lastCoinChange?.id ?? 0)
+  if (lastCoinChange && lastCoinChange.id !== seenCoins) {
+    setSeenCoins(lastCoinChange.id)
+    setChips((current) => [...current, { id: lastCoinChange.id, kind: 'coins', delta: lastCoinChange.delta }])
+  }
+
+  // Baú ganho: aviso na tela sempre, com som.
+  const lastChest = useGameStore((s) => s.lastChest)
+  const [seenChest, setSeenChest] = useState(lastChest?.id ?? 0)
+  if (lastChest && lastChest.id !== seenChest) {
+    setSeenChest(lastChest.id)
+    setChips((current) => [...current, { id: lastChest.id, kind: 'chest', delta: 0, chest: lastChest.rarity }])
   }
 
   // Som de cada mudança (moedinha, perda ou fanfarra de nível), se não estiver silenciado.
@@ -172,7 +209,7 @@ export function GameLayer() {
     playedChange.current = lastChange.id
     if (!soundEnabled) return
     if (levelForXp(lastChange.to) > levelForXp(lastChange.from)) playLevelUp()
-    else if (lastChange.to > lastChange.from || lastChange.purchase) playXpGain()
+    else if (lastChange.to > lastChange.from) playXpGain()
     else playXpLoss()
   }, [lastChange, soundEnabled])
 
@@ -183,9 +220,16 @@ export function GameLayer() {
     if (soundEnabled) window.setTimeout(playAchievement, 450)
   }, [lastAchievement, soundEnabled])
 
+  const playedChest = useRef(lastChest?.id ?? 0)
+  useEffect(() => {
+    if (!lastChest || lastChest.id === playedChest.current) return
+    playedChest.current = lastChest.id
+    if (soundEnabled) window.setTimeout(playChest, 700)
+  }, [lastChest, soundEnabled])
+
   useEffect(() => {
     if (chips.length === 0) return
-    const id = window.setTimeout(() => setChips((current) => current.slice(1)), chips[0]?.achievement ? 3200 : 1800)
+    const id = window.setTimeout(() => setChips((current) => current.slice(1)), chips[0] && (chips[0].kind === 'achievement' || chips[0].kind === 'chest') ? 3500 : 1800)
     return () => window.clearTimeout(id)
   }, [chips])
 
@@ -223,14 +267,28 @@ export function GameLayer() {
               role="status"
               className={cn(
                 'flex items-center gap-2 bg-game-ink px-3.5 py-1.5 text-sm font-bold',
-                chip.achievement ? 'text-game-gold-light' : chip.delta > 0 ? 'text-game-verdant-light' : 'text-game-ember-light',
+                chip.kind === 'achievement' || chip.kind === 'chest' || chip.kind === 'coins'
+                  ? 'text-game-gold-light'
+                  : chip.delta > 0
+                    ? 'text-game-verdant-light'
+                    : 'text-game-ember-light',
               )}
               style={{ clipPath: NOTCHED }}
             >
-              {chip.achievement ? (
+              {chip.kind === 'achievement' ? (
                 <>
                   <PixelIcon name="medal" size={16} filled />
                   Conquista: {chip.achievement}
+                </>
+              ) : chip.kind === 'chest' ? (
+                <>
+                  <PixelArtView art={chestArt(chip.chest!)} scale={1.5} />
+                  Você ganhou um {CHEST_LABELS[chip.chest!].toLowerCase()}!
+                </>
+              ) : chip.kind === 'coins' ? (
+                <>
+                  {chip.delta > 0 ? '+' : '−'}
+                  <CoinAmount value={Math.abs(chip.delta)} />
                 </>
               ) : (
                 <>{chip.delta > 0 ? `+${chip.delta}` : `−${Math.abs(chip.delta)}`} XP</>
@@ -268,7 +326,7 @@ export function GameLayer() {
                   <div className="flex flex-col gap-1.5">
                     <p className="text-xl font-black uppercase tracking-wide">Modo game ativado</p>
                     <p className="text-sm leading-relaxed opacity-80">
-                      Conclua tarefas com prazo, dentro do prazo, para ganhar XP: {XP_BY_PRIORITY.low} na baixa, {XP_BY_PRIORITY.medium} na média,{' '}
+                      Conclua tarefas com prazo, dentro do prazo (dá para marcar até a meia-noite do dia seguinte), para ganhar XP: {XP_BY_PRIORITY.low} na baixa, {XP_BY_PRIORITY.medium} na média,{' '}
                       {XP_BY_PRIORITY.high} na alta e {XP_BY_PRIORITY.urgent} na urgente.
                     </p>
                     <p className="text-sm font-semibold">Você começa como {levelProgress(0).name}.</p>

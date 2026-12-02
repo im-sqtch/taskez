@@ -1,42 +1,37 @@
-import { ArrowLeft, Check, Lock, Play } from 'lucide-react'
+import { ArrowLeft, Check, Lock, Play, Sparkles } from 'lucide-react'
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CompanionSprite } from '@/components/game/CompanionSprite'
-import { PixelIcon } from '@/components/game/PixelIcon'
+import { CoinAmount } from '@/components/game/CoinAmount'
+import { ItemIcon } from '@/components/game/ItemIcon'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import type { CompanionAccessory, CompanionModel } from '@/lib/companionSprites'
-import { levelProgress } from '@/lib/game'
 import {
+  CATEGORY_LABELS,
   MAX_FREEZES,
-  purchaseOutcome,
-  SHOP_CATEGORY_LABELS,
+  RARITY_COLORS,
+  RARITY_LABELS,
   SHOP_ITEMS,
+  type EquipSlot,
+  type GameItem,
   type GamePalette,
-  type ShopCategory,
-  type ShopItem,
+  type ItemCategory,
   type SoundPack,
 } from '@/lib/gameShop'
 import { previewSoundPack } from '@/lib/gameSound'
-import { cn } from '@/lib/utils'
 import { confirmAction } from '@/store/confirmStore'
 import { useGameStore } from '@/store/gameStore'
-import { LevelBadge } from './GameModule'
 
-// Loja do modo game: o XP é a moeda. Comprar desconta do XP total, e o nível
-// pode descer (a confirmação avisa antes).
+// Loja do modo game. A moeda é a task coin (TC), que vem dos baús; o XP não
+// é mais gasto. Lendários não são vendidos: só saem de baú.
 
-const CATEGORIES = Object.keys(SHOP_CATEGORY_LABELS) as ShopCategory[]
-
-// Amostra de cores de cada paleta do tema game.
-const PALETTE_SWATCH: Record<string, string[]> = {
-  dungeon: ['#15171f', '#232736', '#c8553d', '#f3ead4'],
-  ocean: ['#dde8eb', '#fbfdfd', '#1e6fa8', '#001929'],
-}
+const CATEGORY_ORDER: ItemCategory[] = ['weapon', 'shield', 'helmet', 'armor', 'relic', 'utility', 'consumable', 'companion', 'accessory', 'palette', 'sound']
+const EQUIP: ItemCategory[] = ['weapon', 'shield', 'helmet', 'armor']
 
 const ERRORS: Record<string, string> = {
-  insufficient: 'XP insuficiente para esta compra.',
+  insufficient: 'Task coins insuficientes para esta compra.',
   owned: 'Você já tem este item.',
-  max_freezes: `Você já tem ${MAX_FREEZES} congelamentos, o máximo.`,
+  max_freezes: `Você já tem ${MAX_FREEZES} pergaminhos de proteção, o máximo.`,
   unknown: 'Este item não está disponível.',
   network: 'Não foi possível falar com o servidor. Tente de novo.',
 }
@@ -44,82 +39,130 @@ const ERRORS: Record<string, string> = {
 export function ShopPage() {
   const navigate = useNavigate()
   const profile = useGameStore((s) => s.profile)
-  const purchases = useGameStore((s) => s.purchases)
+  const inventory = useGameStore((s) => s.inventory)
+  const offers = useGameStore((s) => s.offers)
+  const loadOffers = useGameStore((s) => s.loadOffers)
   const buy = useGameStore((s) => s.buy)
+  const equip = useGameStore((s) => s.equip)
   const setAvatar = useGameStore((s) => s.setAvatar)
   const setAccessory = useGameStore((s) => s.setAccessory)
   const setPalette = useGameStore((s) => s.setPalette)
   const setSoundPack = useGameStore((s) => s.setSoundPack)
 
-  if (!profile) return null
-  const progress = levelProgress(profile.xp)
-  const owned = new Set(purchases)
+  useEffect(() => {
+    void loadOffers()
+  }, [loadOffers])
 
-  function inUse(item: ShopItem) {
+  if (!profile) return null
+  const offerPrice = new Map(offers.map((offer) => [offer.item, offer.price]))
+  const owns = (entry: GameItem) => entry.category !== 'consumable' && (inventory[entry.code] ?? 0) > 0
+
+  function inUse(entry: GameItem) {
     if (!profile) return false
-    if (item.category === 'companion') return profile.avatar === item.value
-    if (item.category === 'accessory') return profile.accessory === item.value
-    if (item.category === 'palette') return profile.palette === item.value
-    if (item.category === 'sound') return profile.soundPack === item.value
+    if (EQUIP.includes(entry.category)) return profile.equipment[entry.category as EquipSlot] === entry.code
+    if (entry.category === 'companion') return profile.avatar === entry.value_key
+    if (entry.category === 'accessory') return profile.accessory === entry.value_key
+    if (entry.category === 'palette') return profile.palette === entry.value_key
+    if (entry.category === 'sound') return profile.soundPack === entry.value_key
     return false
   }
 
-  function equip(item: ShopItem) {
-    if (item.category === 'companion') setAvatar(item.value as CompanionModel)
-    if (item.category === 'accessory') setAccessory(inUse(item) ? null : (item.value as CompanionAccessory))
-    if (item.category === 'palette') setPalette(inUse(item) ? 'forest' : (item.value as GamePalette))
-    if (item.category === 'sound') setSoundPack(inUse(item) ? 'classic' : (item.value as SoundPack))
+  // Usar ou tirar (equipamento vai no companheiro; cosméticos ligam no perfil).
+  function toggle(entry: GameItem, forceOn = false) {
+    const on = forceOn || !inUse(entry)
+    if (EQUIP.includes(entry.category)) void equip(entry.category as EquipSlot, on ? entry.code : null)
+    else if (entry.category === 'companion') setAvatar(entry.value_key as CompanionModel)
+    else if (entry.category === 'accessory') setAccessory(on ? (entry.value_key as CompanionAccessory) : null)
+    else if (entry.category === 'palette') setPalette(on ? (entry.value_key as GamePalette) : 'forest')
+    else if (entry.category === 'sound') setSoundPack(on ? (entry.value_key as SoundPack) : 'classic')
   }
 
-  function askToBuy(item: ShopItem) {
+  function askToBuy(entry: GameItem, price: number) {
     if (!profile) return
-    const outcome = purchaseOutcome(profile.xp, item.price)
-    const levelNote = outcome.dropsLevel ? ` Você volta para o nível ${outcome.levelAfter} (${outcome.levelName}).` : ''
+    const usable = entry.category !== 'consumable' && entry.category !== 'relic' && entry.category !== 'utility'
     confirmAction({
-      title: `Comprar ${item.name}?`,
-      description: `Custa ${item.price} XP. Você fica com ${outcome.after} XP.${levelNote}`,
+      title: `Comprar ${entry.name}?`,
+      description: `Custa ${price} TC. Você fica com ${profile.coins - price} TC.${usable ? ' Ele já entra em uso.' : ''}`,
       confirmLabel: 'Comprar',
       onConfirm: async () => {
-        const result = await buy(item.code)
+        const result = await buy(entry.code)
         if (!result.ok) {
           confirmAction({ title: 'Não foi possível comprar', description: ERRORS[result.error] ?? ERRORS.unknown!, hideCancel: true, onConfirm: () => {} })
           return
         }
-        // Itens de usar já entram em uso ao comprar.
-        if (item.category !== 'consumable') equip(item)
+        if (usable) toggle(entry, true)
       },
     })
   }
 
-  function preview(item: ShopItem) {
-    if (item.category === 'companion') return <CompanionSprite model={item.value as CompanionModel} anim="idle" scale={2} />
-    if (item.category === 'accessory') return <CompanionSprite model={profile!.avatar} anim="idle" accessory={item.value as CompanionAccessory} scale={2} />
-    if (item.category === 'palette')
-      return (
-        <span className="grid grid-cols-2 overflow-hidden rounded-md border-2 border-game-ink">
-          {PALETTE_SWATCH[item.value]!.map((color) => (
-            <span key={color} className="h-5 w-5" style={{ backgroundColor: color }} />
-          ))}
-        </span>
-      )
-    if (item.category === 'sound')
-      return (
-        <button
-          type="button"
-          onClick={() => previewSoundPack(item.value as SoundPack)}
-          aria-label={`Ouvir ${item.name}`}
-          title="Ouvir"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-muted transition-colors hover:text-accent"
-        >
-          <Play size={16} />
-        </button>
-      )
+  function renderItem(entry: GameItem, offer?: number) {
+    if (!profile) return null
+    const has = owns(entry)
+    const using = has && inUse(entry)
+    const price = offer ?? offerPrice.get(entry.code) ?? entry.price!
+    const affordable = profile.coins >= price
+    const fullOfFreezes = entry.code === 'freeze' && profile.streak.freezes >= MAX_FREEZES
+    const usable = entry.category !== 'consumable' && entry.category !== 'relic' && entry.category !== 'utility'
     return (
-      <span className="text-text-muted">
-        <PixelIcon name="snow" size={33} filled />
-      </span>
+      <Card key={`${offer ? 'offer-' : ''}${entry.code}`} className="flex items-center gap-3" data-shop-item={entry.code} data-offer={offer ? 'true' : undefined}>
+        <span className="flex h-16 w-14 shrink-0 items-center justify-center">
+          {entry.category === 'sound' ? (
+            <button
+              type="button"
+              onClick={() => previewSoundPack(entry.value_key as SoundPack)}
+              aria-label={`Ouvir ${entry.name}`}
+              title="Ouvir"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-alt text-text-muted transition-colors hover:text-accent"
+            >
+              <Play size={16} />
+            </button>
+          ) : (
+            <ItemIcon code={entry.code} />
+          )}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-text">{entry.name}</p>
+          <p className="text-xs text-text-muted">{entry.description}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] font-semibold">
+            <span style={{ color: RARITY_COLORS[entry.rarity] }}>{RARITY_LABELS[entry.rarity]}</span>
+            {entry.power > 0 && <span className="text-text-faint">Poder {entry.power}</span>}
+            {has ? (
+              <span className="text-accent">Comprado</span>
+            ) : (
+              <span className="flex items-center gap-1 text-text-muted">
+                <CoinAmount value={price} />
+                {price !== entry.price && <s className="font-medium text-text-faint">{entry.price}</s>}
+              </span>
+            )}
+            {entry.code === 'freeze' && <span className="text-text-faint">você tem {profile.streak.freezes}</span>}
+          </p>
+        </div>
+        {has ? (
+          !usable ? null : entry.category === 'companion' && using ? (
+            <span className="flex items-center gap-1 text-xs font-semibold text-accent">
+              <Check size={14} /> Em uso
+            </span>
+          ) : (
+            <Button size="sm" variant={using ? 'ghost' : 'secondary'} onClick={() => toggle(entry)}>
+              {using ? 'Tirar' : EQUIP.includes(entry.category) ? 'Equipar' : 'Usar'}
+            </Button>
+          )
+        ) : (
+          <Button
+            size="sm"
+            onClick={() => askToBuy(entry, price)}
+            disabled={!affordable || fullOfFreezes}
+            title={!affordable ? `Faltam ${price - profile.coins} TC` : fullOfFreezes ? 'Máximo de pergaminhos' : undefined}
+            icon={!affordable ? <Lock size={13} /> : undefined}
+          >
+            {!affordable ? `Faltam ${price - profile.coins}` : 'Comprar'}
+          </Button>
+        )}
+      </Card>
     )
   }
+
+  const offerItems = offers.map((offer) => ({ entry: SHOP_ITEMS.find((item) => item.code === offer.item), price: offer.price })).filter((offer) => offer.entry)
 
   return (
     <div className="flex flex-col gap-6 pb-6 lg:mx-auto lg:w-full lg:max-w-3xl">
@@ -127,73 +170,41 @@ export function ShopPage() {
         <button onClick={() => navigate(-1)} aria-label="Voltar" className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-muted">
           <ArrowLeft size={19} />
         </button>
-        <h1 className="text-2xl font-bold text-text">Loja</h1>
+        <h1 className="flex-1 text-2xl font-bold text-text">Loja</h1>
+        <Button variant="secondary" size="sm" onClick={() => navigate('/collection')}>
+          Coleção
+        </Button>
       </header>
 
       <div className="px-5">
         <Card className="flex items-center gap-3">
-          <LevelBadge level={progress.level} />
-          <div className="min-w-0 flex-1">
-            <p className="text-lg font-bold text-text" data-shop-balance>
-              {profile.xp} XP
-            </p>
-            <p className="text-xs text-text-muted">
-              Nível {progress.level} · {progress.name}. Comprar gasta XP e pode fazer você descer de nível.
-            </p>
-          </div>
+          <span className="text-lg text-text" data-shop-balance>
+            <CoinAmount value={profile.coins} size="md" />
+          </span>
+          <p className="min-w-0 flex-1 text-xs text-text-muted">Task coins vêm dos baús das tarefas concluídas no prazo. Lendários só saem de baú.</p>
         </Card>
       </div>
 
-      {CATEGORIES.map((category) => (
-        <section key={category} className="flex flex-col gap-3 px-5">
-          <h2 className="px-1 text-xs font-bold uppercase tracking-wide text-text-faint">{SHOP_CATEGORY_LABELS[category]}</h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {SHOP_ITEMS.filter((item) => item.category === category).map((item) => {
-              const has = item.category !== 'consumable' && owned.has(item.code)
-              const using = has && inUse(item)
-              const outcome = purchaseOutcome(profile.xp, item.price)
-              const fullOfFreezes = item.code === 'freeze' && profile.streak.freezes >= MAX_FREEZES
-              return (
-                <Card key={item.code} className="flex items-center gap-3" data-shop-item={item.code}>
-                  <span className="flex h-16 w-14 shrink-0 items-center justify-center">{preview(item)}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-text">{item.name}</p>
-                    <p className="text-xs text-text-muted">{item.description}</p>
-                    <p className={cn('mt-1 text-[11px] font-semibold', has ? 'text-accent' : 'text-text-faint')}>
-                      {has
-                        ? 'Comprado'
-                        : item.code === 'freeze'
-                          ? `${item.price} XP · você tem ${profile.streak.freezes}`
-                          : `${item.price} XP`}
-                    </p>
-                  </div>
-                  {has ? (
-                    item.category === 'companion' && using ? (
-                      <span className="flex items-center gap-1 text-xs font-semibold text-accent">
-                        <Check size={14} /> Em uso
-                      </span>
-                    ) : (
-                      <Button size="sm" variant={using ? 'ghost' : 'secondary'} onClick={() => equip(item)}>
-                        {using ? 'Tirar' : 'Usar'}
-                      </Button>
-                    )
-                  ) : (
-                    <Button
-                      size="sm"
-                      onClick={() => askToBuy(item)}
-                      disabled={!outcome.affordable || fullOfFreezes}
-                      title={!outcome.affordable ? `Faltam ${outcome.missing} XP` : fullOfFreezes ? 'Máximo de congelamentos' : undefined}
-                      icon={!outcome.affordable ? <Lock size={13} /> : undefined}
-                    >
-                      {!outcome.affordable ? `Faltam ${outcome.missing}` : 'Comprar'}
-                    </Button>
-                  )}
-                </Card>
-              )
-            })}
-          </div>
+      {offerItems.length > 0 && (
+        <section className="flex flex-col gap-3 px-5">
+          <h2 className="flex items-center gap-1.5 px-1 text-xs font-bold uppercase tracking-wide text-text-faint">
+            <Sparkles size={13} /> Ofertas do dia · 30% off
+          </h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{offerItems.map((offer) => renderItem(offer.entry!, offer.price))}</div>
         </section>
-      ))}
+      )}
+
+      {CATEGORY_ORDER.map((category) => {
+        const items = SHOP_ITEMS.filter((entry) => entry.category === category)
+        if (items.length === 0) return null
+        return (
+          <section key={category} className="flex flex-col gap-3 px-5">
+            <h2 className="px-1 text-xs font-bold uppercase tracking-wide text-text-faint">{CATEGORY_LABELS[category]}</h2>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{items.map((entry) => renderItem(entry))}</div>
+          </section>
+        )
+      })}
     </div>
   )
 }
+

@@ -1,6 +1,6 @@
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useMemo, useState } from 'react'
-import { COMPANIONS, companionFrame, SHARED_PALETTE, SPRITE_HEIGHT, SPRITE_WIDTH, type CompanionAccessory, type CompanionAnim, type CompanionModel } from '@/lib/companionSprites'
+import { COMPANIONS, companionFrame, SHARED_PALETTE, SPRITE_HEIGHT, SPRITE_WIDTH, type CompanionAccessory, type CompanionAnim, type CompanionEquipment, type CompanionModel } from '@/lib/companionSprites'
 
 // Desenha um companheiro em pixels (SVG) e anima os 4 quadros da animação.
 
@@ -20,12 +20,13 @@ interface CompanionSpriteProps {
   model: CompanionModel
   anim: CompanionAnim
   accessory?: CompanionAccessory | null
+  equipment?: CompanionEquipment
   // Tamanho de cada pixel na tela.
   scale?: number
   className?: string
 }
 
-export function CompanionSprite({ model, anim, accessory, scale = 3, className }: CompanionSpriteProps) {
+export function CompanionSprite({ model, anim, accessory, equipment, scale = 3, className }: CompanionSpriteProps) {
   const reduceMotion = useReducedMotion()
   const [frame, setFrame] = useState(0)
 
@@ -37,8 +38,9 @@ export function CompanionSprite({ model, anim, accessory, scale = 3, className }
 
   const shown = reduceMotion ? (anim === 'sleep' ? 1 : 0) : frame
   const pixels = useMemo(() => {
-    const palette = { ...SHARED_PALETTE, ...COMPANIONS[model].palette }
-    const { rows, dy, particles } = companionFrame(model, anim, shown, accessory)
+    const frameData = companionFrame(model, anim, shown, accessory, equipment)
+    const { rows, dy, particles, overlay } = frameData
+    const palette = { ...SHARED_PALETTE, ...COMPANIONS[model].palette, ...frameData.palette }
     const rects: { x: number; y: number; w: number; fill: string }[] = []
     rows.forEach((row, y) => {
       let x = 0
@@ -50,6 +52,7 @@ export function CompanionSprite({ model, anim, accessory, scale = 3, className }
         x = end
       }
     })
+    for (const pixel of overlay) rects.push({ x: pixel.x + PAD_X, y: pixel.y + PAD_Y + dy, w: 1, fill: pixel.fill })
     for (const particle of particles) {
       const glyph = particle.kind === 'z' ? Z_GLYPH : SPARK_GLYPH
       const fill = particle.kind === 'z' ? 'var(--color-text-muted)' : 'var(--color-game-gold)'
@@ -60,7 +63,7 @@ export function CompanionSprite({ model, anim, accessory, scale = 3, className }
       )
     }
     return rects
-  }, [model, anim, shown, accessory])
+  }, [model, anim, shown, accessory, equipment])
 
   return (
     <svg
