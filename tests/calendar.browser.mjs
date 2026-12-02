@@ -27,6 +27,7 @@ responses.tasks.push(
 )
 responses.projects.push({ ...responses.projects[0], id: 'project-archived', name: 'Projeto arquivado', status: 'archived' })
 
+let currentPage = null
 try {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 }, { width: 812, height: 375 }]) {
     const context = await browser.newContext({ viewport, timezoneId: 'America/Sao_Paulo', reducedMotion: 'reduce' })
@@ -47,6 +48,7 @@ try {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(table ? responses[table] : []) })
     })
     const page = await context.newPage()
+    currentPage = page
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(`${base}/calendar?date=2026-11-26&view=month`)
@@ -176,6 +178,16 @@ try {
     console.log(`PASS ${viewport.width}x${viewport.height}: navegação, visualizações, cartão rápido, detalhes, filtros, sem data, busca, criação, arraste, isolamento de workspace e overflow`)
     await context.close()
   }
+} catch (error) {
+  // Print e HTML da tela no momento da falha (o CI guarda a pasta TEMP).
+  if (currentPage) {
+    const dir = process.env.TEMP || '/tmp'
+    await currentPage.screenshot({ path: `${dir}/taskez-calendar-falha.png`, fullPage: true }).catch(() => {})
+    const html = await currentPage.content().catch(() => '')
+    await import('node:fs/promises').then((fs) => fs.writeFile(`${dir}/taskez-calendar-falha.html`, html)).catch(() => {})
+    console.log('URL na falha:', currentPage.url())
+  }
+  throw error
 } finally {
   await browser.close()
 }

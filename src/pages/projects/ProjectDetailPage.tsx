@@ -169,8 +169,9 @@ export function ProjectDetailPage() {
   }
 
   function selectView(viewId: string | undefined) {
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current)
+    // Parte da URL atual: o `current` do React Router é o da última renderização.
+    setSearchParams(() => {
+      const next = new URLSearchParams(window.location.search)
       // A padrão fica sem parâmetro; as outras (inclusive a "Todas") vão na URL.
       if (viewId === defaultView?.id) next.delete('view')
       else next.set('view', viewId ?? 'all')
@@ -181,8 +182,9 @@ export function ProjectDetailPage() {
   function selectTab(nextTab: TabKey) {
     if (nextTab === tab) return
     setSlideDirection(tabOrder.indexOf(nextTab) > tabOrder.indexOf(tab) ? 1 : -1)
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current)
+    // Parte da URL atual: o `current` do React Router é o da última renderização.
+    setSearchParams(() => {
+      const next = new URLSearchParams(window.location.search)
       next.set('tab', nextTab)
       return next
     }, { replace: true })

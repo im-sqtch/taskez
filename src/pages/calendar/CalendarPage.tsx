@@ -123,14 +123,23 @@ export function CalendarPage() {
   const periodTitle = view === 'day' && isDesktop ? formatFullDate(cursor) : view === 'week' ? formatWeekTitle(weekGrid(cursor)) : formatMonthTitle(cursor)
 
   // --- Navegação (tudo fica na URL: dá para voltar, recarregar e compartilhar) ---
+  // O setParams(fn) do React Router entrega os parâmetros da última
+  // renderização, não os da URL atual: dois cliques rápidos (trocar a
+  // visualização e logo depois um filtro) faziam o segundo desfazer o primeiro.
+  // Por isso a atualização parte sempre da URL de agora.
+  function changeParams(update: (next: URLSearchParams) => void) {
+    setParams(() => {
+      const next = new URLSearchParams(window.location.search)
+      update(next)
+      return next
+    })
+  }
   function updateParams(patch: Record<string, string | null>) {
-    setParams((current) => {
-      const next = new URLSearchParams(current)
+    changeParams((next) => {
       for (const [key, value] of Object.entries(patch)) {
         if (value === null) next.delete(key)
         else next.set(key, value)
       }
-      return next
     })
   }
   function selectDate(date: Date, nextView?: CalendarView) {
@@ -142,14 +151,12 @@ export function CalendarPage() {
   function setView(next: CalendarView) { updateParams({ view: next, undated: null }) }
   function openCreate(date?: string, time?: string) { setQuickView(null); setCreate({ open: true, date, time }) }
   function toggleProject(id: string) {
-    setParams((current) => {
-      const next = new URLSearchParams(current)
+    changeParams((next) => {
       const hidden = new Set(next.getAll('hide'))
       if (hidden.has(id)) hidden.delete(id)
       else hidden.add(id)
       next.delete('hide')
       for (const key of hidden) next.append('hide', key)
-      return next
     })
   }
   function closeSearch() { setQuery(''); setSearchOpen(false) }
