@@ -60,3 +60,13 @@ export function playChirp() {
   tone(ctx, 660, now, 0.06, 0.035, 'triangle')
   tone(ctx, 880, now + 0.07, 0.08, 0.035, 'triangle')
 }
+
+// Conquista liberada: três notas brilhantes.
+export function playAchievement() {
+  const ctx = audio()
+  if (!ctx) return
+  const now = ctx.currentTime
+  tone(ctx, 784, now, 0.1, 0.05)
+  tone(ctx, 1047, now + 0.1, 0.1, 0.05)
+  tone(ctx, 1568, now + 0.2, 0.3, 0.045)
+}

@@ -4,7 +4,7 @@ const DEFAULT_SCREEN = '/dashboard'
 // Somente telas do sistema; login e onboarding nunca substituem a última tela.
 function isAppScreen(path: string): boolean {
   const pathname = path.split(/[?#]/, 1)[0]
-  return /^\/(dashboard|files|profile|settings|trash|companion)$/.test(pathname)
+  return /^\/(dashboard|files|profile|settings|trash|companion|achievements)$/.test(pathname)
     || /^\/calendar(?:\/[^/?#]+)?$/.test(pathname)
     || /^\/projects(?:\/[^/?#]+(?:\/tasks\/[^/?#]+)?)?$/.test(pathname)
     || /^\/tasks(?:\/[^/?#]+)?$/.test(pathname)

@@ -5,12 +5,15 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { CompanionLayer } from '@/components/game/CompanionLayer'
 import { CompanionSprite } from '@/components/game/CompanionSprite'
+import { PixelIcon } from '@/components/game/PixelIcon'
+import { dateKey } from '@/lib/calendar'
+import { achievementByCode, liveStreak } from '@/lib/gameAchievements'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Switch } from '@/components/ui/Switch'
 import { LiquidXpBar } from '@/components/game/LiquidXpBar'
 import { levelForXp, levelName, levelProgress, levelTier, XP_BY_PRIORITY } from '@/lib/game'
-import { playLevelUp, playXpGain, playXpLoss } from '@/lib/gameSound'
+import { playAchievement, playLevelUp, playXpGain, playXpLoss } from '@/lib/gameSound'
 import { cn } from '@/lib/utils'
 import { useGameStore } from '@/store/gameStore'
 
@@ -54,8 +57,10 @@ interface GameHudProps {
 export function GameHud({ variant, collapsed }: GameHudProps) {
   const xp = useGameStore((s) => s.profile?.xp ?? 0)
   const avatar = useGameStore((s) => s.profile?.avatar ?? 'musgo')
+  const streakState = useGameStore((s) => s.profile?.streak)
   const navigate = useNavigate()
   const progress = levelProgress(xp)
+  const streak = streakState ? liveStreak(streakState, dateKey(new Date())) : null
 
   if (variant === 'sidebar' && collapsed) {
     return (
@@ -85,7 +90,24 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
       <div className="flex items-center gap-2.5">
         <LevelBadge level={progress.level} size={variant === 'card' ? 'md' : 'sm'} />
         <div className="min-w-0 flex-1">
-          <p className={cn('truncate font-bold text-text', variant === 'card' ? 'text-[16px]' : 'text-sm')}>{progress.name}</p>
+          <div className="flex min-w-0 items-center gap-2">
+            <p className={cn('truncate font-bold text-text', variant === 'card' ? 'text-[16px]' : 'text-sm')}>{progress.name}</p>
+            {streak && (
+              <button
+                type="button"
+                onClick={() => navigate('/achievements')}
+                aria-label={`Sequência de ${streak.count} dias · ver conquistas`}
+                title={streak.atRisk ? 'Conclua uma tarefa no prazo hoje para manter a sequência' : `Sequência de ${streak.count} dias`}
+                className={cn(
+                  'flex shrink-0 items-center gap-0.5 rounded-md px-1 py-0.5 text-xs font-bold transition-colors hover:bg-surface-alt',
+                  streak.count === 0 ? 'text-text-faint' : streak.doneToday ? 'text-warning' : 'text-text-muted',
+                )}
+              >
+                <PixelIcon name="flame" size={13} filled={streak.doneToday} />
+                {streak.count}
+              </button>
+            )}
+          </div>
           <p className="text-[11px] font-medium text-text-faint">
             {variant === 'card' ? `${xp} XP · faltam ${progress.toNext} para o nível ${progress.level + 1}` : `${xp} XP · faltam ${progress.toNext}`}
           </p>
@@ -104,6 +126,8 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
 interface FloatingChip {
   id: number
   delta: number
+  // Conquista liberada (no lugar do "+XP").
+  achievement?: string
 }
 
 interface Celebration {
@@ -128,6 +152,15 @@ export function GameLayer() {
     if (level > levelForXp(lastChange.from)) setLevelUp(level)
   }
 
+  // Conquista liberada: aviso no topo, com som.
+  const lastAchievement = useGameStore((s) => s.lastAchievement)
+  const [seenAchievement, setSeenAchievement] = useState(lastAchievement?.id ?? 0)
+  if (lastAchievement && lastAchievement.id !== seenAchievement) {
+    setSeenAchievement(lastAchievement.id)
+    const achievement = achievementByCode(lastAchievement.code)
+    if (achievement) setChips((current) => [...current, { id: -lastAchievement.id, delta: 0, achievement: achievement.name }])
+  }
+
   // Som de cada mudança (moedinha, perda ou fanfarra de nível), se não estiver silenciado.
   const soundEnabled = useGameStore((s) => s.profile?.soundEnabled ?? true)
   const playedChange = useRef(lastChange?.id ?? 0)
@@ -140,9 +173,16 @@ export function GameLayer() {
     else playXpLoss()
   }, [lastChange, soundEnabled])
 
+  const playedAchievement = useRef(lastAchievement?.id ?? 0)
+  useEffect(() => {
+    if (!lastAchievement || lastAchievement.id === playedAchievement.current) return
+    playedAchievement.current = lastAchievement.id
+    if (soundEnabled) window.setTimeout(playAchievement, 450)
+  }, [lastAchievement, soundEnabled])
+
   useEffect(() => {
     if (chips.length === 0) return
-    const id = window.setTimeout(() => setChips((current) => current.slice(1)), 1800)
+    const id = window.setTimeout(() => setChips((current) => current.slice(1)), chips[0]?.achievement ? 3200 : 1800)
     return () => window.clearTimeout(id)
   }, [chips])
 
@@ -179,12 +219,19 @@ export function GameLayer() {
               transition={{ duration: 0.25, ease: 'easeOut' }}
               role="status"
               className={cn(
-                'bg-game-ink px-3.5 py-1.5 text-sm font-bold',
-                chip.delta > 0 ? 'text-game-verdant-light' : 'text-game-ember-light',
+                'flex items-center gap-2 bg-game-ink px-3.5 py-1.5 text-sm font-bold',
+                chip.achievement ? 'text-game-gold-light' : chip.delta > 0 ? 'text-game-verdant-light' : 'text-game-ember-light',
               )}
               style={{ clipPath: NOTCHED }}
             >
-              {chip.delta > 0 ? `+${chip.delta}` : `−${Math.abs(chip.delta)}`} XP
+              {chip.achievement ? (
+                <>
+                  <PixelIcon name="medal" size={16} filled />
+                  Conquista: {chip.achievement}
+                </>
+              ) : (
+                <>{chip.delta > 0 ? `+${chip.delta}` : `−${Math.abs(chip.delta)}`} XP</>
+              )}
             </motion.div>
           ))}
         </AnimatePresence>

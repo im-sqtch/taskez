@@ -3,6 +3,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js'
 import { fireAndForget, supabase } from '@/lib/supabase'
 import { useThemeStore } from '@/store/themeStore'
 import { isCompanionModel, type CompanionModel } from '@/lib/companionSprites'
+import type { StreakState } from '@/lib/gameAchievements'
 
 // Modo game: só existe para quem o ativou. O XP é pago pelo banco (gatilhos
 // em tarefas, projetos e timers de foco); aqui só se lê o perfil e se avisa a
@@ -15,6 +16,15 @@ interface GameProfileRow {
   sound_enabled?: boolean
   avatar?: string
   companion_auto?: boolean
+  streak_current?: number
+  streak_best?: number
+  streak_last_day?: string | null
+  streak_freezes?: number
+}
+
+export interface UnlockedAchievement {
+  code: string
+  unlockedAt: string
 }
 
 export interface GameProfile {
@@ -24,6 +34,7 @@ export interface GameProfile {
   avatar: CompanionModel
   // O companheiro aparece sozinho de vez em quando.
   companionAuto: boolean
+  streak: StreakState
 }
 
 export interface XpChange {
@@ -39,6 +50,9 @@ interface GameState {
   // null: a conta nunca ativou o modo.
   profile: GameProfile | null
   lastChange: XpChange | null
+  achievements: UnlockedAchievement[]
+  // Conquista que acabou de ser liberada (para o aviso e o companheiro).
+  lastAchievement: { id: number; code: string } | null
   // Mostra a boas-vindas logo depois de ativar.
   justActivated: boolean
   load: (userId: string | null) => Promise<void>
@@ -62,6 +76,12 @@ function mapProfile(row: GameProfileRow): GameProfile {
     soundEnabled: row.sound_enabled ?? true,
     avatar: isCompanionModel(row.avatar) ? row.avatar : 'musgo',
     companionAuto: row.companion_auto ?? true,
+    streak: {
+      current: row.streak_current ?? 0,
+      best: row.streak_best ?? 0,
+      lastDay: row.streak_last_day ?? null,
+      freezes: row.streak_freezes ?? 0,
+    },
   }
 }
 
@@ -85,6 +105,15 @@ export const useGameStore = create<GameState>()((set, get) => {
         if (payload.eventType === 'DELETE') applyProfile(null)
         else applyProfile(mapProfile(payload.new as GameProfileRow))
       })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_achievements', filter: `user_id=eq.${userId}` }, (payload) => {
+        if (get().userId !== userId) return
+        const row = payload.new as { code: string; unlocked_at: string }
+        if (get().achievements.some((item) => item.code === row.code)) return
+        set((state) => ({
+          achievements: [...state.achievements, { code: row.code, unlockedAt: row.unlocked_at }],
+          lastAchievement: { id: ++changeId, code: row.code },
+        }))
+      })
       .subscribe()
   }
 
@@ -93,11 +122,13 @@ export const useGameStore = create<GameState>()((set, get) => {
     loaded: false,
     profile: null,
     lastChange: null,
+    achievements: [],
+    lastAchievement: null,
     justActivated: false,
 
     load: async (userId) => {
       if (get().userId === userId) return
-      set({ userId, loaded: !userId, profile: null, lastChange: null, justActivated: false })
+      set({ userId, loaded: !userId, profile: null, lastChange: null, achievements: [], lastAchievement: null, justActivated: false })
       if (!userId) {
         if (channel) void supabase.removeChannel(channel)
         channel = null
@@ -116,6 +147,10 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (error && get().loaded) return
       applyProfile(data ? mapProfile(data as GameProfileRow) : null)
       set({ loaded: true })
+      if (!data) return
+      const { data: unlocked } = await supabase.from('game_achievements').select('code, unlocked_at').eq('user_id', userId)
+      if (get().userId !== userId || !unlocked) return
+      set({ achievements: (unlocked as { code: string; unlocked_at: string }[]).map((row) => ({ code: row.code, unlockedAt: row.unlocked_at })) })
     },
 
     setEnabled: (enabled) => {

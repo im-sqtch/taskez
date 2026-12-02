@@ -5,11 +5,14 @@ import { CompanionBubble } from '@/components/game/CompanionBubble'
 import { useCompanionAction } from '@/components/game/companionActions'
 import { CompanionSprite } from '@/components/game/CompanionSprite'
 import { dateKey } from '@/lib/calendar'
+import { achievementByCode, liveStreak } from '@/lib/gameAchievements'
 import {
+  achievementMessage,
   greetingMessage,
   levelUpMessage,
   overdueMessage,
   seedFrom,
+  streakRiskMessage,
   suggestionMessage,
   tipMessage,
   weeklyMessage,
@@ -45,6 +48,7 @@ interface Memory {
   day?: string
   shownToday?: number
   weeklyOn?: string
+  streakWarnedOn?: string
   xpAt?: number
   tipIndex?: number
 }
@@ -95,7 +99,11 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
   const onCompanionPage = location.pathname.startsWith('/companion')
   const model = profile?.avatar ?? 'musgo'
 
-  const context = useCallback((): CompanionContext => ({ now: new Date(), firstName, tasks }), [firstName, tasks])
+  const streakState = profile?.streak
+  const context = useCallback(
+    (): CompanionContext => ({ now: new Date(), firstName, tasks, streak: streakState ? liveStreak(streakState, dateKey(new Date())).count : 0 }),
+    [firstName, tasks, streakState],
+  )
 
   const remember = useCallback(
     (patch: Partial<Memory>) => {
@@ -159,6 +167,14 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
       remember({ overdueAt: Date.now() })
       return overdue
     }
+    // Fim do dia com a sequência ainda sem contar hoje.
+    if (streakState && now.getHours() >= 18 && memory.streakWarnedOn !== today) {
+      const live = liveStreak(streakState, today)
+      if (live.atRisk && live.count >= 2) {
+        remember({ streakWarnedOn: today })
+        return streakRiskMessage(live.count, live.freezesNeeded)
+      }
+    }
     // Resumo da semana: sexta à tarde ou no fim de semana, uma vez por semana.
     const week = dateKey(weekStart(now))
     const day = now.getDay()
@@ -173,7 +189,7 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
     const tipIndex = (memory.tipIndex ?? 0) + 1
     remember({ tipIndex })
     return tipIndex % 2 === 1 ? suggestionMessage(context()) : tipMessage(seedFrom(today) + tipIndex)
-  }, [memoryKey, remember, context, tasks])
+  }, [memoryKey, remember, context, tasks, streakState])
 
   // Primeira aparição (bom dia) e depois de tempos em tempos.
   useEffect(() => {
@@ -198,13 +214,25 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
 
   // Reage ao XP: comemora a subida de nível e, às vezes, um ganho.
   const reactToXpRef = useRef<(change: XpChange) => void>(() => {})
+  const showLater = useRef<(message: CompanionMessage) => void>(() => {})
   useEffect(
     () =>
       useGameStore.subscribe((state, previous) => {
         if (state.lastChange && state.lastChange !== previous.lastChange) reactToXpRef.current(state.lastChange)
+        // Conquista nova: comemora logo depois do "+XP".
+        if (state.lastAchievement && state.lastAchievement !== previous.lastAchievement) {
+          const achievement = achievementByCode(state.lastAchievement.code)
+          if (achievement) {
+            const message = achievementMessage(achievement.name, achievement.description)
+            window.setTimeout(() => showLater.current(message), 1200)
+          }
+        }
       }),
     [],
   )
+  useEffect(() => {
+    showLater.current = show
+  }, [show])
   useEffect(() => {
     reactToXpRef.current = (lastChange) => {
       const gained = lastChange.to - lastChange.from
