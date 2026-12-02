@@ -1,4 +1,4 @@
-import { ArrowLeft, Check } from 'lucide-react'
+import { ArrowLeft, Check, Lock, Store } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CompanionBubble } from '@/components/game/CompanionBubble'
@@ -8,6 +8,7 @@ import { PixelIcon } from '@/components/game/PixelIcon'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { ACHIEVEMENTS } from '@/lib/gameAchievements'
+import { SHOP_ITEMS } from '@/lib/gameShop'
 import { Switch } from '@/components/ui/Switch'
 import { greetingMessage, overdueMessage, suggestionMessage } from '@/lib/companionLines'
 import { COMPANION_MODELS, COMPANIONS, type CompanionAnim } from '@/lib/companionSprites'
@@ -40,6 +41,7 @@ export function CompanionPage() {
   const setAvatar = useGameStore((s) => s.setAvatar)
   const setCompanionAuto = useGameStore((s) => s.setCompanionAuto)
   const unlockedCount = useGameStore((s) => s.achievements.length)
+  const purchases = useGameStore((s) => s.purchases)
   const userId = useAuthStore((s) => s.currentUserId)
   const firstName = useAuthStore((s) => s.currentUser()?.name.split(' ')[0] ?? '')
   const tasks = useWorkspaceTasks()
@@ -96,7 +98,7 @@ export function CompanionPage() {
             title="Toque para trocar a animação"
             className="rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <CompanionSprite model={model} anim={anim} scale={6} />
+            <CompanionSprite model={model} anim={anim} accessory={profile.accessory} scale={6} />
           </button>
           <div className="text-center">
             <h2 className="text-lg font-bold text-text">{COMPANIONS[model].name}</h2>
@@ -124,20 +126,28 @@ export function CompanionPage() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {COMPANION_MODELS.map((option) => {
             const selected = option === model
+            // Modelos da loja ficam trancados até a compra.
+            const shopItem = SHOP_ITEMS.find((item) => item.code === `companion:${option}`)
+            const locked = Boolean(shopItem) && !purchases.includes(shopItem!.code)
             return (
               <button
                 key={option}
                 type="button"
-                onClick={() => setAvatar(option)}
+                onClick={() => (locked ? navigate('/shop') : setAvatar(option))}
                 aria-pressed={selected}
+                aria-label={locked ? `${COMPANIONS[option].name}: comprar na loja por ${shopItem!.price} XP` : COMPANIONS[option].name}
                 className={cn(
                   'ui-card relative flex flex-col items-center gap-1 rounded-xl border p-3 text-center transition-colors',
                   selected ? 'border-accent bg-accent-soft' : 'border-border-soft bg-surface hover:bg-surface-alt',
                 )}
               >
                 {selected && <Check size={15} className="absolute right-2.5 top-2.5 text-accent" aria-hidden />}
-                <CompanionSprite model={option} anim={selected ? 'celebrate' : 'idle'} scale={3} />
+                {locked && <Lock size={14} className="absolute right-2.5 top-2.5 text-text-faint" aria-hidden />}
+                <span className={cn(locked && 'opacity-50 grayscale')}>
+                  <CompanionSprite model={option} anim={selected ? 'celebrate' : 'idle'} accessory={selected ? profile.accessory : null} scale={3} />
+                </span>
                 <span className={cn('text-sm font-semibold', selected ? 'text-accent' : 'text-text')}>{COMPANIONS[option].name}</span>
+                {locked && <span className="text-[11px] font-medium text-text-faint">{shopItem!.price} XP na loja</span>}
               </button>
             )
           })}
@@ -159,9 +169,14 @@ export function CompanionPage() {
             </Card>
           ))}
         </div>
-        <Button variant="secondary" size="sm" className="self-start" icon={<PixelIcon name="medal" size={15} />} onClick={() => navigate('/achievements')}>
-          Conquistas · {unlockedCount} de {ACHIEVEMENTS.length}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" icon={<PixelIcon name="medal" size={15} />} onClick={() => navigate('/achievements')}>
+            Conquistas · {unlockedCount} de {ACHIEVEMENTS.length}
+          </Button>
+          <Button variant="secondary" size="sm" icon={<Store size={15} />} onClick={() => navigate('/shop')}>
+            Loja
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-col gap-2 px-5">

@@ -13,7 +13,7 @@ import { Card } from '@/components/ui/Card'
 import { Switch } from '@/components/ui/Switch'
 import { LiquidXpBar } from '@/components/game/LiquidXpBar'
 import { levelForXp, levelName, levelProgress, levelTier, XP_BY_PRIORITY } from '@/lib/game'
-import { playAchievement, playLevelUp, playXpGain, playXpLoss } from '@/lib/gameSound'
+import { playAchievement, playLevelUp, playXpGain, playXpLoss, setSoundPack } from '@/lib/gameSound'
 import { cn } from '@/lib/utils'
 import { useGameStore } from '@/store/gameStore'
 
@@ -57,6 +57,7 @@ interface GameHudProps {
 export function GameHud({ variant, collapsed }: GameHudProps) {
   const xp = useGameStore((s) => s.profile?.xp ?? 0)
   const avatar = useGameStore((s) => s.profile?.avatar ?? 'musgo')
+  const accessory = useGameStore((s) => s.profile?.accessory)
   const streakState = useGameStore((s) => s.profile?.streak)
   const navigate = useNavigate()
   const progress = levelProgress(xp)
@@ -81,7 +82,7 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
       title="Abrir companheiro"
       className="-my-2 -mr-1 shrink-0 rounded-lg outline-none transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-accent"
     >
-      <CompanionSprite model={avatar} anim="idle" scale={variant === 'card' ? 2 : 1.5} />
+      <CompanionSprite model={avatar} anim="idle" accessory={accessory} scale={variant === 'card' ? 2 : 1.5} />
     </button>
   )
 
@@ -163,13 +164,15 @@ export function GameLayer() {
 
   // Som de cada mudança (moedinha, perda ou fanfarra de nível), se não estiver silenciado.
   const soundEnabled = useGameStore((s) => s.profile?.soundEnabled ?? true)
+  const soundPack = useGameStore((s) => s.profile?.soundPack ?? 'classic')
+  useEffect(() => setSoundPack(soundPack), [soundPack])
   const playedChange = useRef(lastChange?.id ?? 0)
   useEffect(() => {
     if (!lastChange || lastChange.id === playedChange.current) return
     playedChange.current = lastChange.id
     if (!soundEnabled) return
     if (levelForXp(lastChange.to) > levelForXp(lastChange.from)) playLevelUp()
-    else if (lastChange.to > lastChange.from) playXpGain()
+    else if (lastChange.to > lastChange.from || lastChange.purchase) playXpGain()
     else playXpLoss()
   }, [lastChange, soundEnabled])
 

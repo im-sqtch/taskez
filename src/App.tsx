@@ -60,12 +60,17 @@ export default function App() {
   // carregou, mantém o tema salvo para não piscar o escuro ao abrir o app.
   const gameOff = useGameStore((s) => s.loaded && !s.profile?.enabled)
   const theme = savedTheme === 'game' && gameOff ? 'dark' : savedTheme
+  // Paleta do tema game comprada na loja (Masmorra, Oceano…).
+  // Enquanto o perfil carrega, usa a última paleta vista (cache), para não piscar.
+  const gamePalette = useGameStore((s) => (s.loaded ? s.profile?.palette ?? 'forest' : localStorage.getItem('taskez-game-palette') ?? 'forest'))
   const authReady = useAuthStore((s) => s.authReady)
   const hasHydrated = useAuthStore((s) => s.hasHydrated)
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
-  }, [theme])
+    document.documentElement.setAttribute('data-game-palette', gamePalette)
+    localStorage.setItem('taskez-game-palette', gamePalette)
+  }, [theme, gamePalette])
 
   // Aguarda a sessão do Supabase ser restaurada (assíncrono) antes de decidir para
   // onde navegar — sem isso, um usuário já logado piscaria a tela de login por um
@@ -131,6 +136,7 @@ export default function App() {
           <Route path="/trash" element={<TrashPage />} />
           <Route path="/companion" element={<GameRouteSlot page="companion" />} />
           <Route path="/achievements" element={<GameRouteSlot page="achievements" />} />
+          <Route path="/shop" element={<GameRouteSlot page="shop" />} />
           <Route path="/notifications/unavailable" element={<NotificationUnavailablePage />} />
         </Route>
 

@@ -259,3 +259,47 @@ button {
   font-variant-ligatures: none;
   font-feature-settings: 'liga' 0, 'clig' 0;
 }
+
+/* Paletas do tema game compradas na loja. */
+[data-theme='game'][data-game-palette='dungeon'] {
+  color-scheme: dark;
+  --color-base: #15171f;
+  --color-base-alt: #1b1e29;
+  --color-surface: #232736;
+  --color-surface-alt: #2b3043;
+  --color-surface-hover: #363c52;
+  --color-border: #07080c;
+  --color-border-soft: #363c50;
+
+  --color-text: #f3ead4;
+  --color-text-muted: #c6bca4;
+  --color-text-faint: #a1988a;
+
+  --color-accent: #c8553d;
+  --color-accent-hover: #d96a50;
+  --color-accent-soft: rgba(200, 85, 61, 0.2);
+  --color-accent-deep: #8a3524;
+
+  --color-success: #5fc08a;
+  --color-success-soft: rgba(95, 192, 138, 0.16);
+  --color-warning: #f0a53a;
+  --color-warning-soft: rgba(240, 165, 58, 0.16);
+  --color-danger: #ff6464;
+  --color-danger-soft: rgba(255, 100, 100, 0.15);
+
+  --color-game-check: rgb(255 255 255 / 0.025);
+}
+
+[data-theme='game'][data-game-palette='ocean'] {
+  --color-base: #dde8eb;
+  --color-base-alt: #edf4f5;
+  --color-surface: #fbfdfd;
+  --color-surface-alt: #eaf2f3;
+  --color-surface-hover: #d6e3e6;
+  --color-border-soft: #c2d4d8;
+
+  --color-accent: #1e6fa8;
+  --color-accent-hover: #2a83c4;
+  --color-accent-soft: rgba(30, 111, 168, 0.14);
+  --color-accent-deep: #134c75;
+}

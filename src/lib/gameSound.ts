@@ -11,7 +11,31 @@ function audio(): AudioContext | null {
   return context
 }
 
-function tone(ctx: AudioContext, frequency: number, start: number, duration: number, volume = 0.06, type: OscillatorType = 'square') {
+// Pacote de som escolhido na loja: muda o timbre de todos os sons.
+type SoundPack = 'classic' | 'bell' | 'arcade'
+let pack: SoundPack = 'classic'
+
+export function setSoundPack(next: SoundPack) {
+  pack = next
+}
+
+function tone(ctx: AudioContext, baseFrequency: number, start: number, baseDuration: number, baseVolume = 0.06, baseType: OscillatorType = 'square') {
+  let frequency = baseFrequency
+  let duration = baseDuration
+  let volume = baseVolume
+  let type = baseType
+  if (pack === 'bell') {
+    // Sininho: senoide uma oitava acima, soando por mais tempo.
+    type = 'sine'
+    frequency *= 2
+    duration *= 2.2
+    volume *= 1.4
+  } else if (pack === 'arcade') {
+    // Fliperama: dente de serra, uma oitava abaixo.
+    type = 'sawtooth'
+    frequency /= 2
+    volume *= 0.6
+  }
   const oscillator = ctx.createOscillator()
   const gain = ctx.createGain()
   oscillator.type = type
@@ -69,4 +93,12 @@ export function playAchievement() {
   tone(ctx, 784, now, 0.1, 0.05)
   tone(ctx, 1047, now + 0.1, 0.1, 0.05)
   tone(ctx, 1568, now + 0.2, 0.3, 0.045)
+}
+
+// Prévia de um pacote na loja, sem trocar o escolhido.
+export function previewSoundPack(preview: SoundPack) {
+  const current = pack
+  pack = preview
+  playXpGain()
+  pack = current
 }

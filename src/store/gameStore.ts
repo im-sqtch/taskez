@@ -2,7 +2,8 @@ import { create } from 'zustand'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { fireAndForget, supabase } from '@/lib/supabase'
 import { useThemeStore } from '@/store/themeStore'
-import { isCompanionModel, type CompanionModel } from '@/lib/companionSprites'
+import { isCompanionAccessory, isCompanionModel, type CompanionAccessory, type CompanionModel } from '@/lib/companionSprites'
+import { isGamePalette, isSoundPack, type GamePalette, type SoundPack } from '@/lib/gameShop'
 import type { StreakState } from '@/lib/gameAchievements'
 
 // Modo game: só existe para quem o ativou. O XP é pago pelo banco (gatilhos
@@ -20,6 +21,9 @@ interface GameProfileRow {
   streak_best?: number
   streak_last_day?: string | null
   streak_freezes?: number
+  accessory?: string | null
+  palette?: string
+  sound_pack?: string
 }
 
 export interface UnlockedAchievement {
@@ -35,12 +39,19 @@ export interface GameProfile {
   // O companheiro aparece sozinho de vez em quando.
   companionAuto: boolean
   streak: StreakState
+  accessory: CompanionAccessory | null
+  palette: GamePalette
+  soundPack: SoundPack
 }
+
+export type BuyResult = { ok: true } | { ok: false; error: 'unknown' | 'owned' | 'insufficient' | 'max_freezes' | 'network' }
 
 export interface XpChange {
   id: number
   from: number
   to: number
+  // XP gasto na loja (não é perda: toca o som de compra).
+  purchase?: boolean
 }
 
 interface GameState {
@@ -51,6 +62,8 @@ interface GameState {
   profile: GameProfile | null
   lastChange: XpChange | null
   achievements: UnlockedAchievement[]
+  // Itens comprados na loja (códigos; consumíveis aparecem uma vez por compra).
+  purchases: string[]
   // Conquista que acabou de ser liberada (para o aviso e o companheiro).
   lastAchievement: { id: number; code: string } | null
   // Mostra a boas-vindas logo depois de ativar.
@@ -61,6 +74,10 @@ interface GameState {
   setSoundEnabled: (enabled: boolean) => void
   setAvatar: (avatar: CompanionModel) => void
   setCompanionAuto: (enabled: boolean) => void
+  setAccessory: (accessory: CompanionAccessory | null) => void
+  setPalette: (palette: GamePalette) => void
+  setSoundPack: (pack: SoundPack) => void
+  buy: (item: string) => Promise<BuyResult>
   checkCode: (code: string) => Promise<string | null>
   redeemCode: (code: string) => Promise<boolean>
   dismissWelcome: () => void
@@ -68,6 +85,8 @@ interface GameState {
 
 let channel: RealtimeChannel | null = null
 let changeId = 0
+// Até quando uma queda de XP conta como compra (o RPC acabou de ser chamado).
+let spendingUntil = 0
 
 function mapProfile(row: GameProfileRow): GameProfile {
   return {
@@ -82,6 +101,9 @@ function mapProfile(row: GameProfileRow): GameProfile {
       lastDay: row.streak_last_day ?? null,
       freezes: row.streak_freezes ?? 0,
     },
+    accessory: isCompanionAccessory(row.accessory) ? row.accessory : null,
+    palette: isGamePalette(row.palette) ? row.palette : 'forest',
+    soundPack: isSoundPack(row.sound_pack) ? row.sound_pack : 'classic',
   }
 }
 
@@ -92,7 +114,9 @@ export const useGameStore = create<GameState>()((set, get) => {
     const changed = previous && next && previous.enabled && next.enabled && previous.xp !== next.xp
     set({
       profile: next,
-      ...(changed ? { lastChange: { id: ++changeId, from: previous.xp, to: next.xp } } : {}),
+      ...(changed
+        ? { lastChange: { id: ++changeId, from: previous.xp, to: next.xp, purchase: next.xp < previous.xp && Date.now() < spendingUntil } }
+        : {}),
     })
   }
 
@@ -123,12 +147,13 @@ export const useGameStore = create<GameState>()((set, get) => {
     profile: null,
     lastChange: null,
     achievements: [],
+    purchases: [],
     lastAchievement: null,
     justActivated: false,
 
     load: async (userId) => {
       if (get().userId === userId) return
-      set({ userId, loaded: !userId, profile: null, lastChange: null, achievements: [], lastAchievement: null, justActivated: false })
+      set({ userId, loaded: !userId, profile: null, lastChange: null, achievements: [], purchases: [], lastAchievement: null, justActivated: false })
       if (!userId) {
         if (channel) void supabase.removeChannel(channel)
         channel = null
@@ -148,9 +173,13 @@ export const useGameStore = create<GameState>()((set, get) => {
       applyProfile(data ? mapProfile(data as GameProfileRow) : null)
       set({ loaded: true })
       if (!data) return
-      const { data: unlocked } = await supabase.from('game_achievements').select('code, unlocked_at').eq('user_id', userId)
-      if (get().userId !== userId || !unlocked) return
-      set({ achievements: (unlocked as { code: string; unlocked_at: string }[]).map((row) => ({ code: row.code, unlockedAt: row.unlocked_at })) })
+      const [{ data: unlocked }, { data: bought }] = await Promise.all([
+        supabase.from('game_achievements').select('code, unlocked_at').eq('user_id', userId),
+        supabase.from('game_purchases').select('item').eq('user_id', userId),
+      ])
+      if (get().userId !== userId) return
+      if (unlocked) set({ achievements: (unlocked as { code: string; unlocked_at: string }[]).map((row) => ({ code: row.code, unlockedAt: row.unlocked_at })) })
+      if (bought) set({ purchases: (bought as { item: string }[]).map((row) => row.item) })
     },
 
     setEnabled: (enabled) => {
@@ -183,6 +212,39 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (!userId || !profile) return
       set({ profile: { ...profile, companionAuto } })
       fireAndForget(supabase.from('game_profiles').update({ companion_auto: companionAuto }).eq('user_id', userId))
+    },
+
+    setAccessory: (accessory) => {
+      const { userId, profile } = get()
+      if (!userId || !profile) return
+      set({ profile: { ...profile, accessory } })
+      fireAndForget(supabase.from('game_profiles').update({ accessory }).eq('user_id', userId))
+    },
+
+    setPalette: (palette) => {
+      const { userId, profile } = get()
+      if (!userId || !profile) return
+      set({ profile: { ...profile, palette } })
+      fireAndForget(supabase.from('game_profiles').update({ palette }).eq('user_id', userId))
+    },
+
+    setSoundPack: (soundPack) => {
+      const { userId, profile } = get()
+      if (!userId || !profile) return
+      set({ profile: { ...profile, soundPack } })
+      fireAndForget(supabase.from('game_profiles').update({ sound_pack: soundPack }).eq('user_id', userId))
+    },
+
+    // Compra pelo banco (confere saldo e posse); o XP novo chega pelo perfil.
+    buy: async (item) => {
+      spendingUntil = Date.now() + 5000
+      const { data, error } = await supabase.rpc('game_buy', { p_item: item })
+      if (error || !data) return { ok: false, error: 'network' }
+      const result = data as { ok: boolean; error?: BuyResult extends { error: infer E } ? E : never; xp?: number }
+      if (!result.ok) return { ok: false, error: result.error ?? 'unknown' }
+      set((state) => ({ purchases: [...state.purchases, item] }))
+      await get().refresh()
+      return { ok: true }
     },
 
     checkCode: async (code) => {
