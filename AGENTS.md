@@ -19,6 +19,15 @@
 - `npm run test:build`: depois de `npm run build`, abre o **build de produção** e confere que as páginas renderizam. Erros de ordem de carregamento (import circular entre stores) só aparecem aqui: **nunca use outra store no nível do módulo** (fora de funções).
 - `npm run test:browser`: testes de navegador (`tests/*.browser.mjs`). Sobe um Vite próprio na porta 5174 e usa o Chromium do Playwright, que você instala uma vez com `npx playwright install chromium`. Para rodar só um: `npm run test:browser -- calendar`. Os testes simulam o Supabase e não precisam de credenciais.
 
+## Modo alternativo
+- O app tem um segundo modo de uso, que é opcional e fica escondido por padrão. O código dele está em `src/components/game/`, `src/lib/game*.ts`, `src/lib/companion*.ts`, `src/store/gameStore.ts` e nas migrations `*_game_*.sql`.
+- Ao criar ou alterar uma funcionalidade, verifique se ela precisa de integração com esse modo, e diga isso no plano e no PR. Se não houver relação, uma linha basta.
+- Regras:
+  - Recompensas são pagas só pelo banco, por gatilhos, e nunca pelo cliente.
+  - Telas e componentes novos usam os tokens de tema e as classes-gancho `ui-*` (ver DESIGN.md), para funcionar em todos os temas.
+  - Quem não usa esse modo não pode ver nenhum rastro dele.
+  - Se a mudança tocar nesse modo, teste os dois modos.
+
 ## Banco de dados
 - Toda mudança de schema vira uma migration nova em `supabase/migrations/`, com nome `AAAAMMDDHHMMSS_descricao.sql`. Não edite migrations já aplicadas.
 - Toda tabela nova precisa de RLS e de políticas por dono (`user_id = auth.uid()`). Se o app precisar de atualização em tempo real, adicione a tabela a `supabase_realtime`.
