@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import type { CompanionAction } from '@/lib/companionLines'
+import { useGameStore } from '@/store/gameStore'
 import { useUiStore } from '@/store/uiStore'
 
 // Executa o atalho de uma fala: criar tarefa, ver atrasadas, abrir tarefa…
@@ -28,6 +29,9 @@ export function useCompanionAction() {
         break
       case 'chests':
         navigate('/companion')
+        break
+      case 'drink':
+        void useGameStore.getState().drinkWater()
         break
     }
   }

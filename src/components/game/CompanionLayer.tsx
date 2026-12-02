@@ -16,6 +16,7 @@ import {
   streakRiskMessage,
   suggestionMessage,
   tipMessage,
+  waterReminderMessage,
   weeklyMessage,
   xpMessage,
   type CompanionAction,
@@ -23,6 +24,7 @@ import {
   type CompanionMessage,
 } from '@/lib/companionLines'
 import { levelForXp, levelName, levelProgress } from '@/lib/game'
+import { behindSchedule, cupsDrunk, goalCups } from '@/lib/gameWater'
 import { playChirp } from '@/lib/gameSound'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
@@ -41,6 +43,8 @@ const BETWEEN = 25 * MINUTE
 const OVERDUE_EVERY = 4 * HOUR
 const XP_EVERY = 10 * MINUTE
 const MAX_PER_DAY = 6
+// Lembrete de água: no máximo um a cada 90 min (fora da conta de aparições do dia).
+const WATER_EVERY = 90 * MINUTE
 
 interface Memory {
   greetedOn?: string
@@ -52,6 +56,7 @@ interface Memory {
   streakWarnedOn?: string
   xpAt?: number
   tipIndex?: number
+  waterAt?: number
 }
 
 function readMemory(key: string): Memory {
@@ -158,6 +163,13 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
     const now = new Date()
     const memory = readMemory(memoryKey)
     const today = dateKey(now)
+    // Água atrasada no ritmo do dia (dentro da janela escolhida).
+    const { profile: gameProfile, waterToday } = useGameStore.getState()
+    const water = gameProfile?.water?.settings
+    if (water?.reminders && waterToday && memory.greetedOn === today && Date.now() - (memory.waterAt ?? 0) > WATER_EVERY && behindSchedule(now, waterToday.ml, water)) {
+      remember({ waterAt: Date.now() })
+      return waterReminderMessage(cupsDrunk(waterToday.ml, water.cupMl), goalCups(water), seedFrom(today) + now.getHours())
+    }
     if ((memory.day === today ? memory.shownToday ?? 0 : 0) >= MAX_PER_DAY && memory.greetedOn === today) return null
     if (memory.greetedOn !== today) {
       remember({ greetedOn: today })

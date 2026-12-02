@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import { CompanionLayer } from '@/components/game/CompanionLayer'
 import { CompanionSprite } from '@/components/game/CompanionSprite'
 import { PixelIcon } from '@/components/game/PixelIcon'
+import { WaterChip } from '@/components/game/WaterTracker'
 import { dateKey } from '@/lib/calendar'
 import { achievementByCode, liveStreak } from '@/lib/gameAchievements'
 import { Button } from '@/components/ui/Button'
@@ -114,6 +115,7 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
                 {streak.count}
               </button>
             )}
+            {variant !== 'sidebar' && <WaterChip />}
 
           </div>
           <div className="flex items-center gap-1.5">
@@ -129,6 +131,8 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
             >
               <CoinAmount value={coins} />
             </button>
+            {/* Na sidebar, estreita, a água fica na linha de baixo. */}
+            {variant === 'sidebar' && <WaterChip />}
           </div>
         </div>
         {companionButton}
