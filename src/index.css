@@ -252,3 +252,10 @@ button {
 [data-theme='game'] [data-tab-bar] [data-create-button]:active {
   transform: translateY(calc(-1rem + 2px));
 }
+
+/* A Pixelify Sans desenha a ligadura "fi" de um jeito que parece "A". */
+.font-pixel,
+[data-theme='game'] :is(h1, h2, h3, .ui-btn) {
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'clig' 0;
+}

@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { Navigate } from 'react-router-dom'
 import { useGameEnabled, useGameStore } from '@/store/gameStore'
 
 // Pontos de entrada do modo game. Só renderizam (e só baixam o módulo visual)
@@ -8,6 +9,7 @@ const load = () => import('./GameModule')
 const LazyLayer = lazy(() => load().then((m) => ({ default: m.GameLayer })))
 const LazyHud = lazy(() => load().then((m) => ({ default: m.GameHud })))
 const LazySettings = lazy(() => load().then((m) => ({ default: m.GameSettingsSection })))
+const LazyCompanionPage = lazy(() => import('./CompanionPage').then((m) => ({ default: m.CompanionPage })))
 
 export function GameLayerSlot() {
   const enabled = useGameEnabled()
@@ -37,6 +39,19 @@ export function GameSettingsSlot() {
   return (
     <Suspense fallback={null}>
       <LazySettings />
+    </Suspense>
+  )
+}
+
+// Tela do companheiro: só existe com o modo ligado; para os outros, volta ao Início.
+export function CompanionRouteSlot() {
+  const loaded = useGameStore((s) => s.loaded)
+  const enabled = useGameEnabled()
+  if (!loaded) return null
+  if (!enabled) return <Navigate to="/dashboard" replace />
+  return (
+    <Suspense fallback={null}>
+      <LazyCompanionPage />
     </Suspense>
   )
 }

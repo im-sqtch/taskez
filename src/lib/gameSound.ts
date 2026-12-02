@@ -51,3 +51,12 @@ export function playLevelUp() {
   tone(ctx, 1319, now + notes.length * 0.09, 0.45, 0.05)
   tone(ctx, 659, now + notes.length * 0.09, 0.45, 0.03, 'triangle')
 }
+
+// Companheiro chegando para falar: dois "blips" suaves.
+export function playChirp() {
+  const ctx = audio()
+  if (!ctx) return
+  const now = ctx.currentTime
+  tone(ctx, 660, now, 0.06, 0.035, 'triangle')
+  tone(ctx, 880, now + 0.07, 0.08, 0.035, 'triangle')
+}

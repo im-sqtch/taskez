@@ -1,0 +1,172 @@
+import { ArrowLeft, Check } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { CompanionBubble } from '@/components/game/CompanionBubble'
+import { useCompanionAction } from '@/components/game/companionActions'
+import { CompanionSprite } from '@/components/game/CompanionSprite'
+import { Card } from '@/components/ui/Card'
+import { Switch } from '@/components/ui/Switch'
+import { greetingMessage, overdueMessage, suggestionMessage } from '@/lib/companionLines'
+import { COMPANION_MODELS, COMPANIONS, type CompanionAnim } from '@/lib/companionSprites'
+import { supabase } from '@/lib/supabase'
+import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/store/authStore'
+import { useWorkspaceTasks } from '@/store/dataStore'
+import { useGameStore } from '@/store/gameStore'
+import { GameHud } from './GameModule'
+
+// Tela própria do companheiro: ele em tamanho grande, o que tem a dizer
+// agora, a escolha do modelo e o resumo do progresso no jogo.
+
+const ANIMS: { anim: CompanionAnim; label: string }[] = [
+  { anim: 'idle', label: 'Parado' },
+  { anim: 'walk', label: 'Andando' },
+  { anim: 'celebrate', label: 'Comemorando' },
+  { anim: 'sleep', label: 'Dormindo' },
+]
+
+interface Stats {
+  tasks: number
+  subtasks: number
+  focus: number
+}
+
+export function CompanionPage() {
+  const navigate = useNavigate()
+  const profile = useGameStore((s) => s.profile)
+  const setAvatar = useGameStore((s) => s.setAvatar)
+  const setCompanionAuto = useGameStore((s) => s.setCompanionAuto)
+  const userId = useAuthStore((s) => s.currentUserId)
+  const firstName = useAuthStore((s) => s.currentUser()?.name.split(' ')[0] ?? '')
+  const tasks = useWorkspaceTasks()
+  const runAction = useCompanionAction()
+  const [anim, setAnim] = useState<CompanionAnim>('idle')
+  const [stats, setStats] = useState<Stats | null>(null)
+
+  useEffect(() => {
+    if (!userId) return
+    let cancelled = false
+    void supabase
+      .from('game_xp_events')
+      .select('source')
+      .eq('user_id', userId)
+      .then(({ data }) => {
+        if (cancelled) return
+        const rows = (data ?? []) as { source: string }[]
+        const count = (source: string) => rows.filter((row) => row.source === source).length
+        setStats({ tasks: count('task'), subtasks: count('subtask'), focus: count('focus') })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [userId, profile?.xp])
+
+  if (!profile) return null
+  const model = profile.avatar
+  const context = { now: new Date(), firstName, tasks }
+  const message = overdueMessage(context) ?? (suggestionMessage(context).topic === 'suggestion' ? suggestionMessage(context) : greetingMessage(context))
+
+  function cycleAnim() {
+    setAnim((current) => ANIMS[(ANIMS.findIndex((item) => item.anim === current) + 1) % ANIMS.length]!.anim)
+  }
+
+  return (
+    <div className="flex flex-col gap-6 pb-6 lg:mx-auto lg:w-full lg:max-w-3xl">
+      <header className="sticky top-0 z-20 -mb-4 flex items-center gap-3 bg-base px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-4">
+        <button
+          onClick={() => navigate(-1)}
+          aria-label="Voltar"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-muted"
+        >
+          <ArrowLeft size={19} />
+        </button>
+        <h1 className="text-2xl font-bold text-text">Companheiro</h1>
+      </header>
+
+      <div className="flex flex-col gap-3 px-5">
+        <Card className="flex flex-col items-center gap-4 pb-5 pt-6">
+          <button
+            type="button"
+            onClick={cycleAnim}
+            aria-label={`${COMPANIONS[model].name}: trocar animação`}
+            title="Toque para trocar a animação"
+            className="rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <CompanionSprite model={model} anim={anim} scale={6} />
+          </button>
+          <div className="text-center">
+            <h2 className="text-lg font-bold text-text">{COMPANIONS[model].name}</h2>
+            <p className="text-sm text-text-muted">{COMPANIONS[model].description}</p>
+          </div>
+          <div className="flex max-w-full flex-wrap justify-center gap-1 rounded-2xl bg-surface-alt p-1" role="group" aria-label="Animação">
+            {ANIMS.map((item) => (
+              <button
+                key={item.anim}
+                type="button"
+                onClick={() => setAnim(item.anim)}
+                aria-pressed={anim === item.anim}
+                className={cn('rounded-full px-3 py-1 text-xs font-semibold', anim === item.anim ? 'bg-accent text-white' : 'text-text-muted')}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </Card>
+        <CompanionBubble message={message} onAction={runAction} />
+      </div>
+
+      <div className="flex flex-col gap-3 px-5">
+        <p className="px-1 text-xs font-bold uppercase tracking-wide text-text-faint">Escolha seu companheiro</p>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {COMPANION_MODELS.map((option) => {
+            const selected = option === model
+            return (
+              <button
+                key={option}
+                type="button"
+                onClick={() => setAvatar(option)}
+                aria-pressed={selected}
+                className={cn(
+                  'ui-card relative flex flex-col items-center gap-1 rounded-xl border p-3 text-center transition-colors',
+                  selected ? 'border-accent bg-accent-soft' : 'border-border-soft bg-surface hover:bg-surface-alt',
+                )}
+              >
+                {selected && <Check size={15} className="absolute right-2.5 top-2.5 text-accent" aria-hidden />}
+                <CompanionSprite model={option} anim={selected ? 'celebrate' : 'idle'} scale={3} />
+                <span className={cn('text-sm font-semibold', selected ? 'text-accent' : 'text-text')}>{COMPANIONS[option].name}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 px-5">
+        <p className="px-1 text-xs font-bold uppercase tracking-wide text-text-faint">Seu progresso</p>
+        <GameHud variant="card" />
+        <div className="grid grid-cols-3 gap-3">
+          {[
+            { label: 'tarefas no prazo', value: stats?.tasks },
+            { label: 'subtarefas', value: stats?.subtasks },
+            { label: 'sessões de foco', value: stats?.focus },
+          ].map((item) => (
+            <Card key={item.label} className="flex flex-col items-center gap-1 py-4">
+              <p className="text-lg font-bold text-text">{item.value ?? '–'}</p>
+              <p className="text-center text-[11px] text-text-faint">{item.label}</p>
+            </Card>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2 px-5">
+        <p className="px-1 text-xs font-bold uppercase tracking-wide text-text-faint">Aparições</p>
+        <div className="flex items-center gap-3 rounded-xl bg-surface px-4 py-3.5">
+          <div className="flex-1">
+            <p className="text-sm font-medium text-text">Aparecer sozinho</p>
+            <p className="text-xs text-text-faint">Bom dia, avisos de atrasadas, sugestões e o resumo da semana.</p>
+          </div>
+          <Switch checked={profile.companionAuto} onChange={() => setCompanionAuto(!profile.companionAuto)} aria-label="Aparecer sozinho" />
+        </div>
+      </div>
+    </div>
+  )
+}
