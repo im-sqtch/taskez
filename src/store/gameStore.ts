@@ -5,6 +5,7 @@ import { useThemeStore } from '@/store/themeStore'
 import { isCompanionAccessory, isCompanionModel, type CompanionAccessory, type CompanionEquipment, type CompanionModel } from '@/lib/companionSprites'
 import { isGamePalette, isSoundPack, type EquipSlot, type GamePalette, type ItemRarity, type SoundPack } from '@/lib/gameShop'
 import type { StreakState } from '@/lib/gameAchievements'
+import { DEFAULT_WATER, type WaterSettings } from '@/lib/gameWater'
 
 // Modo game: só existe para quem o ativou. O XP é pago pelo banco (gatilhos
 // em tarefas, projetos e timers de foco); aqui só se lê o perfil e se avisa a
@@ -29,7 +30,30 @@ interface GameProfileRow {
   equip_shield?: string | null
   equip_helmet?: string | null
   equip_armor?: string | null
+  water_goal_ml?: number
+  water_cup_ml?: number
+  water_reminders?: boolean
+  water_start_hour?: number
+  water_end_hour?: number
+  water_streak_current?: number
+  water_streak_best?: number
+  water_streak_last_day?: string | null
 }
+
+export interface WaterDay {
+  // "AAAA-MM-DD" no fuso do perfil.
+  day: string
+  ml: number
+  goalMl: number
+}
+
+interface WaterDayRow {
+  day: string
+  ml: number
+  goal_ml: number
+}
+
+export type WaterResult = 'ok' | 'cap' | 'empty' | 'error'
 
 export interface GameChest {
   id: string
@@ -76,6 +100,8 @@ export interface GameProfile {
   // Task coins: a moeda da loja (vem dos baús).
   coins: number
   equipment: CompanionEquipment
+  // Rastreador de água: configurações e sequência própria (sem congelamentos).
+  water: { settings: WaterSettings; streak: StreakState }
 }
 
 export type BuyResult = { ok: true } | { ok: false; error: 'unknown' | 'owned' | 'insufficient' | 'max_freezes' | 'network' }
@@ -111,6 +137,10 @@ interface GameState {
   lastAchievement: { id: number; code: string } | null
   // Mostra a boas-vindas logo depois de ativar.
   justActivated: boolean
+  // Água de hoje (null até carregar).
+  waterToday: { day: string; ml: number } | null
+  // Últimos dias com registro (para o histórico da semana).
+  waterDays: WaterDay[]
   load: (userId: string | null) => Promise<void>
   refresh: () => Promise<void>
   setEnabled: (enabled: boolean) => void
@@ -128,6 +158,10 @@ interface GameState {
   checkCode: (code: string) => Promise<string | null>
   redeemCode: (code: string) => Promise<boolean>
   dismissWelcome: () => void
+  loadWater: () => Promise<void>
+  drinkWater: () => Promise<WaterResult>
+  undoWater: () => Promise<WaterResult>
+  setWaterSettings: (patch: Partial<WaterSettings>) => void
 }
 
 let channel: RealtimeChannel | null = null
@@ -151,7 +185,29 @@ function mapProfile(row: GameProfileRow): GameProfile {
     soundPack: isSoundPack(row.sound_pack) ? row.sound_pack : 'classic',
     coins: row.coins ?? 0,
     equipment: { weapon: row.equip_weapon ?? null, shield: row.equip_shield ?? null, helmet: row.equip_helmet ?? null, armor: row.equip_armor ?? null },
+    water: {
+      settings: {
+        goalMl: row.water_goal_ml ?? DEFAULT_WATER.goalMl,
+        cupMl: row.water_cup_ml ?? DEFAULT_WATER.cupMl,
+        reminders: row.water_reminders ?? DEFAULT_WATER.reminders,
+        startHour: row.water_start_hour ?? DEFAULT_WATER.startHour,
+        endHour: row.water_end_hour ?? DEFAULT_WATER.endHour,
+      },
+      streak: { current: row.water_streak_current ?? 0, best: row.water_streak_best ?? 0, lastDay: row.water_streak_last_day ?? null, freezes: 0 },
+    },
   }
+}
+
+const WATER_COLUMNS: Record<keyof WaterSettings, string> = {
+  goalMl: 'water_goal_ml',
+  cupMl: 'water_cup_ml',
+  reminders: 'water_reminders',
+  startHour: 'water_start_hour',
+  endHour: 'water_end_hour',
+}
+
+function mapWaterDay(row: WaterDayRow): WaterDay {
+  return { day: row.day, ml: row.ml, goalMl: row.goal_ml }
 }
 
 function mapChest(row: ChestRow): GameChest {
@@ -207,7 +263,30 @@ export const useGameStore = create<GameState>()((set, get) => {
         const row = payload.new as { item: string; quantity: number }
         set((state) => ({ inventory: { ...state.inventory, [row.item]: row.quantity } }))
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'game_water_days', filter: `user_id=eq.${userId}` }, (payload) => {
+        if (get().userId !== userId || payload.eventType === 'DELETE') return
+        applyWaterDay(mapWaterDay(payload.new as WaterDayRow))
+      })
       .subscribe()
+  }
+
+  // Um dia de água mudou (por este aparelho ou por outro).
+  function applyWaterDay(day: WaterDay) {
+    set((state) => ({
+      waterToday: state.waterToday && state.waterToday.day === day.day ? { day: day.day, ml: day.ml } : state.waterToday,
+      waterDays: [...state.waterDays.filter((item) => item.day !== day.day), day].sort((a, b) => a.day.localeCompare(b.day)).slice(-14),
+    }))
+  }
+
+  // Resposta das funções de água: { ok, day, ml, error? }.
+  function applyWaterResult(data: unknown): WaterResult {
+    const result = data as { ok?: boolean; day?: string; ml?: number; error?: string } | null
+    if (!result?.day) return 'error'
+    const goalMl = get().profile?.water?.settings.goalMl ?? DEFAULT_WATER.goalMl
+    set({ waterToday: { day: result.day, ml: result.ml ?? 0 } })
+    applyWaterDay({ day: result.day, ml: result.ml ?? 0, goalMl: get().waterDays.find((item) => item.day === result.day)?.goalMl ?? goalMl })
+    if (result.ok) return 'ok'
+    return result.error === 'cap' ? 'cap' : result.error === 'empty' ? 'empty' : 'error'
   }
 
   return {
@@ -223,10 +302,12 @@ export const useGameStore = create<GameState>()((set, get) => {
     offers: [],
     lastAchievement: null,
     justActivated: false,
+    waterToday: null,
+    waterDays: [],
 
     load: async (userId) => {
       if (get().userId === userId) return
-      set({ userId, loaded: !userId, profile: null, lastChange: null, lastCoinChange: null, achievements: [], inventory: {}, chests: [], lastChest: null, offers: [], lastAchievement: null, justActivated: false })
+      set({ userId, loaded: !userId, profile: null, lastChange: null, lastCoinChange: null, achievements: [], inventory: {}, chests: [], lastChest: null, offers: [], lastAchievement: null, justActivated: false, waterToday: null, waterDays: [] })
       if (!userId) {
         if (channel) void supabase.removeChannel(channel)
         channel = null
@@ -255,6 +336,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (unlocked) set({ achievements: (unlocked as { code: string; unlocked_at: string }[]).map((row) => ({ code: row.code, unlockedAt: row.unlocked_at })) })
       if (owned) set({ inventory: Object.fromEntries((owned as { item: string; quantity: number }[]).map((row) => [row.item, row.quantity])) })
       if (closed) set({ chests: (closed as ChestRow[]).map(mapChest) })
+      void get().loadWater()
     },
 
     setEnabled: (enabled) => {
@@ -264,6 +346,7 @@ export const useGameStore = create<GameState>()((set, get) => {
       fireAndForget(supabase.from('game_profiles').update({ enabled }).eq('user_id', userId))
       // Ligar o modo veste o tema game; desligar volta ao escuro.
       const { theme, setTheme } = useThemeStore.getState()
+      if (enabled) void get().loadWater()
       if (enabled) setTheme('game')
       else if (theme === 'game') setTheme('dark')
     },
@@ -377,6 +460,46 @@ export const useGameStore = create<GameState>()((set, get) => {
     },
 
     dismissWelcome: () => set({ justActivated: false }),
+
+    loadWater: async () => {
+      const userId = get().userId
+      if (!userId || !get().profile?.enabled) return
+      const [{ data: status }, { data: days }] = await Promise.all([
+        supabase.rpc('game_water_status'),
+        supabase.from('game_water_days').select('day, ml, goal_ml').eq('user_id', userId).order('day', { ascending: false }).limit(14),
+      ])
+      if (get().userId !== userId) return
+      if (Array.isArray(days)) set({ waterDays: (days as WaterDayRow[]).map(mapWaterDay).reverse() })
+      applyWaterResult(status)
+    },
+
+    // +1 copo, com o total otimista na hora; o banco confere o limite e paga o XP.
+    drinkWater: async () => {
+      const { profile, waterToday } = get()
+      if (!profile || !waterToday) return 'error'
+      set({ waterToday: { ...waterToday, ml: waterToday.ml + (profile.water?.settings.cupMl ?? DEFAULT_WATER.cupMl) } })
+      const { data, error } = await supabase.rpc('game_water_drink')
+      if (error) {
+        set({ waterToday })
+        return 'error'
+      }
+      return applyWaterResult(data)
+    },
+
+    undoWater: async () => {
+      const { data, error } = await supabase.rpc('game_water_undo')
+      if (error) return 'error'
+      return applyWaterResult(data)
+    },
+
+    setWaterSettings: (patch) => {
+      const { userId, profile } = get()
+      if (!userId || !profile) return
+      const settings = { ...(profile.water?.settings ?? DEFAULT_WATER), ...patch }
+      set({ profile: { ...profile, water: { streak: profile.water?.streak ?? { current: 0, best: 0, lastDay: null, freezes: 0 }, settings } } })
+      const row = Object.fromEntries(Object.entries(patch).map(([key, value]) => [WATER_COLUMNS[key as keyof WaterSettings], value]))
+      fireAndForget(supabase.from('game_profiles').update(row).eq('user_id', userId))
+    },
   }
 })
 

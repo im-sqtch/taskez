@@ -23,12 +23,13 @@ export type CompanionAction =
   | { kind: 'focus'; label: string }
   | { kind: 'achievements'; label: string }
   | { kind: 'chests'; label: string }
+  | { kind: 'drink'; label: string }
 
 export type CompanionMood = 'idle' | 'celebrate' | 'sleep'
 
 export interface CompanionMessage {
   // Identifica o tipo de fala (para não repetir e para os testes).
-  topic: 'greeting' | 'overdue' | 'suggestion' | 'allDone' | 'xp' | 'levelUp' | 'weekly' | 'tip' | 'achievement' | 'streak' | 'chest'
+  topic: 'greeting' | 'overdue' | 'suggestion' | 'allDone' | 'xp' | 'levelUp' | 'weekly' | 'tip' | 'achievement' | 'streak' | 'chest' | 'water'
   mood: CompanionMood
   text: string
   actions: CompanionAction[]
@@ -185,7 +186,7 @@ export function suggestionMessage({ now, tasks }: CompanionContext): CompanionMe
 
 const TIPS = [
   'Pausas curtas ajudam a manter o foco. Que tal uma sessão de foco agora?',
-  'Lembre de beber um pouco de água.',
+  'Levantar e alongar um pouco entre uma tarefa e outra faz diferença.',
   'Tarefas grandes ficam mais leves quando viram subtarefas.',
   'Um prazo realista vale mais que um prazo apertado.',
   'Se algo está travado há dias, talvez ele precise ser dividido.',
@@ -232,4 +233,11 @@ export function chestMessage(rarity: string): CompanionMessage {
   const name = CHEST_NAMES[rarity] ?? 'baú'
   const text = rarity === 'legendary' ? `Um ${name}! Isso é raríssimo. Guardei aqui comigo.` : `Você ganhou um ${name}. Guardei aqui comigo.`
   return { topic: 'chest', mood: 'celebrate', text, actions: [{ kind: 'chests', label: 'Abrir agora' }] }
+}
+
+// Lembrete de água: fora do ritmo do dia (ver behindSchedule em gameWater.ts).
+export function waterReminderMessage(cups: number, goal: number, seed: number): CompanionMessage {
+  const status = `Você está em ${cups} de ${plural(goal, 'copo', 'copos')}.`
+  const text = pick([`Que tal um gole? ${status}`, `Hora de um copo de água. ${status}`, `Um pouco de água agora ajuda a manter o ritmo. ${status}`], seed)
+  return { topic: 'water', mood: 'idle', text, actions: [{ kind: 'drink', label: 'Bebi um copo' }] }
 }

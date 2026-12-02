@@ -32,6 +32,7 @@ const CATEGORY_COLOR: Record<AchievementCategory, string> = {
   focus: 'var(--color-game-arcane)',
   habits: 'var(--color-game-verdant-dark)',
   streak: 'var(--color-game-gold-dark)',
+  water: 'var(--color-game-water)',
   level: 'var(--color-game-arcane-dark)',
 }
 
@@ -62,7 +63,7 @@ export function AchievementsPage() {
 
   if (!profile) return null
   const streak = liveStreak(profile.streak, dateKey(new Date()))
-  const stats: AchievementStats = statsFromEvents(events ?? [], utcOffsetHours(timezone), profile.streak.best, levelForXp(profile.xp))
+  const stats: AchievementStats = statsFromEvents(events ?? [], utcOffsetHours(timezone), profile.streak.best, levelForXp(profile.xp), profile.water?.streak.best ?? 0)
   const unlockedAt = new Map(unlocked.map((item) => [item.code, item.unlockedAt]))
 
   const streakStatus = streak.doneToday

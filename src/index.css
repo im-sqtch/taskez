@@ -60,6 +60,10 @@
   --color-game-gold-light: #ffe39a;
   --color-game-gold: #f2b22a;
   --color-game-gold-dark: #c2850c;
+  /* Água do cantil (rastreador de hidratação). */
+  --color-game-water-light: #9fe4ff;
+  --color-game-water: #2fa8e0;
+  --color-game-water-dark: #1676ab;
   --color-game-check: rgb(0 25 41 / 0.045);
   --font-pixel: 'Pixelify Sans', 'Inter', system-ui, sans-serif;
 }

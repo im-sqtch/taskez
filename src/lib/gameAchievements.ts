@@ -2,7 +2,7 @@
 // (game_check_achievements, mesmos códigos); aqui ficam os nomes, textos e o
 // cálculo do progresso para mostrar.
 
-export type AchievementCategory = 'tasks' | 'priority' | 'focus' | 'habits' | 'streak' | 'level'
+export type AchievementCategory = 'tasks' | 'priority' | 'focus' | 'habits' | 'streak' | 'water' | 'level'
 
 export interface AchievementStats {
   tasks: number
@@ -16,6 +16,8 @@ export interface AchievementStats {
   weekend: boolean
   bestStreak: number
   level: number
+  // Maior sequência de dias com a meta de água batida.
+  waterBestStreak: number
 }
 
 export interface Achievement {
@@ -50,6 +52,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   { code: 'streak_7', name: 'Uma semana inteira', description: 'Faça uma sequência de 7 dias.', category: 'streak', target: 7, value: (s) => s.bestStreak },
   { code: 'streak_30', name: 'Hábito formado', description: 'Faça uma sequência de 30 dias.', category: 'streak', target: 30, value: (s) => s.bestStreak },
   { code: 'streak_100', name: 'Lendário', description: 'Faça uma sequência de 100 dias.', category: 'streak', target: 100, value: (s) => s.bestStreak },
+  { code: 'water_1', name: 'Primeiro gole', description: 'Bata a meta de água de um dia.', category: 'water', target: 1, value: (s) => s.waterBestStreak },
+  { code: 'water_7', name: 'Bem hidratado', description: 'Bata a meta de água 7 dias seguidos.', category: 'water', target: 7, value: (s) => s.waterBestStreak },
+  { code: 'water_30', name: 'Fonte inesgotável', description: 'Bata a meta de água 30 dias seguidos.', category: 'water', target: 30, value: (s) => s.waterBestStreak },
   { code: 'level_5', name: 'Explorador', description: 'Chegue ao nível 5.', category: 'level', target: 5, value: (s) => s.level },
   { code: 'level_10', name: 'Alquimista', description: 'Chegue ao nível 10.', category: 'level', target: 10, value: (s) => s.level },
   { code: 'level_20', name: 'Imortal', description: 'Chegue ao nível 20.', category: 'level', target: 20, value: (s) => s.level },
@@ -61,6 +66,7 @@ export const CATEGORY_LABELS: Record<AchievementCategory, string> = {
   focus: 'Foco',
   habits: 'Hábitos',
   streak: 'Sequência',
+  water: 'Hidratação',
   level: 'Nível',
 }
 
@@ -87,8 +93,8 @@ export interface XpEventRow {
 }
 
 // Mesmas contas do banco, a partir dos eventos de XP do jogador.
-export function statsFromEvents(events: XpEventRow[], offsetHours: number, bestStreak: number, level: number): AchievementStats {
-  const stats: AchievementStats = { tasks: 0, urgent: 0, high: 0, subtasks: 0, focus: 0, bestDay: 0, early: false, late: false, weekend: false, bestStreak, level }
+export function statsFromEvents(events: XpEventRow[], offsetHours: number, bestStreak: number, level: number, waterBestStreak = 0): AchievementStats {
+  const stats: AchievementStats = { tasks: 0, urgent: 0, high: 0, subtasks: 0, focus: 0, bestDay: 0, early: false, late: false, weekend: false, bestStreak, level, waterBestStreak }
   const perDay = new Map<string, number>()
   for (const event of events) {
     const local = new Date(new Date(event.created_at).getTime() + offsetHours * 3600_000)

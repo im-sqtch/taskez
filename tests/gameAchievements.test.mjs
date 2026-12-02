@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { ACHIEVEMENTS, achievementProgress, liveStreak, statsFromEvents, utcOffsetHours } from '../src/lib/gameAchievements.ts'
 
 test('o catálogo tem os mesmos códigos que o banco libera', () => {
-  const sql = readFileSync(new URL('../supabase/migrations/20261202130000_game_streak_achievements.sql', import.meta.url), 'utf8')
+  const sql = readFileSync(new URL('../supabase/migrations/20261205130000_game_water.sql', import.meta.url), 'utf8')
   const codes = [...sql.matchAll(/\('([a-z0-9_]+)', v_/g)].map((m) => m[1])
   assert.deepEqual(ACHIEVEMENTS.map((a) => a.code).sort(), codes.sort())
   assert.equal(new Set(ACHIEVEMENTS.map((a) => a.code)).size, ACHIEVEMENTS.length)
@@ -18,10 +18,17 @@ test('estatísticas a partir dos eventos, no fuso do perfil', () => {
     { source: 'focus', detail: null, created_at: '2026-12-02T15:00:00Z' },
   ]
   const stats = statsFromEvents(events, utcOffsetHours('UTC-3'), 4, 3)
-  assert.deepEqual(stats, { tasks: 2, urgent: 1, high: 1, subtasks: 1, focus: 1, bestDay: 2, early: true, late: true, weekend: true, bestStreak: 4, level: 3 })
+  assert.deepEqual(stats, { tasks: 2, urgent: 1, high: 1, subtasks: 1, focus: 1, bestDay: 2, early: true, late: true, weekend: true, bestStreak: 4, level: 3, waterBestStreak: 0 })
   const tenTasks = ACHIEVEMENTS.find((a) => a.code === 'tasks_10')
   assert.deepEqual(achievementProgress(tenTasks, stats), { value: 2, target: 10, ratio: 0.2 })
   assert.equal(utcOffsetHours('America/Sao_Paulo'), 0)
+})
+
+test('conquistas de água pela maior sequência de hidratação', () => {
+  const stats = statsFromEvents([{ source: 'water', detail: null, created_at: '2026-12-02T15:00:00Z' }], 0, 0, 1, 7)
+  assert.equal(stats.tasks, 0, 'meta de água não conta como tarefa')
+  assert.equal(achievementProgress(ACHIEVEMENTS.find((a) => a.code === 'water_7'), stats).ratio, 1)
+  assert.equal(achievementProgress(ACHIEVEMENTS.find((a) => a.code === 'water_30'), stats).value, 7)
 })
 
 test('sequência ao vivo: em dia, em risco, coberta por congelamento ou quebrada', () => {

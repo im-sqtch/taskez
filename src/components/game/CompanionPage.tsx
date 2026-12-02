@@ -20,6 +20,7 @@ import { useGameStore } from '@/store/gameStore'
 import { GameHud } from './GameModule'
 import { ChestsSection } from './ChestsSection'
 import { EquipmentSection } from './EquipmentSection'
+import { WaterSection } from './WaterTracker'
 
 // Tela própria do companheiro: ele em tamanho grande, o que tem a dizer
 // agora, a escolha do modelo e o resumo do progresso no jogo.
@@ -126,6 +127,8 @@ export function CompanionPage() {
         </Card>
         <CompanionBubble message={message} onAction={runAction} />
       </div>
+
+      <WaterSection />
 
       <ChestsSection />
 
