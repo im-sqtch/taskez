@@ -98,6 +98,15 @@ function whenLabel(task: CompanionTask, now: Date) {
   return task.dueTime ? `${day}, às ${task.dueTime}` : day
 }
 
+// O XP ainda vale até a meia-noite do dia seguinte ao prazo (tolerância
+// para marcar depois o que foi feito no dia; mesma regra do banco).
+export function xpStillCounts(task: CompanionTask, now: Date): boolean {
+  if (!task.dueDate) return false
+  const limit = dueDateToLocalDate(task.dueDate)
+  limit.setDate(limit.getDate() + 2)
+  return now < limit
+}
+
 export function greeting(now: Date): string {
   const hour = now.getHours()
   if (hour < 5) return 'Boa noite'
@@ -143,7 +152,9 @@ export function overdueMessage({ now, tasks }: CompanionContext): CompanionMessa
   const first = overdue[0]!
   const text =
     overdue.length === 1
-      ? `${quoted(first.title)} ficou para trás. Ainda dá tempo de resolver, mas já sem XP. Quer abrir agora?`
+      ? xpStillCounts(first, now)
+        ? `${quoted(first.title)} venceu ontem. Se você já fez, marque até a meia-noite de hoje que o XP ainda vale.`
+        : `${quoted(first.title)} ficou para trás. Ainda dá tempo de resolver, mas já sem XP. Quer abrir agora?`
       : `Você tem ${plural(overdue.length, 'tarefa atrasada', 'tarefas atrasadas')}. Que tal começar por ${quoted(first.title)}?`
   return {
     topic: 'overdue',

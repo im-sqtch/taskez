@@ -58,3 +58,8 @@ test('falas', () => {
   assert.match(weeklyMessage(3, 120).text, /3 tarefas concluídas e 120 XP/)
   assert.equal(xpMessage(25, 60, 3, 0).mood, 'celebrate')
 })
+
+test('tarefa vencida ontem ainda vale XP até a meia-noite de hoje', () => {
+  const yesterday = [task('y', 'Feita ontem', '2026-12-01T00:00:00.000Z')]
+  assert.match(overdueMessage({ now, firstName: '', tasks: yesterday }).text, /venceu ontem\. Se você já fez, marque até a meia-noite de hoje/)
+})

@@ -268,7 +268,7 @@ export function GameLayer() {
                   <div className="flex flex-col gap-1.5">
                     <p className="text-xl font-black uppercase tracking-wide">Modo game ativado</p>
                     <p className="text-sm leading-relaxed opacity-80">
-                      Conclua tarefas com prazo, dentro do prazo, para ganhar XP: {XP_BY_PRIORITY.low} na baixa, {XP_BY_PRIORITY.medium} na média,{' '}
+                      Conclua tarefas com prazo, dentro do prazo (dá para marcar até a meia-noite do dia seguinte), para ganhar XP: {XP_BY_PRIORITY.low} na baixa, {XP_BY_PRIORITY.medium} na média,{' '}
                       {XP_BY_PRIORITY.high} na alta e {XP_BY_PRIORITY.urgent} na urgente.
                     </p>
                     <p className="text-sm font-semibold">Você começa como {levelProgress(0).name}.</p>
