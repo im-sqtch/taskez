@@ -138,7 +138,7 @@ function mapProfile(row: GameProfileRow): GameProfile {
     enabled: row.enabled,
     xp: row.xp,
     soundEnabled: row.sound_enabled ?? true,
-    avatar: isCompanionModel(row.avatar) ? row.avatar : 'musgo',
+    avatar: isCompanionModel(row.avatar) ? row.avatar : 'broto',
     companionAuto: row.companion_auto ?? true,
     streak: {
       current: row.streak_current ?? 0,

@@ -27,7 +27,7 @@ try {
         export const useAuthStore = create((set, get) => ({ currentUserId: user.id, profile: user, authReady: true, hasHydrated: true,
           hasSeenOnboarding: true, currentUser: () => get().profile, updateProfile: async () => {} }));`,
     }))
-    let gameProfile = enabled ? { enabled: true, xp: 40, sound_enabled: false, avatar: 'musgo', companion_auto: true } : null
+    let gameProfile = enabled ? { enabled: true, xp: 40, sound_enabled: false, avatar: 'broto', companion_auto: true } : null
     const patches = []
     await context.route('**/*.supabase.co/**', (route) => {
       const request = route.request()
@@ -41,6 +41,8 @@ try {
         }
         return json(gameProfile ? [gameProfile] : [])
       }
+      // Ferro foi comprado; Musgo e Brasa ainda não.
+      if (url.includes('/rest/v1/game_inventory')) return json(enabled ? [{ item: 'companion:ferro', quantity: 1 }] : [])
       const table = Object.keys(responses).find((name) => url.includes(`/rest/v1/${name}`))
       return json(table && request.method() === 'GET' ? responses[table] : [])
     })
@@ -84,7 +86,9 @@ try {
     // Tela própria: escolher o modelo e desligar as aparições.
     await page.goto(`${base}/companion`)
     await page.getByRole('heading', { name: 'Companheiro' }).waitFor()
-    await page.getByRole('heading', { name: 'Musgo' }).waitFor()
+    await page.getByRole('heading', { name: 'Broto' }).waitFor()
+    // Só o Broto é grátis: Musgo fica trancado e leva à loja.
+    await page.getByRole('button', { name: 'Musgo: comprar na loja por 100 TC' }).waitFor()
     await page.getByText('"Relatório atrasado" ficou para trás.', { exact: false }).waitFor()
     await page.getByRole('button', { name: 'Ferro', exact: true }).click()
     assert.deepEqual(patches.at(-1), { avatar: 'ferro' })

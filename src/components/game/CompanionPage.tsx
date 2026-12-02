@@ -71,6 +71,10 @@ export function CompanionPage() {
 
   if (!profile) return null
   const model = profile.avatar
+  const isLocked = (option: string) => {
+    const code = `companion:${option}`
+    return SHOP_ITEMS.some((item) => item.code === code) && !(inventory[code] ?? 0)
+  }
   const context = { now: new Date(), firstName, tasks }
   const message = overdueMessage(context) ?? (suggestionMessage(context).topic === 'suggestion' ? suggestionMessage(context) : greetingMessage(context))
 
@@ -130,7 +134,10 @@ export function CompanionPage() {
       <div className="flex flex-col gap-3 px-5">
         <p className="px-1 text-xs font-bold uppercase tracking-wide text-text-faint">Escolha seu companheiro</p>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {COMPANION_MODELS.map((option) => {
+          {/* Os que você já pode usar vêm primeiro; os da loja, depois. */}
+          {[...COMPANION_MODELS]
+            .sort((a, b) => Number(isLocked(a)) - Number(isLocked(b)))
+            .map((option) => {
             const selected = option === model
             // Modelos da loja ficam trancados até a compra.
             const shopItem = SHOP_ITEMS.find((item) => item.code === `companion:${option}`)
@@ -141,7 +148,7 @@ export function CompanionPage() {
                 type="button"
                 onClick={() => (locked ? navigate('/shop') : setAvatar(option))}
                 aria-pressed={selected}
-                aria-label={locked ? `${COMPANIONS[option].name}: comprar na loja por ${shopItem!.price} XP` : COMPANIONS[option].name}
+                aria-label={locked ? `${COMPANIONS[option].name}: comprar na loja por ${shopItem!.price} TC` : COMPANIONS[option].name}
                 className={cn(
                   'ui-card relative flex flex-col items-center gap-1 rounded-xl border p-3 text-center transition-colors',
                   selected ? 'border-accent bg-accent-soft' : 'border-border-soft bg-surface hover:bg-surface-alt',
@@ -153,7 +160,7 @@ export function CompanionPage() {
                   <CompanionSprite model={option} anim={selected ? 'celebrate' : 'idle'} accessory={selected ? profile.accessory : null} equipment={selected ? profile.equipment : undefined} scale={3} />
                 </span>
                 <span className={cn('text-sm font-semibold', selected ? 'text-accent' : 'text-text')}>{COMPANIONS[option].name}</span>
-                {locked && <span className="text-[11px] font-medium text-text-faint">{shopItem!.price} XP na loja</span>}
+                {locked && <span className="text-[11px] font-medium text-text-faint">{shopItem!.price} TC na loja</span>}
               </button>
             )
           })}

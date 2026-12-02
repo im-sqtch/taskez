@@ -31,7 +31,7 @@ const PALETTE_SWATCH: Record<string, string[]> = {
 // Ícone de qualquer item do jogo, do tamanho de um quadradinho de lista.
 export function ItemIcon({ code, size = 'md', muted }: { code: string; size?: 'sm' | 'md' | 'lg'; muted?: boolean }) {
   const entry = itemByCode(code)
-  const avatar = useGameStore((s) => s.profile?.avatar ?? 'musgo')
+  const avatar = useGameStore((s) => s.profile?.avatar ?? 'broto')
   const scale = size === 'lg' ? 4 : size === 'md' ? 3 : 2
   if (!entry) return null
   const filter = muted ? 'grayscale(1) brightness(0.55) opacity(0.6)' : undefined
