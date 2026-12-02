@@ -1,43 +1,137 @@
-// Loja do modo game: o XP é a moeda. Preços e códigos iguais aos do banco
-// (game_item_price em 20261202140000_game_shop.sql); quem confere saldo e
-// posse é o banco (game_buy).
+// Itens do modo game: equipamento medieval, relíquias, utilidades e
+// cosméticos. Códigos, raridade, preço, valor e poder iguais aos do banco
+// (tabela game_items, 20261203130000_game_coins_chests.sql). A moeda da loja
+// é a task coin (TC), que vem dos baús.
 
-import { levelForXp, levelName } from './game.ts'
+export type ItemCategory = 'weapon' | 'shield' | 'helmet' | 'armor' | 'relic' | 'utility' | 'consumable' | 'companion' | 'accessory' | 'palette' | 'sound'
+export type ItemRarity = 'common' | 'rare' | 'mystic' | 'legendary'
+export type EquipSlot = 'weapon' | 'shield' | 'helmet' | 'armor'
 
-export type ShopCategory = 'companion' | 'accessory' | 'palette' | 'sound' | 'consumable'
-
-export interface ShopItem {
+export interface GameItem {
   code: string
-  category: ShopCategory
-  // Valor que o item liga no perfil (modelo, acessório, paleta ou som).
-  value: string
+  category: ItemCategory
+  rarity: ItemRarity
+  // Preço em TC (null: só sai de baú).
+  price: number | null
+  // Valor de referência (desmontar devolve 10%).
+  value: number
+  power: number
   name: string
   description: string
-  price: number
+  // Valor que o item liga no perfil (modelo, acessório, paleta ou som).
+  value_key?: string
 }
 
-export const SHOP_ITEMS: ShopItem[] = [
-  { code: 'companion:lume', category: 'companion', value: 'lume', name: 'Lume', description: 'Mineiro de capacete com lanterna.', price: 400 },
-  { code: 'companion:coral', category: 'companion', value: 'coral', name: 'Coral', description: 'Pirata de bandana vermelha.', price: 400 },
-  { code: 'accessory:glasses', category: 'accessory', value: 'glasses', name: 'Óculos redondos', description: 'Para ler as tarefas com atenção.', price: 150 },
-  { code: 'accessory:mustache', category: 'accessory', value: 'mustache', name: 'Bigode', description: 'Elegância instantânea.', price: 120 },
-  { code: 'accessory:brooch', category: 'accessory', value: 'brooch', name: 'Broche dourado', description: 'Um brilho no peito do companheiro.', price: 200 },
-  { code: 'palette:dungeon', category: 'palette', value: 'dungeon', name: 'Masmorra', description: 'Tema game escuro, à luz de tochas.', price: 500 },
-  { code: 'palette:ocean', category: 'palette', value: 'ocean', name: 'Oceano', description: 'Tema game claro em tons de azul.', price: 350 },
-  { code: 'sound:bell', category: 'sound', value: 'bell', name: 'Sinos', description: 'Sons suaves, como sininhos.', price: 200 },
-  { code: 'sound:arcade', category: 'sound', value: 'arcade', name: 'Fliperama', description: 'Sons mais graves e encorpados.', price: 200 },
-  { code: 'freeze', category: 'consumable', value: 'freeze', name: 'Congelamento', description: 'Cobre um dia perdido da sequência. Dá para guardar até 5.', price: 250 },
+const item = (
+  code: string,
+  category: ItemCategory,
+  rarity: ItemRarity,
+  price: number | null,
+  value: number,
+  power: number,
+  name: string,
+  description: string,
+): GameItem => ({ code, category, rarity, price, value, power, name, description, value_key: code.includes(':') ? code.split(':')[1] : code })
+
+export const GAME_ITEMS: GameItem[] = [
+  item('weapon:oak_club', 'weapon', 'common', 40, 40, 5, 'Clava de carvalho', 'Pesada, simples e honesta.'),
+  item('weapon:apprentice_staff', 'weapon', 'common', 50, 50, 6, 'Cajado de aprendiz', 'Uma pedra verde que mal brilha. Ainda.'),
+  item('weapon:woodcutter_axe', 'weapon', 'common', 55, 55, 7, 'Machado de lenhador', 'Serve para lenha e para aventuras.'),
+  item('weapon:short_sword', 'weapon', 'common', 60, 60, 8, 'Espada curta de ferro', 'A primeira espada de todo aventureiro.'),
+  item('weapon:silver_dagger', 'weapon', 'rare', 150, 150, 15, 'Adaga de prata', 'Leve e rápida, com guarda dourada.'),
+  item('weapon:guard_spear', 'weapon', 'rare', 170, 170, 17, 'Lança de guarda', 'Mantém os problemas à distância.'),
+  item('weapon:knight_sword', 'weapon', 'rare', 220, 220, 22, 'Espada de cavaleiro', 'Lâmina longa, forjada para torneios.'),
+  item('weapon:war_hammer', 'weapon', 'mystic', 450, 450, 40, 'Martelo de guerra', 'Cada golpe soa como um sino.'),
+  item('weapon:arcane_staff', 'weapon', 'mystic', 520, 520, 45, 'Cajado arcano', 'Faíscas violeta dançam na ponta.'),
+  item('weapon:rune_blade', 'weapon', 'legendary', null, 1500, 90, 'Lâmina rúnica', 'Runas antigas acendem a cada tarefa feita.'),
+  item('shield:wooden', 'shield', 'common', 40, 40, 5, 'Escudo de madeira', 'Já aguentou muita coisa.'),
+  item('shield:iron', 'shield', 'rare', 170, 170, 17, 'Escudo de ferro', 'Firme como um prazo bem planejado.'),
+  item('shield:tower', 'shield', 'mystic', 480, 480, 40, 'Escudo-torre', 'Quase uma muralha portátil.'),
+  item('shield:griffin', 'shield', 'legendary', null, 1500, 85, 'Escudo do grifo', 'Dizem que o grifo pisca para quem é constante.'),
+  item('helmet:leather_hood', 'helmet', 'common', 45, 45, 5, 'Capuz de couro', 'Protege da chuva e dos olhares.'),
+  item('helmet:iron', 'helmet', 'rare', 160, 160, 16, 'Elmo de ferro', 'Clássico e confiável.'),
+  item('helmet:horned', 'helmet', 'mystic', 420, 420, 38, 'Elmo com chifres', 'Imponente, mesmo sem dizer nada.'),
+  item('helmet:ancient_crown', 'helmet', 'legendary', null, 1500, 80, 'Coroa antiga', 'De um reino que cumpria todos os prazos.'),
+  item('armor:leather', 'armor', 'common', 60, 60, 7, 'Gibão de couro', 'Confortável para longas jornadas.'),
+  item('armor:mage_robe', 'armor', 'rare', 190, 190, 18, 'Manto de mago', 'Bordado com estrelas douradas.'),
+  item('armor:chainmail', 'armor', 'rare', 200, 200, 20, 'Cota de malha', 'Mil argolas, nenhuma fora do lugar.'),
+  item('armor:plate', 'armor', 'mystic', 550, 550, 48, 'Armadura de placas', 'Brilha como prata polida.'),
+  item('armor:scale', 'armor', 'legendary', null, 1500, 95, 'Armadura de escamas', 'Escamas verdes de uma fera lendária.'),
+  item('relic:travel_boots', 'relic', 'common', 50, 50, 0, 'Botas de viajante', 'Já andaram por muitas estradas.'),
+  item('relic:copper_ring', 'relic', 'common', 45, 45, 0, 'Anel de cobre', 'Com uma pedrinha azul-esverdeada.'),
+  item('relic:moon_amulet', 'relic', 'rare', 180, 180, 0, 'Amuleto da lua', 'Fica mais frio nas noites de lua cheia.'),
+  item('relic:explorer_cloak', 'relic', 'mystic', 400, 400, 0, 'Capa de explorador', 'Tem bolsos para mapas que ainda não existem.'),
+  item('relic:dragon_egg', 'relic', 'legendary', null, 2000, 0, 'Ovo de dragão', 'Morno ao toque. Algo se mexe lá dentro.'),
+  item('utility:backpack', 'utility', 'common', 80, 80, 0, 'Mochila', 'Item de coleção.'),
+  item('utility:wisdom_potion', 'utility', 'rare', 100, 100, 0, 'Poção de sabedoria', 'Item de coleção.'),
+  item('utility:luck_rune', 'utility', 'rare', 120, 120, 0, 'Runa da sorte', 'Item de coleção.'),
+  item('utility:hourglass', 'utility', 'mystic', 300, 300, 0, 'Ampulheta', 'Item de coleção.'),
+  item('utility:golden_key', 'utility', 'mystic', 350, 350, 0, 'Chave dourada', 'Item de coleção.'),
+  item('freeze', 'consumable', 'common', 75, 75, 0, 'Pergaminho de proteção', 'Um congelamento: cobre um dia perdido da sequência. Dá para guardar até 5.'),
+  item('companion:lume', 'companion', 'rare', 120, 120, 0, 'Lume', 'Mineiro de capacete com lanterna.'),
+  item('companion:coral', 'companion', 'rare', 120, 120, 0, 'Coral', 'Pirata de bandana vermelha.'),
+  item('accessory:glasses', 'accessory', 'common', 50, 50, 0, 'Óculos redondos', 'Para ler as tarefas com atenção.'),
+  item('accessory:mustache', 'accessory', 'common', 40, 40, 0, 'Bigode', 'Elegância instantânea.'),
+  item('accessory:brooch', 'accessory', 'rare', 60, 60, 0, 'Broche dourado', 'Um brilho no peito do companheiro.'),
+  item('palette:dungeon', 'palette', 'rare', 150, 150, 0, 'Masmorra', 'Tema game escuro, à luz de tochas.'),
+  item('palette:ocean', 'palette', 'rare', 100, 100, 0, 'Oceano', 'Tema game claro em tons de azul.'),
+  item('sound:bell', 'sound', 'common', 60, 60, 0, 'Sinos', 'Sons suaves, como sininhos.'),
+  item('sound:arcade', 'sound', 'common', 60, 60, 0, 'Fliperama', 'Sons mais graves e encorpados.'),
 ]
 
-export const SHOP_CATEGORY_LABELS: Record<ShopCategory, string> = {
+export const ITEMS_BY_CODE = new Map(GAME_ITEMS.map((entry) => [entry.code, entry]))
+
+export function itemByCode(code: string | null | undefined): GameItem | undefined {
+  return code ? ITEMS_BY_CODE.get(code) : undefined
+}
+
+// Itens à venda (lendários só saem de baú).
+export const SHOP_ITEMS = GAME_ITEMS.filter((entry) => entry.price !== null)
+
+export const CATEGORY_LABELS: Record<ItemCategory, string> = {
+  weapon: 'Armas',
+  shield: 'Escudos',
+  helmet: 'Elmos',
+  armor: 'Armaduras',
+  relic: 'Relíquias',
+  utility: 'Utilidades',
+  consumable: 'Proteção',
   companion: 'Companheiros',
   accessory: 'Acessórios',
   palette: 'Paletas do tema',
   sound: 'Sons',
-  consumable: 'Itens',
 }
 
+export const RARITY_LABELS: Record<ItemRarity, string> = { common: 'Comum', rare: 'Raro', mystic: 'Místico', legendary: 'Lendário' }
+
+// Cor de cada raridade (texto, borda e brilho).
+export const RARITY_COLORS: Record<ItemRarity, string> = {
+  common: '#8a96a8',
+  rare: '#3c8fe0',
+  mystic: '#9b6cff',
+  legendary: '#f2b22a',
+}
+
+export const EQUIP_SLOTS: { slot: EquipSlot; label: string }[] = [
+  { slot: 'weapon', label: 'Arma' },
+  { slot: 'shield', label: 'Escudo' },
+  { slot: 'helmet', label: 'Elmo' },
+  { slot: 'armor', label: 'Armadura' },
+]
+
 export const MAX_FREEZES = 5
+export const DISMANTLE_RATE = 0.1
+
+export function dismantleValue(entry: GameItem): number {
+  return Math.max(1, Math.round(entry.value * DISMANTLE_RATE))
+}
+
+export type Equipment = Partial<Record<EquipSlot, string | null>>
+
+// Poder do companheiro: soma do equipamento (só para diversão).
+export function equipmentPower(equipment: Equipment): number {
+  return Object.values(equipment).reduce((total, code) => total + (itemByCode(code)?.power ?? 0), 0)
+}
 
 export type GamePalette = 'forest' | 'dungeon' | 'ocean'
 export type SoundPack = 'classic' | 'bell' | 'arcade'
@@ -50,18 +144,12 @@ export function isSoundPack(value: unknown): value is SoundPack {
   return value === 'classic' || value === 'bell' || value === 'arcade'
 }
 
-// O que muda ao comprar: saldo e, se for o caso, o nível que se perde.
-export function purchaseOutcome(xp: number, price: number) {
-  const after = xp - price
-  const levelBefore = levelForXp(xp)
-  const levelAfter = levelForXp(Math.max(0, after))
-  return {
-    affordable: after >= 0,
-    missing: Math.max(0, -after),
-    after,
-    levelBefore,
-    levelAfter,
-    levelName: levelName(levelAfter),
-    dropsLevel: after >= 0 && levelAfter < levelBefore,
-  }
-}
+// Chance de cada baú por prioridade, em % (mesma tabela de game_chest_rarity).
+export const CHEST_ODDS = {
+  low: { none: 50, common: 40, rare: 9, mystic: 1, legendary: 0 },
+  medium: { none: 35, common: 45, rare: 15, mystic: 4.5, legendary: 0.5 },
+  high: { none: 20, common: 45, rare: 25, mystic: 8.5, legendary: 1.5 },
+  urgent: { none: 10, common: 35, rare: 35, mystic: 16, legendary: 4 },
+} as const
+
+export const CHEST_LABELS: Record<ItemRarity, string> = { common: 'Baú comum', rare: 'Baú raro', mystic: 'Baú místico', legendary: 'Baú lendário' }

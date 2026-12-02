@@ -1,3 +1,5 @@
+import { ARMOR_STYLES, HELMET_ART, SHIELD_ART, WEAPON_ART, type PixelArt } from './gameItemArt.ts'
+
 // Companheiros do modo game: personagens originais em pixel art (grade 16×24),
 // de corpo inteiro, com animações de 4 quadros montadas a partir de partes
 // (topo da cabeça de cada modelo + rosto, corpo e pernas compartilhados).
@@ -215,21 +217,116 @@ export interface SpriteFrame {
   dy: number
   // Partículas desenhadas em volta: "z" do sono e brilhos da comemoração.
   particles: { kind: 'z' | 'spark'; x: number; y: number }[]
+  // Pixels por cima do corpo (elmo, arma, escudo), com a cor já resolvida.
+  // Podem sair da grade 16×24 (a arma passa da mão).
+  overlay: { x: number; y: number; fill: string }[]
+  // Cores trocadas pela armadura (c, C, a).
+  palette: Record<string, string>
+}
+
+export interface CompanionEquipment {
+  weapon?: string | null
+  shield?: string | null
+  helmet?: string | null
+  armor?: string | null
+}
+
+// Onde ficam as mãos: braços abaixados ou erguidos (comemorando).
+const HANDS = {
+  down: { right: [14, 17], left: [1, 17] },
+  up: { right: [15, 10], left: [0, 10] },
+} as const
+
+// Pixels de uma arte, alinhando a pegada ("H") ao ponto indicado.
+function artPixels(art: PixelArt, x: number, y: number, hair: string) {
+  let hx = 0
+  let hy = 0
+  art.rows.forEach((row, rowIndex) => {
+    const col = row.indexOf('H')
+    if (col >= 0) {
+      hx = col
+      hy = rowIndex
+    }
+  })
+  const pixels: { x: number; y: number; fill: string }[] = []
+  art.rows.forEach((row, rowIndex) =>
+    [...row].forEach((char, col) => {
+      if (char === '.') return
+      const fill = char === 'H' ? art.handColor ?? art.palette.o! : char === 'h' ? hair : art.palette[char]!
+      pixels.push({ x: x + col - hx, y: y + rowIndex - hy, fill })
+    }),
+  )
+  return pixels
+}
+
+// Desenho da armadura no peito (só onde a roupa é "c").
+function armorPattern(rows: string[], pattern: string | undefined) {
+  if (!pattern) return rows
+  return rows.map((row, y) => {
+    if (y < 14 || y > 18) return row
+    return [...row]
+      .map((char, x) => {
+        if (char !== 'c' || x < 4 || x > 11) return char
+        if (pattern === 'mail' && (x + y) % 2 === 0) return 'C'
+        if (pattern === 'plate' && y === 16) return 'C'
+        if (pattern === 'stars' && ((x === 5 && y === 15) || (x === 10 && y === 17) || (x === 8 && y === 14))) return 'a'
+        if (pattern === 'scales' && (x + (y % 2)) % 3 === 0) return 'C'
+        return char
+      })
+      .join('')
+  })
 }
 
 export const FRAME_COUNT = 4
 
-export function companionFrame(model: CompanionModel, anim: CompanionAnim, frame: number, accessory?: CompanionAccessory | null): SpriteFrame {
+export function companionFrame(
+  model: CompanionModel,
+  anim: CompanionAnim,
+  frame: number,
+  accessory?: CompanionAccessory | null,
+  equipment?: CompanionEquipment,
+): SpriteFrame {
   const base = baseFrame(model, anim, frame)
-  if (!accessory) return base
-  const rows = [...base.rows]
-  for (const [row, col, char] of ACCESSORIES[accessory].pixels) {
-    rows[row] = rows[row]!.slice(0, col) + char + rows[row]!.slice(col + 1)
+  let rows = [...base.rows]
+  const overlay: SpriteFrame['overlay'] = []
+  const palette: Record<string, string> = {}
+  const hair = COMPANIONS[model].palette.h ?? SHARED_PALETTE.o!
+
+  // Elmo: troca o topo da cabeça (chapéu do modelo) pelo elmo.
+  const helmet = equipment?.helmet ? HELMET_ART[equipment.helmet] : undefined
+  if (helmet) {
+    rows = rows.map((row, y) => (y < 8 ? '.'.repeat(SPRITE_WIDTH) : row))
+    helmet.rows.forEach((row, y) =>
+      [...row].forEach((char, x) => {
+        if (char !== '.') overlay.push({ x, y, fill: char === 'h' ? hair : helmet.palette[char]! })
+      }),
+    )
   }
-  return { ...base, rows }
+
+  const armor = equipment?.armor ? ARMOR_STYLES[equipment.armor] : undefined
+  if (armor) {
+    palette.c = armor.c
+    palette.C = armor.C
+    palette.a = armor.a
+    rows = armorPattern(rows, armor.pattern)
+  }
+
+  if (accessory) {
+    for (const [row, col, char] of ACCESSORIES[accessory].pixels) {
+      rows[row] = rows[row]!.slice(0, col) + char + rows[row]!.slice(col + 1)
+    }
+  }
+
+  const hands = anim === 'celebrate' ? HANDS.up : HANDS.down
+  const shield = equipment?.shield ? SHIELD_ART[equipment.shield] : undefined
+  if (shield) overlay.push(...artPixels(shield, hands.left[0], hands.left[1], hair))
+  const weapon = equipment?.weapon ? WEAPON_ART[equipment.weapon] : undefined
+  if (weapon) overlay.push(...artPixels(weapon, hands.right[0], hands.right[1], hair))
+
+  return { ...base, rows, overlay, palette }
 }
 
-function baseFrame(model: CompanionModel, anim: CompanionAnim, frame: number): SpriteFrame {
+function baseFrame(model: CompanionModel, anim: CompanionAnim, frame: number): Pick<SpriteFrame, 'rows' | 'dy' | 'particles'> {
   const f = ((frame % FRAME_COUNT) + FRAME_COUNT) % FRAME_COUNT
   switch (anim) {
     case 'idle':

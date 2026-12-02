@@ -1,6 +1,4 @@
-// Loja do modo game: comprar com XP (avisando a queda de nível), itens caros
-// trancados, usar e tirar o que foi comprado, e modelos da loja trancados na
-// tela do companheiro.
+// Task coins, loja, baús, equipamento e coleção do modo game.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright')
@@ -13,6 +11,7 @@ const responses = {
   workspace_members: [{ workspace_id: 'workspace-1', role: 'owner', workspaces: { id: 'workspace-1', name: 'Meu workspace', color: '#7c5cff', default_assignee_id: null, created_by: 'test-user', created_at: createdAt } }],
   team_members: [{ id: 'member-1', workspace_id: 'workspace-1', name: 'Teste', role: 'Organizador', avatar_color: '#123456', avatar_url: null, status: 'online', workload: 0, linked_user_id: 'test-user', created_at: createdAt }],
 }
+const PRICES = { 'accessory:mustache': 40 }
 
 try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
@@ -23,21 +22,39 @@ try {
       export const useAuthStore = create((set, get) => ({ currentUserId: user.id, profile: user, authReady: true, hasHydrated: true,
         hasSeenOnboarding: true, currentUser: () => get().profile, updateProfile: async () => {} }));`,
   }))
-  let profile = { enabled: true, xp: 300, sound_enabled: false, avatar: 'musgo', accessory: null, palette: 'forest', sound_pack: 'classic', companion_auto: false, streak_current: 0, streak_best: 0, streak_last_day: null, streak_freezes: 0 }
-  const purchases = [{ item: 'sound:bell' }]
+  let profile = { enabled: true, xp: 300, coins: 300, sound_enabled: false, avatar: 'musgo', accessory: null, palette: 'forest', sound_pack: 'classic', companion_auto: false, streak_current: 0, streak_best: 0, streak_last_day: null, streak_freezes: 0, equip_weapon: null, equip_shield: null, equip_helmet: null, equip_armor: null }
+  const inventory = { 'sound:bell': 1, 'weapon:short_sword': 2 }
+  let chests = [{ id: 'chest-1', rarity: 'rare', source: 'task', created_at: createdAt, opened_at: null }]
   const patches = []
-  const bought = []
+  const calls = []
   await context.route('**/*.supabase.co/**', (route) => {
     const request = route.request()
     const url = request.url()
     const json = (body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
-    if (url.includes('/rpc/game_buy')) {
+    const rpc = url.match(/\/rpc\/(\w+)/)?.[1]
+    if (rpc) calls.push({ rpc, body: request.postDataJSON() })
+    if (rpc === 'game_today_offers') return json([{ item: 'helmet:iron', price: 112 }, { item: 'relic:moon_amulet', price: 126 }, { item: 'freeze', price: 53 }])
+    if (rpc === 'game_buy') {
       const { p_item: item } = request.postDataJSON()
-      const price = { 'accessory:mustache': 120 }[item]
-      bought.push(item)
-      profile = { ...profile, xp: profile.xp - price }
-      purchases.push({ item })
-      return json({ ok: true, xp: profile.xp })
+      profile = { ...profile, coins: profile.coins - PRICES[item] }
+      inventory[item] = 1
+      return json({ ok: true, coins: profile.coins })
+    }
+    if (rpc === 'game_open_chest') {
+      chests = []
+      profile = { ...profile, coins: profile.coins + 30 }
+      inventory['shield:wooden'] = 1
+      return json({ ok: true, rarity: 'rare', coins: 30, item: 'shield:wooden' })
+    }
+    if (rpc === 'game_equip') {
+      const { p_slot: slot, p_item: item } = request.postDataJSON()
+      profile = { ...profile, [`equip_${slot}`]: item }
+      return json({ ok: true })
+    }
+    if (rpc === 'game_dismantle') {
+      inventory['weapon:short_sword'] -= 1
+      profile = { ...profile, coins: profile.coins + 6 }
+      return json({ ok: true, coins: 6 })
     }
     if (url.includes('/rest/v1/game_profiles')) {
       if (request.method() === 'PATCH') {
@@ -47,7 +64,8 @@ try {
       }
       return json([profile])
     }
-    if (url.includes('/rest/v1/game_purchases')) return json(purchases)
+    if (url.includes('/rest/v1/game_inventory')) return json(Object.entries(inventory).map(([item, quantity]) => ({ item, quantity })))
+    if (url.includes('/rest/v1/game_chests')) return json(chests)
     const table = Object.keys(responses).find((name) => url.includes(`/rest/v1/${name}`))
     return json(table && request.method() === 'GET' ? responses[table] : [])
   })
@@ -55,43 +73,59 @@ try {
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
 
+  // Loja em task coins, com ofertas do dia.
   await page.goto(`${base}/shop`)
   await page.getByRole('heading', { name: 'Loja' }).waitFor()
-  await page.locator('[data-shop-balance]').getByText('300 XP').waitFor()
+  await page.locator('[data-shop-balance]').getByText('300').waitFor()
+  assert.equal(await page.locator('[data-offer="true"]').count(), 3)
+  await page.locator('[data-offer="true"][data-shop-item="helmet:iron"]').getByText('112').waitFor()
+  const plate = page.locator('[data-shop-item="armor:plate"]').getByRole('button', { name: 'Faltam 250' })
+  assert.equal(await plate.isDisabled(), true)
+  assert.equal(await page.locator('[data-shop-item="weapon:rune_blade"]').count(), 0, 'lendário não está à venda')
+  console.log('PASS loja em TC, ofertas do dia e lendários fora da venda')
 
-  // Caro demais: trancado, mostrando quanto falta.
-  const dungeon = page.locator('[data-shop-item="palette:dungeon"]')
-  const locked = dungeon.getByRole('button', { name: 'Faltam 200' })
-  await locked.waitFor()
-  assert.equal(await locked.isDisabled(), true)
-  console.log('PASS item caro fica trancado com quanto falta')
-
-  // Comprar o bigode: avisa que desce do nível 3 para o 2, desconta e já usa.
   await page.locator('[data-shop-item="accessory:mustache"]').getByRole('button', { name: 'Comprar' }).click()
-  await page.getByText('Custa 120 XP. Você fica com 180 XP. Você volta para o nível 2 (Aprendiz).').waitFor()
+  await page.getByText('Custa 40 TC. Você fica com 260 TC. Ele já entra em uso.').waitFor()
   await page.getByRole('button', { name: 'Comprar', exact: true }).last().click()
-  await page.locator('[data-shop-balance]').getByText('180 XP').waitFor()
-  assert.deepEqual(bought, ['accessory:mustache'])
-  await page.getByRole('status').filter({ hasText: '−120 XP' }).waitFor()
+  await page.locator('[data-shop-balance]').getByText('260').waitFor()
   await page.locator('[data-shop-item="accessory:mustache"]').getByRole('button', { name: 'Tirar' }).waitFor()
   assert.deepEqual(patches.at(-1), { accessory: 'mustache' })
-  console.log('PASS compra desconta XP, avisa a queda de nível e já usa o item')
+  assert.equal(profile.xp, 300, 'o XP não é gasto')
+  console.log('PASS compra com TC, sem tocar no XP, e já usa o item')
 
-  // Item já comprado: usar e tirar.
-  const bell = page.locator('[data-shop-item="sound:bell"]')
-  await bell.getByRole('button', { name: 'Usar' }).click()
-  assert.deepEqual(patches.at(-1), { sound_pack: 'bell' })
-  await bell.getByRole('button', { name: 'Tirar' }).click()
-  assert.deepEqual(patches.at(-1), { sound_pack: 'classic' })
-  console.log('PASS usar e tirar itens comprados')
-
-  // Modelos da loja trancados na tela do companheiro, levando à loja.
+  // Baú guardado no companheiro: abrir mostra TC e item, e dá para equipar.
   await page.goto(`${base}/companion`)
-  const lume = page.getByRole('button', { name: 'Lume: comprar na loja por 400 XP' })
-  await lume.waitFor()
-  await lume.click()
-  await page.waitForURL('**/shop')
-  console.log('PASS modelo da loja trancado na tela do companheiro')
+  await page.locator('[data-chest="rare"]').click()
+  await page.getByRole('button', { name: 'Abrir baú', exact: true }).click()
+  await page.locator('[data-chest-coins]').getByText('30').waitFor()
+  const loot = page.locator('[data-chest-item="shield:wooden"]')
+  await loot.getByText('Escudo de madeira').waitFor()
+  await loot.getByRole('button', { name: 'Equipar' }).click()
+  assert.deepEqual(calls.filter((call) => call.rpc === 'game_equip').at(-1).body, { p_slot: 'shield', p_item: 'shield:wooden' })
+  await page.getByRole('button', { name: 'Pegar' }).click()
+  await page.getByRole('button', { name: 'Escudo: Escudo de madeira' }).waitFor()
+  assert.equal(await page.locator('[data-chest]').count(), 0)
+  await page.locator('[data-power]').getByText('Poder 5').waitFor()
+  console.log('PASS abrir baú, equipar o item e somar o poder')
+
+  // Aviso na tela quando um baú chega.
+  await page.evaluate(async () => {
+    const { useGameStore } = await import('/src/store/gameStore.ts')
+    useGameStore.setState({ lastChest: { id: 999, rarity: 'mystic' } })
+  })
+  await page.getByRole('status').filter({ hasText: 'Você ganhou um baú místico!' }).waitFor()
+  console.log('PASS aviso de baú ganho')
+
+  // Coleção: o que falta e desmontar repetidos.
+  await page.goto(`${base}/collection`)
+  await page.getByRole('heading', { name: 'Coleção' }).waitFor()
+  assert.equal(await page.locator('[data-collection-item="weapon:short_sword"]').getAttribute('data-owned'), 'true')
+  assert.equal(await page.locator('[data-collection-item="weapon:rune_blade"]').getAttribute('data-owned'), 'false')
+  await page.getByRole('button', { name: 'Desmontar Espada curta de ferro por 6 task coins' }).click()
+  await page.getByRole('button', { name: 'Desmontar', exact: true }).click()
+  await page.waitForFunction(() => !document.querySelector('[aria-label="Desmontar Espada curta de ferro por 6 task coins"]'))
+  assert.ok(calls.some((call) => call.rpc === 'game_dismantle'))
+  console.log('PASS coleção com faltantes e desmonte de repetido')
 
   assert.deepEqual(errors, [])
   await context.close()

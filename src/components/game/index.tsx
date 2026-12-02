@@ -12,6 +12,7 @@ const LazySettings = lazy(() => load().then((m) => ({ default: m.GameSettingsSec
 const LazyCompanionPage = lazy(() => import('./CompanionPage').then((m) => ({ default: m.CompanionPage })))
 const LazyAchievementsPage = lazy(() => import('./AchievementsPage').then((m) => ({ default: m.AchievementsPage })))
 const LazyShopPage = lazy(() => import('./ShopPage').then((m) => ({ default: m.ShopPage })))
+const LazyCollectionPage = lazy(() => import('./CollectionPage').then((m) => ({ default: m.CollectionPage })))
 
 export function GameLayerSlot() {
   const enabled = useGameEnabled()
@@ -47,14 +48,22 @@ export function GameSettingsSlot() {
 
 // Telas do jogo (companheiro, conquistas): só existem com o modo ligado;
 // para os outros, voltam ao Início.
-export function GameRouteSlot({ page }: { page: 'companion' | 'achievements' | 'shop' }) {
+export function GameRouteSlot({ page }: { page: 'companion' | 'achievements' | 'shop' | 'collection' }) {
   const loaded = useGameStore((s) => s.loaded)
   const enabled = useGameEnabled()
   if (!loaded) return null
   if (!enabled) return <Navigate to="/dashboard" replace />
   return (
     <Suspense fallback={null}>
-      {page === 'companion' ? <LazyCompanionPage /> : page === 'achievements' ? <LazyAchievementsPage /> : <LazyShopPage />}
+      {page === 'companion' ? (
+        <LazyCompanionPage />
+      ) : page === 'achievements' ? (
+        <LazyAchievementsPage />
+      ) : page === 'shop' ? (
+        <LazyShopPage />
+      ) : (
+        <LazyCollectionPage />
+      )}
     </Suspense>
   )
 }

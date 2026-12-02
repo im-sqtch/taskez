@@ -22,12 +22,13 @@ export type CompanionAction =
   | { kind: 'openTask'; label: string; taskId: string }
   | { kind: 'focus'; label: string }
   | { kind: 'achievements'; label: string }
+  | { kind: 'chests'; label: string }
 
 export type CompanionMood = 'idle' | 'celebrate' | 'sleep'
 
 export interface CompanionMessage {
   // Identifica o tipo de fala (para não repetir e para os testes).
-  topic: 'greeting' | 'overdue' | 'suggestion' | 'allDone' | 'xp' | 'levelUp' | 'weekly' | 'tip' | 'achievement' | 'streak'
+  topic: 'greeting' | 'overdue' | 'suggestion' | 'allDone' | 'xp' | 'levelUp' | 'weekly' | 'tip' | 'achievement' | 'streak' | 'chest'
   mood: CompanionMood
   text: string
   actions: CompanionAction[]
@@ -223,4 +224,12 @@ export function streakRiskMessage(days: number, freezesNeeded: number): Companio
       ? `Sua sequência de ${plural(days, 'dia', 'dias')} está segura por um congelamento. Uma tarefa no prazo hoje mantém tudo em dia.`
       : `Sua sequência de ${plural(days, 'dia', 'dias')} termina hoje se nada for concluído. Uma tarefa no prazo garante mais um dia.`
   return { topic: 'streak', mood: 'idle', text, actions: [{ kind: 'today', label: 'Ver as de hoje' }] }
+}
+
+const CHEST_NAMES: Record<string, string> = { common: 'baú comum', rare: 'baú raro', mystic: 'baú místico', legendary: 'baú lendário' }
+
+export function chestMessage(rarity: string): CompanionMessage {
+  const name = CHEST_NAMES[rarity] ?? 'baú'
+  const text = rarity === 'legendary' ? `Um ${name}! Isso é raríssimo. Guardei aqui comigo.` : `Você ganhou um ${name}. Guardei aqui comigo.`
+  return { topic: 'chest', mood: 'celebrate', text, actions: [{ kind: 'chests', label: 'Abrir agora' }] }
 }

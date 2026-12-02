@@ -2,8 +2,8 @@ import { create } from 'zustand'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { fireAndForget, supabase } from '@/lib/supabase'
 import { useThemeStore } from '@/store/themeStore'
-import { isCompanionAccessory, isCompanionModel, type CompanionAccessory, type CompanionModel } from '@/lib/companionSprites'
-import { isGamePalette, isSoundPack, type GamePalette, type SoundPack } from '@/lib/gameShop'
+import { isCompanionAccessory, isCompanionModel, type CompanionAccessory, type CompanionEquipment, type CompanionModel } from '@/lib/companionSprites'
+import { isGamePalette, isSoundPack, type EquipSlot, type GamePalette, type ItemRarity, type SoundPack } from '@/lib/gameShop'
 import type { StreakState } from '@/lib/gameAchievements'
 
 // Modo game: só existe para quem o ativou. O XP é pago pelo banco (gatilhos
@@ -24,6 +24,37 @@ interface GameProfileRow {
   accessory?: string | null
   palette?: string
   sound_pack?: string
+  coins?: number
+  equip_weapon?: string | null
+  equip_shield?: string | null
+  equip_helmet?: string | null
+  equip_armor?: string | null
+}
+
+export interface GameChest {
+  id: string
+  rarity: ItemRarity
+  source: string
+  createdAt: string
+}
+
+interface ChestRow {
+  id: string
+  rarity: ItemRarity
+  source: string
+  created_at: string
+  opened_at: string | null
+}
+
+export interface ChestContents {
+  rarity: ItemRarity
+  coins: number
+  item: string | null
+}
+
+export interface ShopOffer {
+  item: string
+  price: number
 }
 
 export interface UnlockedAchievement {
@@ -42,6 +73,9 @@ export interface GameProfile {
   accessory: CompanionAccessory | null
   palette: GamePalette
   soundPack: SoundPack
+  // Task coins: a moeda da loja (vem dos baús).
+  coins: number
+  equipment: CompanionEquipment
 }
 
 export type BuyResult = { ok: true } | { ok: false; error: 'unknown' | 'owned' | 'insufficient' | 'max_freezes' | 'network' }
@@ -50,8 +84,11 @@ export interface XpChange {
   id: number
   from: number
   to: number
-  // XP gasto na loja (não é perda: toca o som de compra).
-  purchase?: boolean
+}
+
+export interface CoinChange {
+  id: number
+  delta: number
 }
 
 interface GameState {
@@ -61,9 +98,15 @@ interface GameState {
   // null: a conta nunca ativou o modo.
   profile: GameProfile | null
   lastChange: XpChange | null
+  lastCoinChange: CoinChange | null
   achievements: UnlockedAchievement[]
-  // Itens comprados na loja (códigos; consumíveis aparecem uma vez por compra).
-  purchases: string[]
+  // Itens que o jogador tem, com a quantidade (repetidos podem ser desmontados).
+  inventory: Record<string, number>
+  // Baús ainda fechados, guardados na tela do companheiro.
+  chests: GameChest[]
+  // Baú que acabou de chegar (para o aviso na tela).
+  lastChest: { id: number; rarity: ItemRarity } | null
+  offers: ShopOffer[]
   // Conquista que acabou de ser liberada (para o aviso e o companheiro).
   lastAchievement: { id: number; code: string } | null
   // Mostra a boas-vindas logo depois de ativar.
@@ -78,6 +121,10 @@ interface GameState {
   setPalette: (palette: GamePalette) => void
   setSoundPack: (pack: SoundPack) => void
   buy: (item: string) => Promise<BuyResult>
+  openChest: (id: string) => Promise<ChestContents | null>
+  dismantle: (item: string) => Promise<number | null>
+  equip: (slot: EquipSlot, item: string | null) => Promise<boolean>
+  loadOffers: () => Promise<void>
   checkCode: (code: string) => Promise<string | null>
   redeemCode: (code: string) => Promise<boolean>
   dismissWelcome: () => void
@@ -85,8 +132,6 @@ interface GameState {
 
 let channel: RealtimeChannel | null = null
 let changeId = 0
-// Até quando uma queda de XP conta como compra (o RPC acabou de ser chamado).
-let spendingUntil = 0
 
 function mapProfile(row: GameProfileRow): GameProfile {
   return {
@@ -104,7 +149,13 @@ function mapProfile(row: GameProfileRow): GameProfile {
     accessory: isCompanionAccessory(row.accessory) ? row.accessory : null,
     palette: isGamePalette(row.palette) ? row.palette : 'forest',
     soundPack: isSoundPack(row.sound_pack) ? row.sound_pack : 'classic',
+    coins: row.coins ?? 0,
+    equipment: { weapon: row.equip_weapon ?? null, shield: row.equip_shield ?? null, helmet: row.equip_helmet ?? null, armor: row.equip_armor ?? null },
   }
+}
+
+function mapChest(row: ChestRow): GameChest {
+  return { id: row.id, rarity: row.rarity, source: row.source, createdAt: row.created_at }
 }
 
 export const useGameStore = create<GameState>()((set, get) => {
@@ -112,11 +163,11 @@ export const useGameStore = create<GameState>()((set, get) => {
   function applyProfile(next: GameProfile | null) {
     const previous = get().profile
     const changed = previous && next && previous.enabled && next.enabled && previous.xp !== next.xp
+    const coinsChanged = previous && next && previous.enabled && next.enabled && previous.coins !== next.coins
     set({
       profile: next,
-      ...(changed
-        ? { lastChange: { id: ++changeId, from: previous.xp, to: next.xp, purchase: next.xp < previous.xp && Date.now() < spendingUntil } }
-        : {}),
+      ...(changed ? { lastChange: { id: ++changeId, from: previous.xp, to: next.xp } } : {}),
+      ...(coinsChanged ? { lastCoinChange: { id: ++changeId, delta: next.coins - previous.coins } } : {}),
     })
   }
 
@@ -138,6 +189,24 @@ export const useGameStore = create<GameState>()((set, get) => {
           lastAchievement: { id: ++changeId, code: row.code },
         }))
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'game_chests', filter: `user_id=eq.${userId}` }, (payload) => {
+        if (get().userId !== userId) return
+        if (payload.eventType === 'INSERT') {
+          const row = payload.new as ChestRow
+          if (row.opened_at || get().chests.some((chest) => chest.id === row.id)) return
+          set((state) => ({ chests: [...state.chests, mapChest(row)], lastChest: { id: ++changeId, rarity: row.rarity } }))
+        } else {
+          // Aberto (UPDATE) ou removido ao desmarcar a tarefa (DELETE).
+          const row = (payload.eventType === 'DELETE' ? payload.old : payload.new) as Partial<ChestRow>
+          if (payload.eventType === 'UPDATE' && !row.opened_at) return
+          set((state) => ({ chests: state.chests.filter((chest) => chest.id !== row.id) }))
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'game_inventory', filter: `user_id=eq.${userId}` }, (payload) => {
+        if (get().userId !== userId || payload.eventType === 'DELETE') return
+        const row = payload.new as { item: string; quantity: number }
+        set((state) => ({ inventory: { ...state.inventory, [row.item]: row.quantity } }))
+      })
       .subscribe()
   }
 
@@ -146,14 +215,18 @@ export const useGameStore = create<GameState>()((set, get) => {
     loaded: false,
     profile: null,
     lastChange: null,
+    lastCoinChange: null,
     achievements: [],
-    purchases: [],
+    inventory: {},
+    chests: [],
+    lastChest: null,
+    offers: [],
     lastAchievement: null,
     justActivated: false,
 
     load: async (userId) => {
       if (get().userId === userId) return
-      set({ userId, loaded: !userId, profile: null, lastChange: null, achievements: [], purchases: [], lastAchievement: null, justActivated: false })
+      set({ userId, loaded: !userId, profile: null, lastChange: null, lastCoinChange: null, achievements: [], inventory: {}, chests: [], lastChest: null, offers: [], lastAchievement: null, justActivated: false })
       if (!userId) {
         if (channel) void supabase.removeChannel(channel)
         channel = null
@@ -173,13 +246,15 @@ export const useGameStore = create<GameState>()((set, get) => {
       applyProfile(data ? mapProfile(data as GameProfileRow) : null)
       set({ loaded: true })
       if (!data) return
-      const [{ data: unlocked }, { data: bought }] = await Promise.all([
+      const [{ data: unlocked }, { data: owned }, { data: closed }] = await Promise.all([
         supabase.from('game_achievements').select('code, unlocked_at').eq('user_id', userId),
-        supabase.from('game_purchases').select('item').eq('user_id', userId),
+        supabase.from('game_inventory').select('item, quantity').eq('user_id', userId),
+        supabase.from('game_chests').select('id, rarity, source, created_at, opened_at').eq('user_id', userId).is('opened_at', null).order('created_at'),
       ])
       if (get().userId !== userId) return
       if (unlocked) set({ achievements: (unlocked as { code: string; unlocked_at: string }[]).map((row) => ({ code: row.code, unlockedAt: row.unlocked_at })) })
-      if (bought) set({ purchases: (bought as { item: string }[]).map((row) => row.item) })
+      if (owned) set({ inventory: Object.fromEntries((owned as { item: string; quantity: number }[]).map((row) => [row.item, row.quantity])) })
+      if (closed) set({ chests: (closed as ChestRow[]).map(mapChest) })
     },
 
     setEnabled: (enabled) => {
@@ -235,16 +310,56 @@ export const useGameStore = create<GameState>()((set, get) => {
       fireAndForget(supabase.from('game_profiles').update({ sound_pack: soundPack }).eq('user_id', userId))
     },
 
-    // Compra pelo banco (confere saldo e posse); o XP novo chega pelo perfil.
+    // Compra com TC pelo banco (confere saldo, posse e oferta do dia).
     buy: async (item) => {
-      spendingUntil = Date.now() + 5000
       const { data, error } = await supabase.rpc('game_buy', { p_item: item })
       if (error || !data) return { ok: false, error: 'network' }
-      const result = data as { ok: boolean; error?: BuyResult extends { error: infer E } ? E : never; xp?: number }
+      const result = data as { ok: boolean; error?: BuyResult extends { error: infer E } ? E : never }
       if (!result.ok) return { ok: false, error: result.error ?? 'unknown' }
-      set((state) => ({ purchases: [...state.purchases, item] }))
+      if (item !== 'freeze') set((state) => ({ inventory: { ...state.inventory, [item]: (state.inventory[item] ?? 0) + 1 } }))
       await get().refresh()
+      void get().loadOffers()
       return { ok: true }
+    },
+
+    openChest: async (id) => {
+      const { data, error } = await supabase.rpc('game_open_chest', { p_id: id })
+      const result = data as { ok: boolean; rarity: ItemRarity; coins: number; item: string | null } | null
+      if (error || !result?.ok) return null
+      set((state) => ({
+        chests: state.chests.filter((chest) => chest.id !== id),
+        inventory: result.item ? { ...state.inventory, [result.item]: (state.inventory[result.item] ?? 0) + 1 } : state.inventory,
+      }))
+      await get().refresh()
+      return { rarity: result.rarity, coins: result.coins, item: result.item }
+    },
+
+    dismantle: async (item) => {
+      const { data, error } = await supabase.rpc('game_dismantle', { p_item: item })
+      const result = data as { ok: boolean; coins?: number } | null
+      if (error || !result?.ok) return null
+      set((state) => ({ inventory: { ...state.inventory, [item]: Math.max(0, (state.inventory[item] ?? 1) - 1) } }))
+      await get().refresh()
+      return result.coins ?? 0
+    },
+
+    equip: async (slot, item) => {
+      const { profile } = get()
+      if (!profile) return false
+      const previous = profile.equipment
+      set({ profile: { ...profile, equipment: { ...previous, [slot]: item } } })
+      const { data, error } = await supabase.rpc('game_equip', { p_slot: slot, p_item: item })
+      if (error || !(data as { ok: boolean } | null)?.ok) {
+        const current = get().profile
+        if (current) set({ profile: { ...current, equipment: previous } })
+        return false
+      }
+      return true
+    },
+
+    loadOffers: async () => {
+      const { data } = await supabase.rpc('game_today_offers')
+      if (Array.isArray(data)) set({ offers: data as ShopOffer[] })
     },
 
     checkCode: async (code) => {

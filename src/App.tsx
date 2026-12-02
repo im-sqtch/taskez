@@ -137,6 +137,7 @@ export default function App() {
           <Route path="/companion" element={<GameRouteSlot page="companion" />} />
           <Route path="/achievements" element={<GameRouteSlot page="achievements" />} />
           <Route path="/shop" element={<GameRouteSlot page="shop" />} />
+          <Route path="/collection" element={<GameRouteSlot page="collection" />} />
           <Route path="/notifications/unavailable" element={<NotificationUnavailablePage />} />
         </Route>
 

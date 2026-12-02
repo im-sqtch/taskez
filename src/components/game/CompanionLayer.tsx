@@ -8,6 +8,7 @@ import { dateKey } from '@/lib/calendar'
 import { achievementByCode, liveStreak } from '@/lib/gameAchievements'
 import {
   achievementMessage,
+  chestMessage,
   greetingMessage,
   levelUpMessage,
   overdueMessage,
@@ -219,6 +220,11 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
     () =>
       useGameStore.subscribe((state, previous) => {
         if (state.lastChange && state.lastChange !== previous.lastChange) reactToXpRef.current(state.lastChange)
+        // Baú novo: o companheiro avisa que guardou (se ele aparece sozinho).
+        if (state.lastChest && state.lastChest !== previous.lastChest && state.profile?.companionAuto) {
+          const message = chestMessage(state.lastChest.rarity)
+          window.setTimeout(() => showLater.current(message), 1800)
+        }
         // Conquista nova: comemora logo depois do "+XP".
         if (state.lastAchievement && state.lastAchievement !== previous.lastAchievement) {
           const achievement = achievementByCode(state.lastAchievement.code)
@@ -304,7 +310,7 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
             title="Abrir companheiro"
             className="rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <CompanionSprite model={model} anim={anim} accessory={profile?.accessory} scale={3} />
+            <CompanionSprite model={model} anim={anim} accessory={profile?.accessory} equipment={profile?.equipment} scale={3} />
           </button>
         </motion.div>
       )}

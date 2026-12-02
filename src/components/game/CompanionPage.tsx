@@ -18,6 +18,8 @@ import { useAuthStore } from '@/store/authStore'
 import { useWorkspaceTasks } from '@/store/dataStore'
 import { useGameStore } from '@/store/gameStore'
 import { GameHud } from './GameModule'
+import { ChestsSection } from './ChestsSection'
+import { EquipmentSection } from './EquipmentSection'
 
 // Tela própria do companheiro: ele em tamanho grande, o que tem a dizer
 // agora, a escolha do modelo e o resumo do progresso no jogo.
@@ -41,7 +43,7 @@ export function CompanionPage() {
   const setAvatar = useGameStore((s) => s.setAvatar)
   const setCompanionAuto = useGameStore((s) => s.setCompanionAuto)
   const unlockedCount = useGameStore((s) => s.achievements.length)
-  const purchases = useGameStore((s) => s.purchases)
+  const inventory = useGameStore((s) => s.inventory)
   const userId = useAuthStore((s) => s.currentUserId)
   const firstName = useAuthStore((s) => s.currentUser()?.name.split(' ')[0] ?? '')
   const tasks = useWorkspaceTasks()
@@ -98,7 +100,7 @@ export function CompanionPage() {
             title="Toque para trocar a animação"
             className="rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <CompanionSprite model={model} anim={anim} accessory={profile.accessory} scale={6} />
+            <CompanionSprite model={model} anim={anim} accessory={profile.accessory} equipment={profile.equipment} scale={6} />
           </button>
           <div className="text-center">
             <h2 className="text-lg font-bold text-text">{COMPANIONS[model].name}</h2>
@@ -121,6 +123,10 @@ export function CompanionPage() {
         <CompanionBubble message={message} onAction={runAction} />
       </div>
 
+      <ChestsSection />
+
+      <EquipmentSection />
+
       <div className="flex flex-col gap-3 px-5">
         <p className="px-1 text-xs font-bold uppercase tracking-wide text-text-faint">Escolha seu companheiro</p>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -128,7 +134,7 @@ export function CompanionPage() {
             const selected = option === model
             // Modelos da loja ficam trancados até a compra.
             const shopItem = SHOP_ITEMS.find((item) => item.code === `companion:${option}`)
-            const locked = Boolean(shopItem) && !purchases.includes(shopItem!.code)
+            const locked = Boolean(shopItem) && !(inventory[shopItem!.code] ?? 0)
             return (
               <button
                 key={option}
@@ -144,7 +150,7 @@ export function CompanionPage() {
                 {selected && <Check size={15} className="absolute right-2.5 top-2.5 text-accent" aria-hidden />}
                 {locked && <Lock size={14} className="absolute right-2.5 top-2.5 text-text-faint" aria-hidden />}
                 <span className={cn(locked && 'opacity-50 grayscale')}>
-                  <CompanionSprite model={option} anim={selected ? 'celebrate' : 'idle'} accessory={selected ? profile.accessory : null} scale={3} />
+                  <CompanionSprite model={option} anim={selected ? 'celebrate' : 'idle'} accessory={selected ? profile.accessory : null} equipment={selected ? profile.equipment : undefined} scale={3} />
                 </span>
                 <span className={cn('text-sm font-semibold', selected ? 'text-accent' : 'text-text')}>{COMPANIONS[option].name}</span>
                 {locked && <span className="text-[11px] font-medium text-text-faint">{shopItem!.price} XP na loja</span>}
@@ -175,6 +181,9 @@ export function CompanionPage() {
           </Button>
           <Button variant="secondary" size="sm" icon={<Store size={15} />} onClick={() => navigate('/shop')}>
             Loja
+          </Button>
+          <Button variant="secondary" size="sm" icon={<PixelIcon name="medal" size={15} />} onClick={() => navigate('/collection')}>
+            Coleção
           </Button>
         </div>
       </div>
