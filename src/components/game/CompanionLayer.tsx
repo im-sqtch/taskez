@@ -98,7 +98,7 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
 
   const auto = profile?.companionAuto ?? true
   const onCompanionPage = location.pathname.startsWith('/companion')
-  const model = profile?.avatar ?? 'musgo'
+  const model = profile?.avatar ?? 'broto'
 
   const streakState = profile?.streak
   const context = useCallback(

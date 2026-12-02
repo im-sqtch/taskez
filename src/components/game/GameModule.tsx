@@ -60,7 +60,7 @@ interface GameHudProps {
 
 export function GameHud({ variant, collapsed }: GameHudProps) {
   const xp = useGameStore((s) => s.profile?.xp ?? 0)
-  const avatar = useGameStore((s) => s.profile?.avatar ?? 'musgo')
+  const avatar = useGameStore((s) => s.profile?.avatar ?? 'broto')
   const accessory = useGameStore((s) => s.profile?.accessory)
   const equipment = useGameStore((s) => s.profile?.equipment)
   const coins = useGameStore((s) => s.profile?.coins ?? 0)

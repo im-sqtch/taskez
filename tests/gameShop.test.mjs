@@ -1,20 +1,22 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { ACCESSORIES, COMPANION_MODELS } from '../src/lib/companionSprites.ts'
 import { ARMOR_STYLES, HELMET_ART, ICON_ART, SHIELD_ART, WEAPON_ART, armorIcon, chestArt } from '../src/lib/gameItemArt.ts'
 import { CHEST_ODDS, GAME_ITEMS, SHOP_ITEMS, dismantleValue, equipmentPower, itemByCode } from '../src/lib/gameShop.ts'
 
-const sql = readFileSync(new URL('../supabase/migrations/20261203130000_game_coins_chests.sql', import.meta.url), 'utf8')
+const dir = new URL('../supabase/migrations/', import.meta.url)
+const sql = readdirSync(dir).filter((file) => file.includes('game')).sort().map((file) => readFileSync(new URL(file, dir), 'utf8')).join('\n')
 
 test('catálogo igual ao do banco', () => {
   const rows = [...sql.matchAll(/\('([a-z_:]+)', '([a-z]+)', '([a-z]+)', (null|\d+), (\d+), (\d+)\)/g)].map((m) => ({
     code: m[1], category: m[2], rarity: m[3], price: m[4] === 'null' ? null : Number(m[4]), value: Number(m[5]), power: Number(m[6]),
   }))
   assert.ok(rows.length >= 40)
+  const byCode = (a, b) => a.code.localeCompare(b.code)
   assert.deepEqual(
-    GAME_ITEMS.map(({ code, category, rarity, price, value, power }) => ({ code, category, rarity, price, value, power })),
-    rows,
+    GAME_ITEMS.map(({ code, category, rarity, price, value, power }) => ({ code, category, rarity, price, value, power })).sort(byCode),
+    rows.sort(byCode),
   )
 })
 

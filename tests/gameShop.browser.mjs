@@ -22,7 +22,7 @@ try {
       export const useAuthStore = create((set, get) => ({ currentUserId: user.id, profile: user, authReady: true, hasHydrated: true,
         hasSeenOnboarding: true, currentUser: () => get().profile, updateProfile: async () => {} }));`,
   }))
-  let profile = { enabled: true, xp: 300, coins: 300, sound_enabled: false, avatar: 'musgo', accessory: null, palette: 'forest', sound_pack: 'classic', companion_auto: false, streak_current: 0, streak_best: 0, streak_last_day: null, streak_freezes: 0, equip_weapon: null, equip_shield: null, equip_helmet: null, equip_armor: null }
+  let profile = { enabled: true, xp: 300, coins: 300, sound_enabled: false, avatar: 'broto', accessory: null, palette: 'forest', sound_pack: 'classic', companion_auto: false, streak_current: 0, streak_best: 0, streak_last_day: null, streak_freezes: 0, equip_weapon: null, equip_shield: null, equip_helmet: null, equip_armor: null }
   const inventory = { 'sound:bell': 1, 'weapon:short_sword': 2 }
   let chests = [{ id: 'chest-1', rarity: 'rare', source: 'task', created_at: createdAt, opened_at: null }]
   const patches = []
