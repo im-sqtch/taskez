@@ -1,5 +1,7 @@
 import { KanbanSquare, ListTodo, Rows3 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { useOnChange } from '@/lib/useOnChange'
 import { useRegisterTaskNav } from '@/store/taskNavStore'
 import { TaskKanban } from '@/components/tasks/TaskKanban'
 import { TaskRow } from '@/components/tasks/TaskRow'
@@ -29,7 +31,13 @@ export function TasksPage({ selectedId }: { selectedId?: string } = {}) {
   const workspace = useCurrentWorkspace()
   const tasks = useWorkspaceTasks()
   const [view, setView] = useState<ViewMode>('list')
-  const [filter, setFilter] = useState<FilterMode>('all')
+  const location = useLocation()
+  // Outras telas podem abrir a lista já filtrada (ex.: "Ver atrasadas").
+  const requested = (location.state as { filter?: FilterMode } | null)?.filter
+  const [filter, setFilter] = useState<FilterMode>(requested ?? 'all')
+  useOnChange(location.key, () => {
+    if (requested) setFilter(requested)
+  })
 
   const filtered = useMemo(() => {
     const today = new Date()

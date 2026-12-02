@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { fireAndForget, supabase } from '@/lib/supabase'
 import { useThemeStore } from '@/store/themeStore'
+import { isCompanionModel, type CompanionModel } from '@/lib/companionSprites'
 
 // Modo game: só existe para quem o ativou. O XP é pago pelo banco (gatilhos
 // em tarefas, projetos e timers de foco); aqui só se lê o perfil e se avisa a
@@ -10,14 +11,19 @@ import { useThemeStore } from '@/store/themeStore'
 interface GameProfileRow {
   enabled: boolean
   xp: number
-  // Coluna mais nova: pode faltar enquanto a migration não foi aplicada.
+  // Colunas mais novas: podem faltar enquanto a migration não foi aplicada.
   sound_enabled?: boolean
+  avatar?: string
+  companion_auto?: boolean
 }
 
 export interface GameProfile {
   enabled: boolean
   xp: number
   soundEnabled: boolean
+  avatar: CompanionModel
+  // O companheiro aparece sozinho de vez em quando.
+  companionAuto: boolean
 }
 
 export interface XpChange {
@@ -39,6 +45,8 @@ interface GameState {
   refresh: () => Promise<void>
   setEnabled: (enabled: boolean) => void
   setSoundEnabled: (enabled: boolean) => void
+  setAvatar: (avatar: CompanionModel) => void
+  setCompanionAuto: (enabled: boolean) => void
   checkCode: (code: string) => Promise<string | null>
   redeemCode: (code: string) => Promise<boolean>
   dismissWelcome: () => void
@@ -48,7 +56,13 @@ let channel: RealtimeChannel | null = null
 let changeId = 0
 
 function mapProfile(row: GameProfileRow): GameProfile {
-  return { enabled: row.enabled, xp: row.xp, soundEnabled: row.sound_enabled ?? true }
+  return {
+    enabled: row.enabled,
+    xp: row.xp,
+    soundEnabled: row.sound_enabled ?? true,
+    avatar: isCompanionModel(row.avatar) ? row.avatar : 'musgo',
+    companionAuto: row.companion_auto ?? true,
+  }
 }
 
 export const useGameStore = create<GameState>()((set, get) => {
@@ -120,6 +134,20 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (!userId || !profile) return
       set({ profile: { ...profile, soundEnabled } })
       fireAndForget(supabase.from('game_profiles').update({ sound_enabled: soundEnabled }).eq('user_id', userId))
+    },
+
+    setAvatar: (avatar) => {
+      const { userId, profile } = get()
+      if (!userId || !profile) return
+      set({ profile: { ...profile, avatar } })
+      fireAndForget(supabase.from('game_profiles').update({ avatar }).eq('user_id', userId))
+    },
+
+    setCompanionAuto: (companionAuto) => {
+      const { userId, profile } = get()
+      if (!userId || !profile) return
+      set({ profile: { ...profile, companionAuto } })
+      fireAndForget(supabase.from('game_profiles').update({ companion_auto: companionAuto }).eq('user_id', userId))
     },
 
     checkCode: async (code) => {

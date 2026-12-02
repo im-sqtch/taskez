@@ -40,7 +40,7 @@ function tabIndexForPath(pathname: string, isMobile: boolean) {
   if (isMobile) {
     if (pathname.startsWith('/projects') || pathname.startsWith('/files')) return 1
     if (pathname.startsWith('/tasks') || pathname.startsWith('/calendar')) return 2
-    if (pathname.startsWith('/profile') || pathname.startsWith('/settings') || pathname.startsWith('/trash')) return 3
+    if (pathname.startsWith('/profile') || pathname.startsWith('/settings') || pathname.startsWith('/trash') || pathname.startsWith('/companion')) return 3
     return 0
   }
 
@@ -48,7 +48,7 @@ function tabIndexForPath(pathname: string, isMobile: boolean) {
   if (pathname.startsWith('/tasks')) return 2
   if (pathname.startsWith('/calendar')) return 3
   if (pathname.startsWith('/files')) return 4
-  if (pathname.startsWith('/profile')) return 5
+  if (pathname.startsWith('/profile') || pathname.startsWith('/companion')) return 5
   if (pathname.startsWith('/settings')) return 6
   if (pathname.startsWith('/trash')) return 7
   return 0

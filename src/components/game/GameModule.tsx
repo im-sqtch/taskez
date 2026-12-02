@@ -1,7 +1,10 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Gamepad2, Volume2, VolumeX } from 'lucide-react'
+import { Gamepad2, MessageCircle, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
+import { CompanionLayer } from '@/components/game/CompanionLayer'
+import { CompanionSprite } from '@/components/game/CompanionSprite'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Switch } from '@/components/ui/Switch'
@@ -50,15 +53,32 @@ interface GameHudProps {
 
 export function GameHud({ variant, collapsed }: GameHudProps) {
   const xp = useGameStore((s) => s.profile?.xp ?? 0)
+  const avatar = useGameStore((s) => s.profile?.avatar ?? 'musgo')
+  const navigate = useNavigate()
   const progress = levelProgress(xp)
 
   if (variant === 'sidebar' && collapsed) {
     return (
       <div className="mb-2 flex justify-center">
-        <LevelBadge level={progress.level} size="sm" />
+        <button type="button" onClick={() => navigate('/companion')} aria-label="Abrir companheiro" title={`Nível ${progress.level} · Abrir companheiro`}>
+          <LevelBadge level={progress.level} size="sm" />
+        </button>
       </div>
     )
   }
+
+  // O companheiro em miniatura leva à tela dele.
+  const companionButton = (
+    <button
+      type="button"
+      onClick={() => navigate('/companion')}
+      aria-label="Abrir companheiro"
+      title="Abrir companheiro"
+      className="-my-2 -mr-1 shrink-0 rounded-lg outline-none transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-accent"
+    >
+      <CompanionSprite model={avatar} anim="idle" scale={variant === 'card' ? 2 : 1.5} />
+    </button>
+  )
 
   const body = (
     <div className={cn('flex flex-col', variant === 'card' ? 'gap-3.5' : 'gap-2.5')}>
@@ -70,6 +90,7 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
             {variant === 'card' ? `${xp} XP · faltam ${progress.toNext} para o nível ${progress.level + 1}` : `${xp} XP · faltam ${progress.toNext}`}
           </p>
         </div>
+        {companionButton}
       </div>
       <LiquidXpBar xp={xp} size={variant === 'card' ? 'md' : 'sm'} />
     </div>
@@ -125,6 +146,7 @@ export function GameLayer() {
     return () => window.clearTimeout(id)
   }, [chips])
 
+  const celebrationOpen = Boolean(justActivated || levelUp)
   const celebration: Celebration | null = justActivated ? { kind: 'welcome', level: 1 } : levelUp ? { kind: 'levelUp', level: levelUp } : null
 
   function closeCelebration() {
@@ -145,6 +167,7 @@ export function GameLayer() {
 
   return createPortal(
     <>
+      <CompanionLayer blocked={celebrationOpen} />
       <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+12px)] z-[65] flex flex-col items-center gap-2">
         <AnimatePresence>
           {chips.map((chip) => (
@@ -251,6 +274,7 @@ export function GameSettingsSection() {
   const profile = useGameStore((s) => s.profile)
   const setEnabled = useGameStore((s) => s.setEnabled)
   const setSoundEnabled = useGameStore((s) => s.setSoundEnabled)
+  const setCompanionAuto = useGameStore((s) => s.setCompanionAuto)
   if (!profile) return null
   const progress = levelProgress(profile.xp)
   return (
@@ -269,6 +293,13 @@ export function GameSettingsSection() {
           </div>
           <Switch checked={profile.enabled} onChange={() => setEnabled(!profile.enabled)} aria-label="Modo game" />
         </div>
+        {profile.enabled && (
+          <div className="flex items-center gap-3 border-b border-border-soft px-4 py-3.5">
+            <MessageCircle size={17} className="text-text-muted" />
+            <p className="flex-1 text-sm font-medium text-text">Companheiro aparece sozinho</p>
+            <Switch checked={profile.companionAuto} onChange={() => setCompanionAuto(!profile.companionAuto)} aria-label="Companheiro aparece sozinho" />
+          </div>
+        )}
         {profile.enabled && (
           <div className="flex items-center gap-3 px-4 py-3.5">
             {profile.soundEnabled ? <Volume2 size={17} className="text-text-muted" /> : <VolumeX size={17} className="text-text-muted" />}

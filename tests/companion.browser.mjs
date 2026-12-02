@@ -1,0 +1,113 @@
+// Companheiro do modo game: aparece sozinho com o bom dia, leva às
+// atrasadas, tem tela própria (escolha do modelo, aparições) e some para
+// quem não tem o modo ligado.
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright')
+const base = process.env.TEST_BASE_URL || 'http://localhost:5174'
+const channel = process.env.PLAYWRIGHT_CHANNEL ?? 'msedge'
+const browser = await chromium.launch({ ...(channel ? { channel } : {}), headless: true })
+
+const createdAt = '2026-11-20T12:00:00.000Z'
+const today = new Date().toISOString().slice(0, 10)
+const task = (id, title, due) => ({ id, workspace_id: 'workspace-1', project_id: null, title, description: null, status: 'todo', not_fulfilled: false, priority: 'high', due_date: due, assignee_ids: [], subtasks: [], comments: [], links: [], created_at: createdAt, updated_at: createdAt, completed_at: null, order: 0, recurrence: null, series_id: null, deleted_at: null, deleted_by: null })
+const responses = {
+  workspace_members: [{ workspace_id: 'workspace-1', role: 'owner', workspaces: { id: 'workspace-1', name: 'Meu workspace', color: '#7c5cff', default_assignee_id: null, created_by: 'test-user', created_at: createdAt } }],
+  team_members: [{ id: 'member-1', workspace_id: 'workspace-1', name: 'Teste', role: 'Organizador', avatar_color: '#123456', avatar_url: null, status: 'online', workload: 0, linked_user_id: 'test-user', created_at: createdAt }],
+  tasks: [task('t-late', 'Relatório atrasado', '2026-01-05T00:00:00.000Z'), task('t-today', 'Tarefa de hoje', `${today}T00:00:00.000Z`)],
+}
+
+try {
+  for (const enabled of [true, false]) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await context.route('**/src/store/authStore.ts*', (route) => route.fulfill({
+      contentType: 'application/javascript',
+      body: `import { create } from '/node_modules/.vite/deps/zustand.js';
+        const user = { id: 'test-user', name: 'Teste Silva', email: 'test@example.com', avatarColor: '#123456', usageMode: 'personal', timezone: 'UTC-3' };
+        export const useAuthStore = create((set, get) => ({ currentUserId: user.id, profile: user, authReady: true, hasHydrated: true,
+          hasSeenOnboarding: true, currentUser: () => get().profile, updateProfile: async () => {} }));`,
+    }))
+    let gameProfile = enabled ? { enabled: true, xp: 40, sound_enabled: false, avatar: 'musgo', companion_auto: true } : null
+    const patches = []
+    await context.route('**/*.supabase.co/**', (route) => {
+      const request = route.request()
+      const url = request.url()
+      const json = (body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+      if (url.includes('/rest/v1/game_profiles')) {
+        if (request.method() === 'PATCH') {
+          patches.push(request.postDataJSON())
+          gameProfile = { ...gameProfile, ...request.postDataJSON() }
+          return json([])
+        }
+        return json(gameProfile ? [gameProfile] : [])
+      }
+      const table = Object.keys(responses).find((name) => url.includes(`/rest/v1/${name}`))
+      return json(table && request.method() === 'GET' ? responses[table] : [])
+    })
+    const page = await context.newPage()
+    const errors = []
+    page.on('pageerror', (error) => errors.push(error.message))
+
+    if (!enabled) {
+      await page.goto(`${base}/companion`)
+      await page.waitForURL('**/dashboard')
+      await page.waitForTimeout(3500)
+      assert.equal(await page.locator('[data-companion]').count(), 0)
+      console.log('PASS sem o modo: nada de companheiro, e a tela dele volta ao Início')
+      assert.deepEqual(errors, [])
+      await context.close()
+      continue
+    }
+
+    // Bom dia com o resumo e o atalho para as atrasadas.
+    await page.goto(`${base}/dashboard`)
+    const companion = page.locator('[data-companion]')
+    await companion.getByText(/^(Bom dia|Boa tarde|Boa noite), Teste\. Hoje você tem 1 tarefa\. E 1 atrasada também\./).waitFor({ timeout: 10000 })
+    await companion.getByRole('button', { name: 'Ver atrasadas' }).click()
+    await page.waitForURL('**/tasks')
+    const chip = page.getByRole('button', { name: 'Atrasadas', exact: true })
+    await chip.waitFor()
+    assert.match(await chip.getAttribute('class'), /bg-accent/)
+    await page.getByText('Relatório atrasado').first().waitFor()
+    // O Início ainda pode estar saindo de cena (transição entre abas).
+    await page.waitForTimeout(600)
+    assert.equal(await page.getByText('Tarefa de hoje').filter({ visible: true }).count(), 0, 'a lista abre já filtrada')
+    await companion.waitFor({ state: 'detached' })
+    console.log('PASS bom dia com resumo e "Ver atrasadas" abre a lista filtrada')
+
+    // No mesmo dia, não cumprimenta de novo ao recarregar.
+    await page.goto(`${base}/dashboard`)
+    await page.waitForTimeout(3500)
+    assert.equal(await companion.count(), 0)
+    console.log('PASS não repete o bom dia no mesmo dia')
+
+    // Tela própria: escolher o modelo e desligar as aparições.
+    await page.goto(`${base}/companion`)
+    await page.getByRole('heading', { name: 'Companheiro' }).waitFor()
+    await page.getByRole('heading', { name: 'Musgo' }).waitFor()
+    await page.getByText('"Relatório atrasado" ficou para trás.', { exact: false }).waitFor()
+    await page.getByRole('button', { name: 'Ferro', exact: true }).click()
+    assert.deepEqual(patches.at(-1), { avatar: 'ferro' })
+    assert.equal(await page.getByRole('button', { name: 'Ferro', exact: true }).getAttribute('aria-pressed'), 'true')
+    await page.getByRole('heading', { name: 'Ferro' }).waitFor()
+    await page.getByRole('switch', { name: 'Aparecer sozinho' }).click()
+    assert.deepEqual(patches.at(-1), { companion_auto: false })
+    console.log('PASS tela do companheiro: troca de modelo e aparições salvas na conta')
+
+    // Desligado, não aparece nem num dia novo.
+    await page.evaluate(() => localStorage.removeItem('taskez-companion:test-user'))
+    await page.goto(`${base}/dashboard`)
+    await page.waitForTimeout(3500)
+    assert.equal(await companion.count(), 0)
+    console.log('PASS com "Aparecer sozinho" desligado, ele fica quieto')
+
+    // Pelo HUD do perfil dá para abrir a tela dele.
+    await page.goto(`${base}/profile`)
+    await page.getByRole('button', { name: 'Abrir companheiro' }).filter({ visible: true }).first().click()
+    await page.waitForURL('**/companion')
+    assert.deepEqual(errors, [])
+    await context.close()
+  }
+} finally {
+  await browser.close()
+}

@@ -1,0 +1,285 @@
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { CompanionBubble } from '@/components/game/CompanionBubble'
+import { useCompanionAction } from '@/components/game/companionActions'
+import { CompanionSprite } from '@/components/game/CompanionSprite'
+import { dateKey } from '@/lib/calendar'
+import {
+  greetingMessage,
+  levelUpMessage,
+  overdueMessage,
+  seedFrom,
+  suggestionMessage,
+  tipMessage,
+  weeklyMessage,
+  xpMessage,
+  type CompanionAction,
+  type CompanionContext,
+  type CompanionMessage,
+} from '@/lib/companionLines'
+import { levelForXp, levelName, levelProgress } from '@/lib/game'
+import { playChirp } from '@/lib/gameSound'
+import { supabase } from '@/lib/supabase'
+import { useAuthStore } from '@/store/authStore'
+import { useWorkspaceTasks } from '@/store/dataStore'
+import { useGameStore, type XpChange } from '@/store/gameStore'
+
+// O companheiro que aparece sozinho de vez em quando: entra andando pelo canto
+// da tela, fala uma frase pronta (com atalhos) e vai embora. Quando aparece
+// fica guardado só neste aparelho: é ritmo de interface, não dado da conta.
+
+const HOUR = 60 * 60 * 1000
+const MINUTE = 60 * 1000
+const FIRST_DELAY = 2500
+const STAY = 15000
+const BETWEEN = 25 * MINUTE
+const OVERDUE_EVERY = 4 * HOUR
+const XP_EVERY = 10 * MINUTE
+const MAX_PER_DAY = 6
+
+interface Memory {
+  greetedOn?: string
+  overdueAt?: number
+  lastShownAt?: number
+  day?: string
+  shownToday?: number
+  weeklyOn?: string
+  xpAt?: number
+  tipIndex?: number
+}
+
+function readMemory(key: string): Memory {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? '{}') as Memory
+  } catch {
+    return {}
+  }
+}
+
+function weekStart(now: Date) {
+  const start = new Date(now)
+  start.setHours(0, 0, 0, 0)
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7))
+  return start
+}
+
+interface CompanionLayerProps {
+  // Outra comemoração está na tela (boas-vindas, subida de nível).
+  blocked: boolean
+}
+
+export function CompanionLayer({ blocked }: CompanionLayerProps) {
+  const profile = useGameStore((s) => s.profile)
+  const userId = useAuthStore((s) => s.currentUserId)
+  const firstName = useAuthStore((s) => s.currentUser()?.name.split(' ')[0] ?? '')
+  const tasks = useWorkspaceTasks()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const runAction = useCompanionAction()
+  const reduceMotion = useReducedMotion()
+
+  const [message, setMessage] = useState<CompanionMessage | null>(null)
+  const [walking, setWalking] = useState(false)
+  const [snoozing, setSnoozing] = useState(false)
+  const [hovered, setHovered] = useState(false)
+  const pending = useRef<CompanionMessage | null>(null)
+  // Espelho de `message` para o relógio (que não recomeça a cada fala).
+  const showing = useRef(false)
+  useEffect(() => {
+    showing.current = message !== null
+  }, [message])
+  const memoryKey = `taskez-companion:${userId ?? ''}`
+
+  const auto = profile?.companionAuto ?? true
+  const onCompanionPage = location.pathname.startsWith('/companion')
+  const model = profile?.avatar ?? 'musgo'
+
+  const context = useCallback((): CompanionContext => ({ now: new Date(), firstName, tasks }), [firstName, tasks])
+
+  const remember = useCallback(
+    (patch: Partial<Memory>) => {
+      const next = { ...readMemory(memoryKey), ...patch }
+      localStorage.setItem(memoryKey, JSON.stringify(next))
+      return next
+    },
+    [memoryKey],
+  )
+
+  const show = useCallback(
+    (next: CompanionMessage) => {
+      if (blocked || onCompanionPage) {
+        pending.current = next
+        return
+      }
+      const today = dateKey(new Date())
+      const memory = readMemory(memoryKey)
+      remember({ lastShownAt: Date.now(), day: today, shownToday: (memory.day === today ? memory.shownToday ?? 0 : 0) + 1 })
+      setSnoozing(false)
+      setWalking(!reduceMotion && !message)
+      setMessage(next)
+      if (profile?.soundEnabled) playChirp()
+    },
+    [blocked, onCompanionPage, memoryKey, remember, reduceMotion, message, profile?.soundEnabled],
+  )
+
+  const showRef = useRef(show)
+  useEffect(() => {
+    showRef.current = show
+  }, [show])
+
+  const leave = useCallback(() => {
+    setSnoozing(false)
+    setWalking(!reduceMotion)
+    // Deixa o quadro de "andando" ser desenhado antes de sair de cena.
+    window.setTimeout(() => setMessage(null), 30)
+  }, [reduceMotion])
+
+  // Falas guardadas enquanto havia outra comemoração na tela.
+  useEffect(() => {
+    if (blocked || onCompanionPage || !pending.current) return
+    const next = pending.current
+    pending.current = null
+    const id = window.setTimeout(() => show(next), 600)
+    return () => window.clearTimeout(id)
+  }, [blocked, onCompanionPage, show])
+
+  // Escolhe o que dizer quando é hora de aparecer sozinho.
+  const pickMessage = useCallback(async (): Promise<CompanionMessage | null> => {
+    const now = new Date()
+    const memory = readMemory(memoryKey)
+    const today = dateKey(now)
+    if ((memory.day === today ? memory.shownToday ?? 0 : 0) >= MAX_PER_DAY && memory.greetedOn === today) return null
+    if (memory.greetedOn !== today) {
+      remember({ greetedOn: today })
+      return greetingMessage(context())
+    }
+    const overdue = overdueMessage(context())
+    if (overdue && Date.now() - (memory.overdueAt ?? 0) > OVERDUE_EVERY) {
+      remember({ overdueAt: Date.now() })
+      return overdue
+    }
+    // Resumo da semana: sexta à tarde ou no fim de semana, uma vez por semana.
+    const week = dateKey(weekStart(now))
+    const day = now.getDay()
+    if (memory.weeklyOn !== week && ((day === 5 && now.getHours() >= 15) || day === 6 || day === 0)) {
+      remember({ weeklyOn: week })
+      const start = weekStart(now)
+      const done = tasks.filter((task) => task.completedAt && new Date(task.completedAt) >= start).length
+      const { data } = await supabase.from('game_xp_events').select('amount').gte('created_at', start.toISOString())
+      const xp = ((data ?? []) as { amount: number }[]).reduce((sum, row) => sum + row.amount, 0)
+      return weeklyMessage(done, xp)
+    }
+    const tipIndex = (memory.tipIndex ?? 0) + 1
+    remember({ tipIndex })
+    return tipIndex % 2 === 1 ? suggestionMessage(context()) : tipMessage(seedFrom(today) + tipIndex)
+  }, [memoryKey, remember, context, tasks])
+
+  // Primeira aparição (bom dia) e depois de tempos em tempos.
+  useEffect(() => {
+    if (!auto || !userId) return
+    let cancelled = false
+    async function maybeAppear() {
+      if (cancelled || document.visibilityState !== 'visible' || showing.current) return
+      const memory = readMemory(memoryKey)
+      const greeted = memory.greetedOn === dateKey(new Date())
+      if (greeted && Date.now() - (memory.lastShownAt ?? 0) < BETWEEN) return
+      const next = await pickMessage()
+      if (!cancelled && next) showRef.current(next)
+    }
+    const first = window.setTimeout(() => void maybeAppear(), FIRST_DELAY)
+    const every = window.setInterval(() => void maybeAppear(), MINUTE)
+    return () => {
+      cancelled = true
+      window.clearTimeout(first)
+      window.clearInterval(every)
+    }
+  }, [auto, userId, memoryKey, pickMessage])
+
+  // Reage ao XP: comemora a subida de nível e, às vezes, um ganho.
+  const reactToXpRef = useRef<(change: XpChange) => void>(() => {})
+  useEffect(
+    () =>
+      useGameStore.subscribe((state, previous) => {
+        if (state.lastChange && state.lastChange !== previous.lastChange) reactToXpRef.current(state.lastChange)
+      }),
+    [],
+  )
+  useEffect(() => {
+    reactToXpRef.current = (lastChange) => {
+      const gained = lastChange.to - lastChange.from
+      const level = levelForXp(lastChange.to)
+      if (level > levelForXp(lastChange.from)) {
+        show(levelUpMessage(level, levelName(level)))
+        return
+      }
+      if (gained <= 0 || !auto) return
+      const memory = readMemory(memoryKey)
+      if (Date.now() - (memory.xpAt ?? 0) < XP_EVERY) return
+      remember({ xpAt: Date.now() })
+      const progress = levelProgress(lastChange.to)
+      show(xpMessage(gained, progress.toNext, progress.level + 1, lastChange.id))
+    }
+  }, [auto, memoryKey, remember, show])
+
+  // Some sozinho depois de um tempo, a menos que o mouse esteja em cima.
+  useEffect(() => {
+    if (!message || hovered || walking) return
+    const id = window.setTimeout(leave, message.actions.length > 0 ? STAY + 5000 : STAY)
+    return () => window.clearTimeout(id)
+  }, [message, hovered, walking, leave])
+
+  function handleAction(action: CompanionAction) {
+    runAction(action)
+    leave()
+  }
+
+  function snooze() {
+    setSnoozing(true)
+    window.setTimeout(leave, 1400)
+  }
+
+  const anim = walking ? 'walk' : snoozing ? 'sleep' : message?.mood ?? 'idle'
+
+  return (
+    <AnimatePresence>
+      {message && !onCompanionPage && (
+        <motion.div
+          key="companion"
+          className="fixed bottom-[calc(env(safe-area-inset-bottom)+92px)] right-3 z-[45] flex flex-col items-end lg:bottom-6 lg:right-6"
+          initial={reduceMotion ? { opacity: 0 } : { x: 160 }}
+          animate={reduceMotion ? { opacity: 1 } : { x: 0 }}
+          exit={reduceMotion ? { opacity: 0 } : { x: 180 }}
+          transition={{ duration: reduceMotion ? 0.2 : 1.1, ease: 'linear' }}
+          onAnimationComplete={() => setWalking(false)}
+          onPointerEnter={() => setHovered(true)}
+          onPointerLeave={() => setHovered(false)}
+          data-companion
+        >
+          {!walking && (
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="mb-1 w-[min(290px,calc(100vw-24px))]"
+            >
+              <CompanionBubble message={message} onAction={handleAction} onClose={leave} onSnooze={message.actions.length > 0 ? snooze : undefined} />
+            </motion.div>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              leave()
+              navigate('/companion')
+            }}
+            aria-label="Abrir companheiro"
+            title="Abrir companheiro"
+            className="rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <CompanionSprite model={model} anim={anim} scale={3} />
+          </button>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}

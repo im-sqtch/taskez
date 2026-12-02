@@ -22,6 +22,7 @@ import { useThemeStore } from '@/store/themeStore'
 import { useGameStore } from '@/store/gameStore'
 import { getLastScreen } from '@/lib/lastScreen'
 import { RestoreLastScreen } from '@/components/layout/RestoreLastScreen'
+import { CompanionRouteSlot } from '@/components/game'
 
 function RootRedirect() {
   const hasSeenOnboarding = useAuthStore((s) => s.hasSeenOnboarding)
@@ -128,6 +129,7 @@ export default function App() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/trash" element={<TrashPage />} />
+          <Route path="/companion" element={<CompanionRouteSlot />} />
           <Route path="/notifications/unavailable" element={<NotificationUnavailablePage />} />
         </Route>
 
