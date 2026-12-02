@@ -1,13 +1,15 @@
 import { Circle, CircleCheck, CircleX, ListChecks, Repeat } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { PriorityBadge } from '@/components/ui/Badge'
-import { cn, formatDue, isOverdue } from '@/lib/utils'
+import { cn, completionState, formatDue, isOverdue } from '@/lib/utils'
+import { CompletionButton } from '@/components/tasks/CompletionButton'
 import { useDataStore } from '@/store/dataStore'
 import type { Task } from '@/types'
 import { CommentUnreadBadge } from '@/components/tasks/CommentUnreadBadge'
 
 export function TaskRow({ task, active, to }: { task: Task; active?: boolean; to?: string }) {
   const toggleTaskStatus = useDataStore((s) => s.toggleTaskStatus)
+  const setTaskCompletion = useDataStore((s) => s.setTaskCompletion)
   const project = useDataStore((s) => s.projects.find((p) => p.id === task.projectId))
   const navigate = useNavigate()
   const overdue = isOverdue(task.dueDate, task.dueTime) && task.status !== 'done'
@@ -16,13 +18,12 @@ export function TaskRow({ task, active, to }: { task: Task; active?: boolean; to
 
   return (
     <div className={cn('flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-surface-alt', active && 'bg-accent-soft')}>
-      <button
-        onClick={() => toggleTaskStatus(task.id)}
-        className={cn(
-          'shrink-0 transition-colors',
-          task.status === 'done' ? (task.notFulfilled ? 'text-danger' : 'text-success') : 'text-text-faint hover:text-accent',
-        )}
-        aria-label="Alternar conclusão"
+      <CompletionButton
+        state={completionState(task)}
+        onToggle={() => toggleTaskStatus(task.id)}
+        onSelect={(state) => setTaskCompletion(task.id, state)}
+        label={task.title}
+        className={task.status === 'done' ? (task.notFulfilled ? 'text-danger' : 'text-success') : 'text-text-faint hover:text-accent'}
       >
         {task.status === 'done' ? (
           task.notFulfilled ? (
@@ -33,7 +34,7 @@ export function TaskRow({ task, active, to }: { task: Task; active?: boolean; to
         ) : (
           <Circle size={22} />
         )}
-      </button>
+      </CompletionButton>
 
       <button onClick={() => navigate(to ?? `/tasks/${task.id}`)} className="flex flex-1 flex-col items-start gap-1 text-left min-w-0">
         <p className={cn('text-sm font-medium leading-tight text-text', task.status === 'done' && 'line-through text-text-faint')}>

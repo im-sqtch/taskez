@@ -1,5 +1,6 @@
 import { Circle, ListTodo } from 'lucide-react'
 import { CommentUnreadBadge } from '@/components/tasks/CommentUnreadBadge'
+import { CompletionButton } from '@/components/tasks/CompletionButton'
 import { useNavigate } from 'react-router-dom'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -14,6 +15,7 @@ export function TasksWidget({ size }: { size: WidgetSize }) {
   const content = widgetContentSize(size)
   const tasks = useWorkspaceTasks()
   const toggleTaskStatus = useDataStore((s) => s.toggleTaskStatus)
+  const setTaskCompletion = useDataStore((s) => s.setTaskCompletion)
   const navigate = useNavigate()
 
   const pending = tasks
@@ -57,13 +59,15 @@ export function TasksWidget({ size }: { size: WidgetSize }) {
             const overdue = isOverdue(t.dueDate, t.dueTime)
             return (
               <div key={t.id} className="flex items-center gap-3 rounded-xl px-1 py-2 transition-colors hover:bg-surface-alt">
-                <button
-                  onClick={() => toggleTaskStatus(t.id)}
-                  className="shrink-0 text-text-faint transition-colors hover:text-accent"
-                  aria-label="Concluir tarefa"
+                <CompletionButton
+                  state="pending"
+                  onToggle={() => toggleTaskStatus(t.id)}
+                  onSelect={(state) => setTaskCompletion(t.id, state)}
+                  label={t.title}
+                  className="text-text-faint hover:text-accent"
                 >
                   <Circle size={20} />
-                </button>
+                </CompletionButton>
                 <button onClick={() => navigate(`/tasks/${t.id}`)} className="flex-1 text-left">
                   <p className="text-sm font-medium leading-tight text-text">{t.title} <CommentUnreadBadge taskId={t.id} /></p>
                 </button>

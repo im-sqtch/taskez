@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
+import { CompletionButton } from '@/components/tasks/CompletionButton'
 import { Check, Circle, CircleCheck, CircleX, Copy, ExternalLink, Paperclip, Plus, Upload, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { cellMoveFor, moveFromCell } from '@/lib/tableKeyboard'
@@ -11,7 +12,7 @@ import { DropdownMenu } from '@/components/ui/DropdownMenu'
 import { Sheet } from '@/components/ui/Sheet'
 import { uploadTaskFile } from '@/lib/taskAttachments'
 import {
-  CHECKBOX_LABELS, asList, asText, columnType, formatDateKey, formatNumber, nextCheckbox, numberDraft, parseNumber, toHref, withOption,
+  CHECKBOX_LABELS, asList, checkboxState, checkboxValue, asText, columnType, formatDateKey, formatNumber, nextCheckbox, numberDraft, parseNumber, toHref, withOption,
 } from '@/lib/taskTables'
 import { cn, formatBytes } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
@@ -207,14 +208,16 @@ export function TableCell({ column, value, context, onChange, wrap }: TableCellP
       return <FilesCell value={asList(value)} label={label} context={context} wrap={wrap} onChange={onChange} />
     case 'checkbox':
       return (
-        <button
-          type="button"
-          onClick={() => onChange(nextCheckbox(text))}
-          aria-label={`${label}: ${CHECKBOX_LABELS[text] ?? 'vazio'}. Alternar`}
-          className="flex h-7 w-7 items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-accent"
+        <CompletionButton
+          state={checkboxState(text)}
+          onToggle={() => onChange(nextCheckbox(text))}
+          onSelect={(state) => onChange(checkboxValue(state))}
+          label={label}
+          ariaLabel={`${label}: ${CHECKBOX_LABELS[text] ?? 'vazio'}. Alternar`}
+          className="h-7 w-7 items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-accent"
         >
           <CheckboxIcon value={text} />
-        </button>
+        </CompletionButton>
       )
     case 'link':
       return <TextCell value={text} label={label} link wrap={wrap} onChange={onChange} />

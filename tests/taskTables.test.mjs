@@ -92,7 +92,8 @@ test('move itens e alterna o checkbox', () => {
   assert.deepEqual(moveItem(['a', 'b', 'c'], 0, -1), ['a', 'b', 'c'])
   assert.deepEqual(moveItem(['a', 'b', 'c'], 2, 1), ['a', 'b', 'c'])
   assert.equal(nextCheckbox(''), 'done')
-  assert.equal(nextCheckbox('done'), 'failed')
+  // O clique nunca passa pelo X; ele vem do menu.
+  assert.equal(nextCheckbox('done'), '')
   assert.equal(nextCheckbox('failed'), '')
 })
 

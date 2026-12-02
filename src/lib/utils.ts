@@ -50,3 +50,9 @@ export function formatBytes(bytes: number) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
+
+// Estado do círculo de conclusão de uma tarefa ou subtarefa.
+export function completionState(item: { status?: string; done?: boolean; notFulfilled?: boolean }): 'pending' | 'done' | 'not_fulfilled' {
+  const closed = item.status !== undefined ? item.status === 'done' : Boolean(item.done)
+  return !closed ? 'pending' : item.notFulfilled ? 'not_fulfilled' : 'done'
+}

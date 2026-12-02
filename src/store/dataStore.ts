@@ -13,6 +13,7 @@ import { isNotificationEventEnabled } from '@/store/notificationPrefsStore'
 import { applyOffset, dueOccurrence, fieldsFromTemplate, isSkipped, offsetDays, ruleForNextCycle, taskCycleAnchor, dueTaskCycle } from '@/lib/recurrence'
 import { tablesForNextCycle } from '@/lib/taskTables'
 import { dateKey, keyToDate } from '@/lib/calendar'
+import { completionState } from '@/lib/utils'
 import type {
   ChatMessage,
   MessageReaction,
@@ -26,6 +27,7 @@ import type {
   Subtask,
   Task,
   TaskStatus,
+  CompletionState,
   TaskTable,
   TaskView,
   TaskViewSort,
@@ -831,7 +833,10 @@ interface DataState {
   // Reordena as tarefas cujo id está em `orderedIds` (0..n-1, na ordem dada) —
   // quem chama já filtrou pelo projeto (ou grupo) que está sendo reordenado.
   reorderTasks: (orderedIds: string[]) => void
+  // Clique no círculo: pendente -> concluída; concluída ou não cumprida -> pendente.
   toggleTaskStatus: (id: string) => void
+  // Escolha direta no menu do círculo (botão direito ou segurar o dedo).
+  setTaskCompletion: (id: string, state: CompletionState) => void
 
   // Lixeira (ver Etapa 2 da correção #8) — busca os itens apagados da
   // workspace atual; restaura devolve o item ao estado principal (projects/
@@ -848,6 +853,7 @@ interface DataState {
   addSubtask: (taskId: string, title: string) => void
   editSubtask: (taskId: string, subtaskId: string, title: string) => void
   toggleSubtask: (taskId: string, subtaskId: string) => void
+  setSubtaskCompletion: (taskId: string, subtaskId: string, state: CompletionState) => void
   removeSubtask: (taskId: string, subtaskId: string) => void
   // Reordena as subtarefas de uma tarefa (a ordem é a posição no array
   // `subtasks`, sem coluna própria — mesma ideia de `reorderTasks`).
@@ -1993,31 +1999,25 @@ export const useDataStore = create<DataState>()(
       },
       toggleTaskStatus: (id) => {
         const task = get().tasks.find((t) => t.id === id)
+        if (task) get().setTaskCompletion(id, task.status === 'done' ? 'pending' : 'done')
+      },
+      setTaskCompletion: (id, state) => {
+        const task = get().tasks.find((t) => t.id === id)
         if (!task) return
         const userId = useAuthStore.getState().currentUserId!
-        // Ciclo de 3 cliques: vazio -> cumprida (check) -> concluída sem
-        // cumprir (X, ainda `status: 'done'` — só `notFulfilled` muda) ->
-        // vazio de novo. O passo do meio para o X não é "reabrir": para o
-        // resto do app (stats, % de conclusão do projeto) a tarefa continua
-        // done até o terceiro clique de fato tirá-la de done.
-        let status: TaskStatus
-        let notFulfilled: boolean
-        if (task.status !== 'done') {
-          status = 'done'
-          notFulfilled = false
-        } else if (!task.notFulfilled) {
-          status = 'done'
-          notFulfilled = true
-        } else {
-          status = 'todo'
-          notFulfilled = false
-        }
+        // Não cumprida (X) continua `status: 'done'` e só liga `notFulfilled`:
+        // para o resto do app (stats, % do projeto) a tarefa está encerrada.
+        // O clique simples nunca passa pelo X, então ir direto ao X não
+        // conclui a tarefa no meio do caminho (nem paga XP no modo game).
+        const status: TaskStatus = state === 'pending' ? 'todo' : 'done'
+        const notFulfilled = state === 'not_fulfilled'
+        if (state === completionState(task)) return
         const becomingDone = task.status !== 'done' && status === 'done'
         const reopening = task.status === 'done' && status !== 'done'
         const completedAt = status === 'done' ? (becomingDone ? now() : task.completedAt) : undefined
         set((state) => ({
           tasks: state.tasks.map((t) => (t.id === id ? { ...t, status, notFulfilled, completedAt, updatedAt: now() } : t)),
-          notifications: becomingDone
+          notifications: becomingDone && !notFulfilled
             ? appendNotification(
                 state.notifications,
                 makeNotification(userId, task.workspaceId, 'task.completed', 'Tarefa concluída', `"${task.title}" foi concluída.`, {
@@ -2169,25 +2169,23 @@ export const useDataStore = create<DataState>()(
         }))
         fireAndForget(supabase.rpc('task_edit_subtask', { p_task_id: taskId, p_subtask_id: subtaskId, p_title: title }))
       },
-      // Mesmo ciclo de 3 cliques da tarefa (ver toggleTaskStatus): vazio ->
-      // cumprida (check) -> concluída sem cumprir (X, `done` continua `true`)
-      // -> vazio de novo. `done` é o único campo que conta para o progresso
-      // da tarefa (contador na TaskRow, `derive_task_status`) — `notFulfilled`
-      // é só o desenho.
+      // Mesma regra da tarefa (ver toggleTaskStatus): o clique alterna entre
+      // vazio e cumprida; o X (`done` continua `true`, `notFulfilled` liga)
+      // só vem do menu. `done` é o único campo que conta para o progresso da
+      // tarefa (contador na TaskRow, `derive_task_status`).
       toggleSubtask: (taskId, subtaskId) => {
-        set((state) => ({
-          tasks: state.tasks.map((t) => {
+        const subtask = get().tasks.find((t) => t.id === taskId)?.subtasks.find((s) => s.id === subtaskId)
+        if (subtask) get().setSubtaskCompletion(taskId, subtaskId, subtask.done ? 'pending' : 'done')
+      },
+      setSubtaskCompletion: (taskId, subtaskId, state) => {
+        set((state_) => ({
+          tasks: state_.tasks.map((t) => {
             if (t.id !== taskId) return t
-            const nextSubtasks = t.subtasks.map((s) => {
-              if (s.id !== subtaskId) return s
-              if (!s.done) return { ...s, done: true, notFulfilled: false }
-              if (!s.notFulfilled) return { ...s, notFulfilled: true }
-              return { ...s, done: false, notFulfilled: false }
-            })
+            const nextSubtasks = t.subtasks.map((s) => (s.id === subtaskId ? { ...s, done: state !== 'pending', notFulfilled: state === 'not_fulfilled' } : s))
             return { ...t, subtasks: nextSubtasks, status: deriveStatusFromSubtasks(t.status, nextSubtasks), updatedAt: now() }
           }),
         }))
-        fireAndForget(supabase.rpc('task_toggle_subtask', { p_task_id: taskId, p_subtask_id: subtaskId }))
+        fireAndForget(supabase.rpc('task_set_subtask', { p_task_id: taskId, p_subtask_id: subtaskId, p_state: state }))
       },
       removeSubtask: (taskId, subtaskId) => {
         set((state) => ({

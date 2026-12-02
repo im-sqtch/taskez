@@ -20,7 +20,8 @@ import { MentionTextArea } from '@/components/ui/MentionTextArea'
 import { MessageComposer } from '@/components/ui/MessageComposer'
 import { ReactionControl } from '@/components/ui/ReactionControl'
 import { allTasksView, applyTaskView } from '@/lib/taskViews'
-import { cn, formatDate, formatDue, isOverdue } from '@/lib/utils'
+import { cn, completionState, formatDate, formatDue, isOverdue } from '@/lib/utils'
+import { CompletionButton } from '@/components/tasks/CompletionButton'
 import { useAuthStore } from '@/store/authStore'
 import { confirmAction } from '@/store/confirmStore'
 import { useDataStore, useWorkspaceTasks } from '@/store/dataStore'
@@ -68,6 +69,8 @@ export function TaskDetailPage() {
   const updateTask = useDataStore((s) => s.updateTask)
   const editSubtask = useDataStore((s) => s.editSubtask)
   const toggleSubtask = useDataStore((s) => s.toggleSubtask)
+  const setSubtaskCompletion = useDataStore((s) => s.setSubtaskCompletion)
+  const setTaskCompletion = useDataStore((s) => s.setTaskCompletion)
   const removeSubtask = useDataStore((s) => s.removeSubtask)
   const addComment = useDataStore((s) => s.addComment)
   const reactions = useDataStore((s) => s.reactions)
@@ -222,15 +225,15 @@ export function TaskDetailPage() {
 
         <div className="flex flex-col gap-3 px-5">
           <div className="flex items-start gap-3">
-            <button
-              onClick={() => toggleTaskStatus(task.id)}
-              className={cn(
-                'mt-0.5 shrink-0',
-                task.status === 'done' ? (task.notFulfilled ? 'text-danger' : 'text-success') : 'text-text-faint',
-              )}
+            <CompletionButton
+              state={completionState(task)}
+              onToggle={() => toggleTaskStatus(task.id)}
+              onSelect={(state) => setTaskCompletion(task.id, state)}
+              label={task.title}
+              className={cn('mt-0.5', task.status === 'done' ? (task.notFulfilled ? 'text-danger' : 'text-success') : 'text-text-faint')}
             >
               {task.status === 'done' ? task.notFulfilled ? <X size={24} /> : <CheckCheck size={24} /> : <Circle size={24} />}
-            </button>
+            </CompletionButton>
             <h1 className={cn('flex flex-1 items-center gap-1.5 text-xl font-bold text-text', task.status === 'done' && 'line-through text-text-faint')}>
               {task.title}
               {(task.recurrence ?? project?.recurrence) && <Repeat size={15} className="shrink-0 text-text-faint" aria-label="Recorrente" />}
@@ -310,12 +313,15 @@ export function TaskDetailPage() {
               </div>
             ) : (
               <div key={s.id} className="flex items-start gap-3 rounded-xl px-1 py-2 hover:bg-surface-alt">
-                <button
-                  onClick={() => toggleSubtask(task.id, s.id)}
-                  className={cn('mt-0.5 shrink-0', s.done ? (s.notFulfilled ? 'text-danger' : 'text-success') : 'text-text-faint')}
+                <CompletionButton
+                  state={completionState(s)}
+                  onToggle={() => toggleSubtask(task.id, s.id)}
+                  onSelect={(state) => setSubtaskCompletion(task.id, s.id, state)}
+                  label={s.title}
+                  className={cn('mt-0.5', s.done ? (s.notFulfilled ? 'text-danger' : 'text-success') : 'text-text-faint')}
                 >
                   {s.done ? s.notFulfilled ? <X size={18} /> : <CheckCheck size={18} /> : <Circle size={18} />}
-                </button>
+                </CompletionButton>
                 <span className={cn('flex-1 whitespace-pre-wrap text-sm text-text', s.done && 'line-through text-text-faint')}>
                   <MentionText text={s.title} workspaceId={task.workspaceId} />
                 </span>
