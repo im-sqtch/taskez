@@ -4,7 +4,10 @@ import { useNavigate } from 'react-router-dom'
 import { CompanionBubble } from '@/components/game/CompanionBubble'
 import { useCompanionAction } from '@/components/game/companionActions'
 import { CompanionSprite } from '@/components/game/CompanionSprite'
+import { PixelIcon } from '@/components/game/PixelIcon'
+import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { ACHIEVEMENTS } from '@/lib/gameAchievements'
 import { Switch } from '@/components/ui/Switch'
 import { greetingMessage, overdueMessage, suggestionMessage } from '@/lib/companionLines'
 import { COMPANION_MODELS, COMPANIONS, type CompanionAnim } from '@/lib/companionSprites'
@@ -36,6 +39,7 @@ export function CompanionPage() {
   const profile = useGameStore((s) => s.profile)
   const setAvatar = useGameStore((s) => s.setAvatar)
   const setCompanionAuto = useGameStore((s) => s.setCompanionAuto)
+  const unlockedCount = useGameStore((s) => s.achievements.length)
   const userId = useAuthStore((s) => s.currentUserId)
   const firstName = useAuthStore((s) => s.currentUser()?.name.split(' ')[0] ?? '')
   const tasks = useWorkspaceTasks()
@@ -155,6 +159,9 @@ export function CompanionPage() {
             </Card>
           ))}
         </div>
+        <Button variant="secondary" size="sm" className="self-start" icon={<PixelIcon name="medal" size={15} />} onClick={() => navigate('/achievements')}>
+          Conquistas · {unlockedCount} de {ACHIEVEMENTS.length}
+        </Button>
       </div>
 
       <div className="flex flex-col gap-2 px-5">

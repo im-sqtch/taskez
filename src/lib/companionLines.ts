@@ -21,12 +21,13 @@ export type CompanionAction =
   | { kind: 'today'; label: string }
   | { kind: 'openTask'; label: string; taskId: string }
   | { kind: 'focus'; label: string }
+  | { kind: 'achievements'; label: string }
 
 export type CompanionMood = 'idle' | 'celebrate' | 'sleep'
 
 export interface CompanionMessage {
   // Identifica o tipo de fala (para não repetir e para os testes).
-  topic: 'greeting' | 'overdue' | 'suggestion' | 'allDone' | 'xp' | 'levelUp' | 'weekly' | 'tip'
+  topic: 'greeting' | 'overdue' | 'suggestion' | 'allDone' | 'xp' | 'levelUp' | 'weekly' | 'tip' | 'achievement' | 'streak'
   mood: CompanionMood
   text: string
   actions: CompanionAction[]
@@ -109,9 +110,11 @@ export interface CompanionContext {
   now: Date
   firstName: string
   tasks: CompanionTask[]
+  // Sequência de dias como está hoje (0 sem sequência).
+  streak?: number
 }
 
-export function greetingMessage({ now, firstName, tasks }: CompanionContext): CompanionMessage {
+export function greetingMessage({ now, firstName, tasks, streak = 0 }: CompanionContext): CompanionMessage {
   const { overdue, today, next } = summarizeTasks(tasks, now)
   const seed = seedFrom(dateKey(now))
   const hello = `${greeting(now)}${firstName ? `, ${firstName}` : ''}.`
@@ -125,6 +128,7 @@ export function greetingMessage({ now, firstName, tasks }: CompanionContext): Co
     if (overdue.length > 0) body += ` E ${plural(overdue.length, 'atrasada', 'atrasadas')} também.`
     body += ' ' + pick(['Sem pressa: uma de cada vez.', 'Vamos com calma.', 'Comece pela que parece mais leve.'], seed)
   }
+  if (streak >= 2) body += ` Sua sequência está em ${streak} dias.`
   const actions: CompanionAction[] = []
   if (overdue.length > 0) actions.push({ kind: 'overdue', label: 'Ver atrasadas' })
   else if (today.length > 0) actions.push({ kind: 'today', label: 'Ver as de hoje' })
@@ -195,4 +199,17 @@ export function weeklyMessage(doneThisWeek: number, xpThisWeek: number): Compani
       ? 'Resumo da semana: ainda nenhuma tarefa concluída. Tudo bem, a próxima semana é uma página nova.'
       : `Resumo da semana: ${plural(doneThisWeek, 'tarefa concluída', 'tarefas concluídas')} e ${xpThisWeek} XP ganhos. Que tal descansar um pouco agora?`
   return { topic: 'weekly', mood: doneThisWeek > 0 ? 'celebrate' : 'idle', text, actions: [] }
+}
+
+export function achievementMessage(name: string, description: string): CompanionMessage {
+  return { topic: 'achievement', mood: 'celebrate', text: `Conquista nova: ${name}! ${description}`, actions: [{ kind: 'achievements', label: 'Ver conquistas' }] }
+}
+
+// Fim do dia e a sequência ainda não contou hoje.
+export function streakRiskMessage(days: number, freezesNeeded: number): CompanionMessage {
+  const text =
+    freezesNeeded > 0
+      ? `Sua sequência de ${plural(days, 'dia', 'dias')} está segura por um congelamento. Uma tarefa no prazo hoje mantém tudo em dia.`
+      : `Sua sequência de ${plural(days, 'dia', 'dias')} termina hoje se nada for concluído. Uma tarefa no prazo garante mais um dia.`
+  return { topic: 'streak', mood: 'idle', text, actions: [{ kind: 'today', label: 'Ver as de hoje' }] }
 }

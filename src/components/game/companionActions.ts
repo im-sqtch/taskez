@@ -23,6 +23,9 @@ export function useCompanionAction() {
       case 'focus':
         navigate('/dashboard')
         break
+      case 'achievements':
+        navigate('/achievements')
+        break
     }
   }
 }
