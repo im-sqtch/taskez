@@ -93,6 +93,60 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
     </button>
   )
 
+  const streakButton = streak && (
+    <button
+      type="button"
+      onClick={() => navigate('/achievements')}
+      aria-label={`Sequência de ${streak.count} dias · ver conquistas`}
+      title={streak.atRisk ? 'Conclua uma tarefa no prazo hoje para manter a sequência' : `Sequência de ${streak.count} dias`}
+      className={cn(
+        'flex shrink-0 items-center gap-0.5 rounded-md px-1 py-0.5 text-xs font-bold transition-colors hover:bg-surface-alt',
+        streak.count === 0 ? 'text-text-faint' : streak.doneToday ? 'text-warning' : 'text-text-muted',
+      )}
+    >
+      <PixelIcon name="flame" size={13} filled={streak.doneToday} />
+      {streak.count}
+    </button>
+  )
+
+  const coinsButton = (
+    <button
+      type="button"
+      onClick={() => navigate('/shop')}
+      aria-label={`${coins} task coins · abrir a loja`}
+      title="Task coins · abrir a loja"
+      className="-my-0.5 flex shrink-0 items-center rounded-md px-1 py-0.5 text-[11px] text-text-muted transition-colors hover:bg-surface-alt"
+    >
+      <CoinAmount value={coins} />
+    </button>
+  )
+
+  // Na sidebar, estreita, cada informação ganha a própria linha:
+  // identidade, barra, XP e, por último, sequência, moedas e água.
+  if (variant === 'sidebar') {
+    return (
+      <div className="mb-2 flex flex-col gap-2 rounded-xl bg-surface px-3 pb-2.5 pt-2.5">
+        <div className="flex items-center gap-2.5">
+          <LevelBadge level={progress.level} size="sm" />
+          <p className="min-w-0 flex-1 truncate text-sm font-bold text-text">{progress.name}</p>
+          {companionButton}
+        </div>
+        <div className="flex flex-col gap-1">
+          <LiquidXpBar xp={xp} size="sm" />
+          <div className="flex items-center justify-between text-[11px] font-medium text-text-faint">
+            <span>{xp} XP</span>
+            <span>faltam {progress.toNext}</span>
+          </div>
+        </div>
+        <div className="flex items-center justify-between">
+          {streakButton ?? <span />}
+          {coinsButton}
+          <WaterChip />
+        </div>
+      </div>
+    )
+  }
+
   const body = (
     <div className={cn('flex flex-col', variant === 'card' ? 'gap-3.5' : 'gap-2.5')}>
       <div className="flex items-center gap-2.5">
@@ -100,53 +154,23 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
             <p className={cn('truncate font-bold text-text', variant === 'card' ? 'text-[16px]' : 'text-sm')}>{progress.name}</p>
-            {streak && (
-              <button
-                type="button"
-                onClick={() => navigate('/achievements')}
-                aria-label={`Sequência de ${streak.count} dias · ver conquistas`}
-                title={streak.atRisk ? 'Conclua uma tarefa no prazo hoje para manter a sequência' : `Sequência de ${streak.count} dias`}
-                className={cn(
-                  'flex shrink-0 items-center gap-0.5 rounded-md px-1 py-0.5 text-xs font-bold transition-colors hover:bg-surface-alt',
-                  streak.count === 0 ? 'text-text-faint' : streak.doneToday ? 'text-warning' : 'text-text-muted',
-                )}
-              >
-                <PixelIcon name="flame" size={13} filled={streak.doneToday} />
-                {streak.count}
-              </button>
-            )}
-            {variant !== 'sidebar' && <WaterChip />}
-
+            {streakButton}
+            <WaterChip />
           </div>
           <div className="flex items-center gap-1.5">
-            {/* Na sidebar, estreita, o XP fica só no título da barra. */}
-            {variant !== 'sidebar' && (
-              <p className="min-w-0 truncate text-[11px] font-medium text-text-faint">
-                {variant === 'card' ? `${xp} XP · faltam ${progress.toNext} para o nível ${progress.level + 1}` : `${xp} XP · faltam ${progress.toNext}`}
-              </p>
-            )}
-            <button
-              type="button"
-              onClick={() => navigate('/shop')}
-              aria-label={`${coins} task coins · abrir a loja`}
-              title="Task coins · abrir a loja"
-              className="-my-0.5 flex shrink-0 items-center rounded-md px-1 py-0.5 text-[11px] text-text-muted transition-colors hover:bg-surface-alt"
-            >
-              <CoinAmount value={coins} />
-            </button>
-            {variant === 'sidebar' && <WaterChip />}
+            <p className="min-w-0 truncate text-[11px] font-medium text-text-faint">
+              {variant === 'card' ? `${xp} XP · faltam ${progress.toNext} para o nível ${progress.level + 1}` : `${xp} XP · faltam ${progress.toNext}`}
+            </p>
+            {coinsButton}
           </div>
         </div>
         {companionButton}
       </div>
-      <div title={variant === 'sidebar' ? `${xp} XP · faltam ${progress.toNext} para o nível ${progress.level + 1}` : undefined}>
-        <LiquidXpBar xp={xp} size={variant === 'card' ? 'md' : 'sm'} />
-      </div>
+      <LiquidXpBar xp={xp} size={variant === 'card' ? 'md' : 'sm'} />
     </div>
   )
 
   if (variant === 'card') return <Card>{body}</Card>
-  if (variant === 'sidebar') return <div className="mb-2 rounded-xl bg-surface px-3 pb-3 pt-2.5">{body}</div>
   return body
 }
 
