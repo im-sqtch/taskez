@@ -255,6 +255,29 @@ export function chestArt(rarity: ChestRarity, open = false): PixelArt {
 }
 
 // Task coin (TC), a moeda da loja.
+// Gota d'água do rastreador de hidratação: contorno azul-escuro (aparece nos
+// temas claro e escuro), brilho no centro e reflexo branco embaixo à esquerda.
+export const DROP_ART: PixelArt = {
+  rows: [
+    '.....o.....',
+    '.....o.....',
+    '....oDo....',
+    '....oDo....',
+    '...oDWDo...',
+    '...oDWDo...',
+    '..oDWLWDo..',
+    '..oDWLLDo..',
+    '.oDWWLLWDo.',
+    '.oDWLLHLDo.',
+    'oDWWLHHLWDo',
+    'oDSWLLLLWDo',
+    '.oDSWWWWDo.',
+    '..oDSSWDo..',
+    '...ooooo...',
+  ],
+  palette: { o: '#0b3a5c', D: '#1676ab', W: '#2f9fdc', L: '#5fc4f0', H: '#b5ebff', S: '#f4fbff' },
+}
+
 export const COIN_ART: PixelArt = {
   rows: ['...ooooo...', '..oyyyyyo..', '.oyyyyyyyo.', 'oyyyYYYyyyo', 'oyyYyyyyyyo', 'oyyYyyyyyyo', 'oyyYyyyyyyo', 'oyyyYYYyyyo', '.oyyyyyyyo.', '..oyyyyyo..', '...ooooo...'],
   palette: { o: '#8a5a10', y: '#f2c230', Y: '#a8740c' },
