@@ -8,6 +8,9 @@ export interface PixelArt {
   palette: Record<string, string>
   // Cor do pixel "H" (o ponto de pegada).
   handColor?: string
+  // Quadros extras de animação, do mesmo tamanho e com a mesma paleta (hoje,
+  // sempre 3 quadros no total: ver game-sprite-frame em index.css).
+  frames?: string[][]
 }
 
 const OUTLINE = '#1b1f2e'
@@ -256,25 +259,16 @@ export function chestArt(rarity: ChestRarity, open = false): PixelArt {
 
 // Task coin (TC), a moeda da loja.
 // Chama da sequência: contorno vermelho, miolo laranja e amarelo e brasa
-// clara na base.
+// clara na base. Os quadros extras inclinam a ponta para tremular.
+const FLAME_BASE = ['rOOYYYOOOOr', 'rOYYYYYOYOr', 'rOYYYYYYYOr', 'rOYYYWYYYOr', '.rOYWWWWYr.', '..rOYWWYOr.', '...rrrrrr..']
+
 export const FLAME_ART: PixelArt = {
-  rows: [
-    '....r......',
-    '.....r.....',
-    '....rOr....',
-    '...rOOr....',
-    '..rOOOr....',
-    '..rOOOr..r.',
-    '.rOOYOOrrOr',
-    'rOOYYYOOOOr',
-    'rOYYYYYOYOr',
-    'rOYYYYYYYOr',
-    'rOYYYWYYYOr',
-    '.rOYWWWWYr.',
-    '..rOYWWYOr.',
-    '...rrrrrr..',
-  ],
+  rows: ['....r......', '.....r.....', '....rOr....', '...rOOr....', '..rOOOr....', '..rOOOr..r.', '.rOOYOOrrOr', ...FLAME_BASE],
   palette: { r: '#d9352b', O: '#f28a22', Y: '#ffd23f', W: '#fff7c9' },
+  frames: [
+    ['.....r.....', '.....rr....', '....rOr....', '...rOOr..r.', '..rOOOr.rOr', '..rOOOOrrOr', '.rOOYOOOOOr', 'rOOYYYOOOOr', 'rOYYYYYYYOr', 'rOYYYYYYYOr', 'rOYYWYYYYOr', '.rOYWWWWYr.', '..rOYWWYOr.', '...rrrrrr..'],
+    ['...r.......', '....r......', '...rOr.....', '...rOOr....', '..rOOOr....', '..rOOOr....', '.rOOYOOr.rr', 'rOOYYYOrrOr', 'rOYYYYYOYOr', 'rOYYYYYYYOr', 'rOYYYYWYYOr', '.rOYWWWWYr.', '..rOYWWYOr.', '...rrrrrr..'],
+  ],
 }
 
 // Gota d'água do rastreador de hidratação: contorno azul-escuro (aparece nos

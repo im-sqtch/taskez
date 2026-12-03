@@ -30,7 +30,7 @@ import { useGameStore } from '@/store/gameStore'
 
 // Gota pixelada; apagada (cinza) quando ainda não conta.
 export function WaterDrop({ scale = 1, muted }: { scale?: number; muted?: boolean }) {
-  return <PixelArtView art={DROP_ART} scale={scale} shineDelay={muted ? undefined : 0} className={cn('shrink-0', muted && 'opacity-50 grayscale')} />
+  return <PixelArtView art={DROP_ART} scale={scale} shineDelay={muted ? undefined : 0} bob={!muted} className={cn('shrink-0', muted && 'opacity-50 grayscale')} />
 }
 
 // Recarrega o dia ao voltar para o app (pode ter virado o dia, ou outro aparelho registrou).

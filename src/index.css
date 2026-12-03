@@ -134,8 +134,8 @@ button {
   100% { transform: translateX(-1px); }
 }
 
-/* Modo game: faixa de brilho que atravessa a moeda, a gota e o fogo de vez em
-   quando (PixelArtView com shine). */
+/* Modo game: animações dos sprites (PixelArtView). Faixa de brilho que
+   atravessa a moeda, a gota e o fogo de vez em quando. */
 @keyframes game-pixel-shine {
   0% { transform: translateX(-4px); }
   14%,
@@ -146,9 +146,40 @@ button {
   animation: game-pixel-shine 5s steps(28) infinite backwards;
 }
 
+/* Quadros do fogo: 3 quadros de 0,2 s; cada um aparece em 1/3 do ciclo. */
+@keyframes game-sprite-frame {
+  0% { visibility: visible; }
+  33.333%,
+  100% { visibility: hidden; }
+}
+
+.game-sprite-frame {
+  animation: game-sprite-frame 0.6s step-end infinite;
+}
+
+/* Pulinho da gota: sobe 1 pixel e volta, a cada 4 s. */
+@keyframes game-sprite-bob {
+  0%,
+  86% { transform: translateY(0); }
+  88%,
+  93% { transform: translateY(-1px); }
+  95%,
+  100% { transform: translateY(0); }
+}
+
+.game-sprite-bob {
+  animation: game-sprite-bob 4s step-end infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .game-pixel-shine {
+  .game-pixel-shine,
+  .game-sprite-frame:not([data-frame='0']) {
     display: none;
+  }
+
+  .game-sprite-frame,
+  .game-sprite-bob {
+    animation: none;
   }
 }
 
