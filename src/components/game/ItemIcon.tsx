@@ -1,4 +1,5 @@
 import { Music } from 'lucide-react'
+import { useId } from 'react'
 import { CompanionSprite } from '@/components/game/CompanionSprite'
 import type { CompanionAccessory, CompanionModel } from '@/lib/companionSprites'
 import { ARMOR_STYLES, armorIcon, FLAME_ART, HELMET_ART, ICON_ART, SHIELD_ART, WEAPON_ART, type PixelArt } from '@/lib/gameItemArt'
@@ -7,17 +8,47 @@ import { cn } from '@/lib/utils'
 import { useGameStore } from '@/store/gameStore'
 
 // Desenha uma arte de pixels (SVG nítido em qualquer tamanho).
-export function PixelArtView({ art, scale = 3, hair = '#6b4a2f', className }: { art: PixelArt; scale?: number; hair?: string; className?: string }) {
+export function PixelArtView({
+  art,
+  scale = 3,
+  hair = '#6b4a2f',
+  className,
+  shineDelay,
+}: {
+  art: PixelArt
+  scale?: number
+  hair?: string
+  className?: string
+  // Com valor, uma faixa de brilho atravessa o sprite a cada 5 s, começando
+  // depois desse atraso (em segundos).
+  shineDelay?: number
+}) {
+  const clipId = useId()
   const width = art.rows[0]?.length ?? 0
   const height = art.rows.length
+  const pixels = art.rows.flatMap((row, y) => [...row].map((char, x) => ({ char, x, y })).filter((pixel) => pixel.char !== '.'))
   return (
     <svg width={width * scale} height={height * scale} viewBox={`0 0 ${width} ${height}`} shapeRendering="crispEdges" aria-hidden className={className}>
-      {art.rows.flatMap((row, y) =>
-        [...row].map((char, x) =>
-          char === '.' ? null : (
-            <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={char === 'H' ? art.handColor ?? art.palette.o : char === 'h' ? hair : art.palette[char]} />
-          ),
-        ),
+      {pixels.map(({ char, x, y }) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={char === 'H' ? art.handColor ?? art.palette.o : char === 'h' ? hair : art.palette[char]} />
+      ))}
+      {shineDelay !== undefined && (
+        <>
+          <clipPath id={clipId}>
+            {pixels.map(({ x, y }) => (
+              <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} />
+            ))}
+          </clipPath>
+          <g clipPath={`url(#${clipId})`}>
+            <polygon
+              points={`0,0 3,0 ${3 - height},${height} ${-height},${height}`}
+              fill="#ffffff"
+              opacity={0.55}
+              className="game-pixel-shine"
+              style={{ '--shine-to': `${width + height}px`, animationDelay: `${shineDelay}s` } as React.CSSProperties}
+            />
+          </g>
+        </>
       )}
     </svg>
   )
@@ -25,7 +56,7 @@ export function PixelArtView({ art, scale = 3, hair = '#6b4a2f', className }: { 
 
 // Chama da sequência; apagada (cinza) quando não está acesa.
 export function StreakFlame({ scale = 1, muted }: { scale?: number; muted?: boolean }) {
-  return <PixelArtView art={FLAME_ART} scale={scale} className={cn('shrink-0', muted && 'opacity-50 grayscale')} />
+  return <PixelArtView art={FLAME_ART} scale={scale} shineDelay={muted ? undefined : 1.7} className={cn('shrink-0', muted && 'opacity-50 grayscale')} />
 }
 
 // Amostra das cores de cada paleta do tema game.

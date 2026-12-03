@@ -134,6 +134,24 @@ button {
   100% { transform: translateX(-1px); }
 }
 
+/* Modo game: faixa de brilho que atravessa a moeda, a gota e o fogo de vez em
+   quando (PixelArtView com shine). */
+@keyframes game-pixel-shine {
+  0% { transform: translateX(-4px); }
+  14%,
+  100% { transform: translateX(var(--shine-to)); }
+}
+
+.game-pixel-shine {
+  animation: game-pixel-shine 5s steps(28) infinite backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-pixel-shine {
+    display: none;
+  }
+}
+
 /* ============================================================
    Tema game (inspirado no Inku): papel creme, tinta azul-marinho,
    acento verde, cantos quase retos, bordas grossas e sombras em
