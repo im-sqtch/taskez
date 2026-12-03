@@ -74,7 +74,7 @@ Ficam em `src/components/ui/`:
 - **`Sheet`**: para todo formulário ou modal. Abre de baixo no celular e centralizado no desktop, com o botão fechar redondo `h-9`. Não crie modais próprios.
 - **`Card`**: `rounded-xl border border-border-soft bg-surface p-4`. Use `elevated` para `bg-surface-alt`.
 - **`Badge`**, `PriorityBadge` e `StatusBadge`: `rounded-full px-2.5 py-1 text-xs font-semibold` com fundo `-soft` da cor do tom.
-- **`EmptyState`**: ícone dentro de um quadrado `h-16 w-16 rounded-2xl bg-surface-alt`, título em semibold e descrição em `text-sm text-text-muted`. Use em toda lista vazia e em todo painel de detalhe sem seleção.
+- **`EmptyState`**: ícone dentro de um quadrado `h-16 w-16 rounded-2xl bg-surface-alt`, título em semibold e descrição em `text-sm text-text-muted`. Use em toda lista vazia e em todo painel de detalhe sem seleção. Em seções pequenas dentro de um `Card` (ex.: "Meus contatos" no perfil), use `compact`: ícone `h-10 w-10 rounded-xl` ao lado do título `text-sm` e da descrição `text-xs`.
 - Também existem `Avatar`, `ProgressBar`, `Switch`, `LinksField`, `MentionTextArea`, `MessageComposer`, `SortableList` e `ReactionControl`.
 - **Confirmação destrutiva:** `confirmAction()` de `@/store/confirmStore`. Nunca use `window.confirm`.
 - **Avisos ao usuário:** notificações do app via `addNotification('system.alert', título, texto)` no `dataStore`. Não existe toast.

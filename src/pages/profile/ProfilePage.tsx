@@ -177,7 +177,7 @@ export function ProfilePage() {
         </div>
         <Card className="flex flex-col gap-3">
           {contacts.length === 0 ? (
-            <EmptyState icon={<UserPlus size={20} />} title="Nenhum contato ainda" description="Adicione pessoas pelo e-mail para trazê-las às suas equipes." />
+            <EmptyState compact icon={<UserPlus size={16} />} title="Nenhum contato ainda" description="Adicione pessoas pelo e-mail para trazê-las às suas equipes." />
           ) : (
             contacts.map(({ contact, user: contactUser }) => (
               <div key={contact.id} className="flex items-center gap-3">
