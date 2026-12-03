@@ -149,10 +149,10 @@ export function isSoundPack(value: unknown): value is SoundPack {
 
 // Chance de cada baú por prioridade, em % (mesma tabela de game_chest_rarity).
 export const CHEST_ODDS = {
-  low: { none: 50, common: 40, rare: 9, mystic: 1, legendary: 0 },
-  medium: { none: 35, common: 45, rare: 15, mystic: 4.5, legendary: 0.5 },
-  high: { none: 20, common: 45, rare: 25, mystic: 8.5, legendary: 1.5 },
-  urgent: { none: 10, common: 35, rare: 35, mystic: 16, legendary: 4 },
+  low: { none: 35, common: 55, rare: 9, mystic: 1, legendary: 0 },
+  medium: { none: 20, common: 60, rare: 15, mystic: 4.5, legendary: 0.5 },
+  high: { none: 10, common: 55, rare: 25, mystic: 8.5, legendary: 1.5 },
+  urgent: { none: 0, common: 45, rare: 35, mystic: 16, legendary: 4 },
 } as const
 
 export const CHEST_LABELS: Record<ItemRarity, string> = { common: 'Baú comum', rare: 'Baú raro', mystic: 'Baú místico', legendary: 'Baú lendário' }
