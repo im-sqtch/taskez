@@ -300,7 +300,22 @@ export const DROP_ART: PixelArt = {
   palette: { o: '#0b3a5c', D: '#1676ab', W: '#2f9fdc', L: '#5fc4f0', H: '#b5ebff', S: '#f4fbff' },
 }
 
+// Task coin: moeda octogonal com aro, brilho no canto de cima e um T no meio.
 export const COIN_ART: PixelArt = {
-  rows: ['...ooooo...', '..oyyyyyo..', '.oyyyyyyyo.', 'oyyyYYYyyyo', 'oyyYyyyyyyo', 'oyyYyyyyyyo', 'oyyYyyyyyyo', 'oyyyYYYyyyo', '.oyyyyyyyo.', '..oyyyyyo..', '...ooooo...'],
-  palette: { o: '#8a5a10', y: '#f2c230', Y: '#a8740c' },
+  rows: [
+    '...ooooooo...',
+    '..ohhyyyyyo..',
+    '.ohhdddddyYo.',
+    'ohydyyyyydyyo',
+    'ohdytttttydyo',
+    'oydyyytyyydyo',
+    'oydyyytyyydyo',
+    'oydyyytyyydyo',
+    'oydyyytyyydso',
+    'oyydyyyyydyso',
+    '.oyydddddyso.',
+    '..oyyyyysso..',
+    '...ooooooo...',
+  ],
+  palette: { o: '#6b2412', h: '#fff6dc', y: '#f5c542', Y: '#fff06a', d: '#e0963a', t: '#a8581a', s: '#c97a2a' },
 }
