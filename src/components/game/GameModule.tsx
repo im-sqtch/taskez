@@ -16,7 +16,7 @@ import { LiquidXpBar } from '@/components/game/LiquidXpBar'
 import { levelForXp, levelName, levelProgress, levelTier, XP_BY_PRIORITY } from '@/lib/game'
 import { playAchievement, playChest, playLevelUp, playXpGain, playXpLoss, setSoundPack } from '@/lib/gameSound'
 import { CoinAmount } from '@/components/game/CoinAmount'
-import { PixelArtView } from '@/components/game/ItemIcon'
+import { PixelArtView, StreakFlame } from '@/components/game/ItemIcon'
 import { chestArt } from '@/lib/gameItemArt'
 import { CHEST_LABELS, type ItemRarity } from '@/lib/gameShop'
 import { cn } from '@/lib/utils'
@@ -104,7 +104,7 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
         streak.count === 0 ? 'text-text-faint' : streak.doneToday ? 'text-warning' : 'text-text-muted',
       )}
     >
-      <PixelIcon name="flame" size={13} filled={streak.doneToday} />
+      <StreakFlame muted={!streak.doneToday} />
       {streak.count}
     </button>
   )

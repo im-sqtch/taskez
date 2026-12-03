@@ -1,6 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { StreakFlame } from '@/components/game/ItemIcon'
 import { PixelIcon } from '@/components/game/PixelIcon'
 import { Card } from '@/components/ui/Card'
 import { ProgressBar } from '@/components/ui/ProgressBar'
@@ -86,7 +87,7 @@ export function AchievementsPage() {
       <div className="px-5">
         <Card className="flex items-center gap-4">
           <span className={cn('flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-surface-alt', streak.count > 0 ? 'text-warning' : 'text-text-faint')}>
-            <PixelIcon name="flame" size={33} filled={streak.count > 0} />
+            <StreakFlame scale={2.4} muted={streak.count === 0} />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-lg font-bold text-text" aria-label={`Sequência de ${streak.count} dias`}>

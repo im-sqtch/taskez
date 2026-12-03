@@ -1,25 +1,92 @@
 import { Music } from 'lucide-react'
+import { useId } from 'react'
 import { CompanionSprite } from '@/components/game/CompanionSprite'
 import type { CompanionAccessory, CompanionModel } from '@/lib/companionSprites'
-import { ARMOR_STYLES, armorIcon, HELMET_ART, ICON_ART, SHIELD_ART, WEAPON_ART, type PixelArt } from '@/lib/gameItemArt'
+import { ARMOR_STYLES, armorIcon, FLAME_ART, HELMET_ART, ICON_ART, SHIELD_ART, WEAPON_ART, type PixelArt } from '@/lib/gameItemArt'
 import { itemByCode } from '@/lib/gameShop'
+import { cn } from '@/lib/utils'
 import { useGameStore } from '@/store/gameStore'
 
+type Pixel = { char: string; x: number; y: number }
+
+function pixelsOf(rows: string[]): Pixel[] {
+  return rows.flatMap((row, y) => [...row].map((char, x) => ({ char, x, y })).filter((pixel) => pixel.char !== '.'))
+}
+
 // Desenha uma arte de pixels (SVG nítido em qualquer tamanho).
-export function PixelArtView({ art, scale = 3, hair = '#6b4a2f', className }: { art: PixelArt; scale?: number; hair?: string; className?: string }) {
+export function PixelArtView({
+  art,
+  scale = 3,
+  hair = '#6b4a2f',
+  className,
+  shineDelay,
+  animate,
+  bob,
+}: {
+  art: PixelArt
+  scale?: number
+  hair?: string
+  className?: string
+  // Com valor, uma faixa de brilho atravessa o sprite a cada 5 s, começando
+  // depois desse atraso (em segundos).
+  shineDelay?: number
+  // Alterna os quadros de art.frames sem parar.
+  animate?: boolean
+  // Dá um pulinho de 1 pixel de vez em quando (reserva 1 pixel acima).
+  bob?: boolean
+}) {
+  const clipId = useId()
   const width = art.rows[0]?.length ?? 0
   const height = art.rows.length
+  const pixels = pixelsOf(art.rows)
+  const top = bob ? 1 : 0
+  const fill = (char: string) => (char === 'H' ? art.handColor ?? art.palette.o : char === 'h' ? hair : art.palette[char])
+  const draw = (list: Pixel[]) => list.map(({ char, x, y }) => <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={fill(char)} />)
+  const frames = animate && art.frames?.length ? [art.rows, ...art.frames] : null
+
   return (
-    <svg width={width * scale} height={height * scale} viewBox={`0 0 ${width} ${height}`} shapeRendering="crispEdges" aria-hidden className={className}>
-      {art.rows.flatMap((row, y) =>
-        [...row].map((char, x) =>
-          char === '.' ? null : (
-            <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={char === 'H' ? art.handColor ?? art.palette.o : char === 'h' ? hair : art.palette[char]} />
-          ),
-        ),
-      )}
+    <svg
+      width={width * scale}
+      height={(height + top) * scale}
+      viewBox={`0 ${-top} ${width} ${height + top}`}
+      shapeRendering="crispEdges"
+      aria-hidden
+      className={className}
+    >
+      <g className={bob ? 'game-sprite-bob' : undefined}>
+        {frames
+          ? frames.map((rows, index) => (
+              <g key={index} className="game-sprite-frame" data-frame={index} style={{ animationDelay: `${-((frames.length - index) % frames.length) * 0.2}s` }}>
+                {draw(pixelsOf(rows))}
+              </g>
+            ))
+          : draw(pixels)}
+        {shineDelay !== undefined && (
+          <>
+            <clipPath id={clipId}>
+              {pixels.map(({ x, y }) => (
+                <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} />
+              ))}
+            </clipPath>
+            <g clipPath={`url(#${clipId})`}>
+              <polygon
+                points={`0,0 3,0 ${3 - height},${height} ${-height},${height}`}
+                fill="#ffffff"
+                opacity={0.55}
+                className="game-pixel-shine"
+                style={{ '--shine-to': `${width + height}px`, animationDelay: `${shineDelay}s` } as React.CSSProperties}
+              />
+            </g>
+          </>
+        )}
+      </g>
     </svg>
   )
+}
+
+// Chama da sequência; apagada (cinza) quando não está acesa.
+export function StreakFlame({ scale = 1, muted }: { scale?: number; muted?: boolean }) {
+  return <PixelArtView art={FLAME_ART} scale={scale} shineDelay={muted ? undefined : 1.7} animate={!muted} className={cn('shrink-0', muted && 'opacity-50 grayscale')} />
 }
 
 // Amostra das cores de cada paleta do tema game.

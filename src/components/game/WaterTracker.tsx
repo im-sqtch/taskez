@@ -1,7 +1,7 @@
 import { motion, useAnimationControls, useReducedMotion } from 'framer-motion'
 import { Bell, Clock, GlassWater, Minus, Plus, Settings2, Target, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { PixelIcon } from '@/components/game/PixelIcon'
+import { PixelArtView } from '@/components/game/ItemIcon'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { DropdownMenu, MenuItem } from '@/components/ui/DropdownMenu'
@@ -9,6 +9,7 @@ import { Sheet } from '@/components/ui/Sheet'
 import { Switch } from '@/components/ui/Switch'
 import { dateKey } from '@/lib/calendar'
 import { liveStreak } from '@/lib/gameAchievements'
+import { DROP_ART } from '@/lib/gameItemArt'
 import {
   canDrink,
   CUP_SIZES,
@@ -26,6 +27,11 @@ import { useGameStore } from '@/store/gameStore'
 
 // Rastreador de água do modo game: o cantil enche a cada copo. O chip fica no
 // HUD (um toque = um copo) e a seção completa, na tela do companheiro.
+
+// Gota pixelada; apagada (cinza) quando ainda não conta.
+export function WaterDrop({ scale = 1, muted }: { scale?: number; muted?: boolean }) {
+  return <PixelArtView art={DROP_ART} scale={scale} shineDelay={muted ? undefined : 0} bob={!muted} className={cn('shrink-0', muted && 'opacity-50 grayscale')} />
+}
 
 // Recarrega o dia ao voltar para o app (pode ter virado o dia, ou outro aparelho registrou).
 function useWaterRefresh() {
@@ -70,7 +76,7 @@ export function WaterChip({ size = 'sm' }: { size?: 'sm' | 'md' }) {
         met ? 'text-game-water' : 'text-text-muted',
       )}
     >
-      <PixelIcon name="drop" size={size === 'md' ? 15 : 13} filled={met} />
+      <WaterDrop scale={size === 'md' ? 1.2 : 1} />
       {cups}/{goal}
     </motion.button>
   )
@@ -183,10 +189,10 @@ export function WaterSection() {
               {formatWater(ml)} de {formatWater(settings.goalMl)} · copo de {settings.cupMl} ml
             </p>
             <p className={cn('text-xs font-semibold', met ? 'text-success' : 'text-text-faint')}>
-              {met ? `Meta batida! +${WATER_XP} XP` : `Bata a meta para ganhar ${WATER_XP} XP`}
+              {met ? `Meta batida! +${WATER_XP} XP` : `Bata a meta: ${WATER_XP} XP e chance de baú`}
             </p>
             <p className={cn('flex items-center gap-1 text-xs font-bold', streak.count > 0 ? 'text-game-water' : 'text-text-faint')}>
-              <PixelIcon name="drop" size={13} filled={streak.doneToday} />
+              <WaterDrop muted={!streak.doneToday} />
               {streak.count === 1 ? '1 dia seguido' : `${streak.count} dias seguidos`}
             </p>
           </div>
