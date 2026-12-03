@@ -1,5 +1,5 @@
-// Rastreador de água do modo game. O banco registra os copos e paga o XP
-// (20261205130000_game_water.sql); aqui ficam as contas para a interface e
+// Rastreador de água do modo game. O banco registra os copos e paga o XP e o baú
+// (20261205130000_game_water.sql e 20261206120000_game_water_chest.sql); aqui ficam as contas para a interface e
 // para os lembretes do companheiro.
 
 export interface WaterSettings {

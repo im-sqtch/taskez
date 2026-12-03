@@ -183,7 +183,7 @@ export function WaterSection() {
               {formatWater(ml)} de {formatWater(settings.goalMl)} · copo de {settings.cupMl} ml
             </p>
             <p className={cn('text-xs font-semibold', met ? 'text-success' : 'text-text-faint')}>
-              {met ? `Meta batida! +${WATER_XP} XP` : `Bata a meta para ganhar ${WATER_XP} XP`}
+              {met ? `Meta batida! +${WATER_XP} XP` : `Bata a meta: ${WATER_XP} XP e chance de baú`}
             </p>
             <p className={cn('flex items-center gap-1 text-xs font-bold', streak.count > 0 ? 'text-game-water' : 'text-text-faint')}>
               <PixelIcon name="drop" size={13} filled={streak.doneToday} />
