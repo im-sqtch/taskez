@@ -255,6 +255,28 @@ export function chestArt(rarity: ChestRarity, open = false): PixelArt {
 }
 
 // Task coin (TC), a moeda da loja.
+// Chama da sequência: contorno vermelho, miolo laranja e amarelo e brasa
+// clara na base.
+export const FLAME_ART: PixelArt = {
+  rows: [
+    '....r......',
+    '.....r.....',
+    '....rOr....',
+    '...rOOr....',
+    '..rOOOr....',
+    '..rOOOr..r.',
+    '.rOOYOOrrOr',
+    'rOOYYYOOOOr',
+    'rOYYYYYOYOr',
+    'rOYYYYYYYOr',
+    'rOYYYWYYYOr',
+    '.rOYWWWWYr.',
+    '..rOYWWYOr.',
+    '...rrrrrr..',
+  ],
+  palette: { r: '#d9352b', O: '#f28a22', Y: '#ffd23f', W: '#fff7c9' },
+}
+
 // Gota d'água do rastreador de hidratação: contorno azul-escuro (aparece nos
 // temas claro e escuro), brilho no centro e reflexo branco embaixo à esquerda.
 export const DROP_ART: PixelArt = {

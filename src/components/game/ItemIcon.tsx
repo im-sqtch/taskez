@@ -1,8 +1,9 @@
 import { Music } from 'lucide-react'
 import { CompanionSprite } from '@/components/game/CompanionSprite'
 import type { CompanionAccessory, CompanionModel } from '@/lib/companionSprites'
-import { ARMOR_STYLES, armorIcon, HELMET_ART, ICON_ART, SHIELD_ART, WEAPON_ART, type PixelArt } from '@/lib/gameItemArt'
+import { ARMOR_STYLES, armorIcon, FLAME_ART, HELMET_ART, ICON_ART, SHIELD_ART, WEAPON_ART, type PixelArt } from '@/lib/gameItemArt'
 import { itemByCode } from '@/lib/gameShop'
+import { cn } from '@/lib/utils'
 import { useGameStore } from '@/store/gameStore'
 
 // Desenha uma arte de pixels (SVG nítido em qualquer tamanho).
@@ -20,6 +21,11 @@ export function PixelArtView({ art, scale = 3, hair = '#6b4a2f', className }: { 
       )}
     </svg>
   )
+}
+
+// Chama da sequência; apagada (cinza) quando não está acesa.
+export function StreakFlame({ scale = 1, muted }: { scale?: number; muted?: boolean }) {
+  return <PixelArtView art={FLAME_ART} scale={scale} className={cn('shrink-0', muted && 'opacity-50 grayscale')} />
 }
 
 // Amostra das cores de cada paleta do tema game.
