@@ -135,7 +135,7 @@ button {
 }
 
 /* Modo game: animações dos sprites (PixelArtView). Faixa de brilho que
-   atravessa a moeda, a gota e o fogo de vez em quando. */
+   atravessa a moeda de vez em quando. */
 @keyframes game-pixel-shine {
   0% { transform: translateX(-4px); }
   14%,

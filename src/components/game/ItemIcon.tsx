@@ -86,7 +86,7 @@ export function PixelArtView({
 
 // Chama da sequência; apagada (cinza) quando não está acesa.
 export function StreakFlame({ scale = 1, muted }: { scale?: number; muted?: boolean }) {
-  return <PixelArtView art={FLAME_ART} scale={scale} shineDelay={muted ? undefined : 1.7} animate={!muted} className={cn('shrink-0', muted && 'opacity-50 grayscale')} />
+  return <PixelArtView art={FLAME_ART} scale={scale} animate={!muted} className={cn('shrink-0', muted && 'opacity-50 grayscale')} />
 }
 
 // Amostra das cores de cada paleta do tema game.
