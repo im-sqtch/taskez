@@ -119,9 +119,12 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
 
           </div>
           <div className="flex items-center gap-1.5">
-            <p className="min-w-0 truncate text-[11px] font-medium text-text-faint">
-              {variant === 'card' ? `${xp} XP · faltam ${progress.toNext} para o nível ${progress.level + 1}` : `${xp} XP · faltam ${progress.toNext}`}
-            </p>
+            {/* Na sidebar, estreita, o XP fica só no título da barra. */}
+            {variant !== 'sidebar' && (
+              <p className="min-w-0 truncate text-[11px] font-medium text-text-faint">
+                {variant === 'card' ? `${xp} XP · faltam ${progress.toNext} para o nível ${progress.level + 1}` : `${xp} XP · faltam ${progress.toNext}`}
+              </p>
+            )}
             <button
               type="button"
               onClick={() => navigate('/shop')}
@@ -131,13 +134,14 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
             >
               <CoinAmount value={coins} />
             </button>
-            {/* Na sidebar, estreita, a água fica na linha de baixo. */}
             {variant === 'sidebar' && <WaterChip />}
           </div>
         </div>
         {companionButton}
       </div>
-      <LiquidXpBar xp={xp} size={variant === 'card' ? 'md' : 'sm'} />
+      <div title={variant === 'sidebar' ? `${xp} XP · faltam ${progress.toNext} para o nível ${progress.level + 1}` : undefined}>
+        <LiquidXpBar xp={xp} size={variant === 'card' ? 'md' : 'sm'} />
+      </div>
     </div>
   )
 
