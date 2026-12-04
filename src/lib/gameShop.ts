@@ -83,6 +83,13 @@ export const GAME_ITEMS: GameItem[] = [
   item('accessory:brooch', 'accessory', 'rare', 60, 60, 0, 'Broche dourado', 'Um brilho no peito do companheiro.'),
   item('palette:dungeon', 'palette', 'rare', 150, 150, 0, 'Masmorra', 'Tema game escuro, à luz de tochas.'),
   item('palette:ocean', 'palette', 'rare', 100, 100, 0, 'Oceano', 'Tema game claro em tons de azul.'),
+  item('palette:moonlight', 'palette', 'rare', 150, 150, 0, 'Moonlight', 'Tema escuro prateado, sob a lua cheia.'),
+  item('palette:night_forest', 'palette', 'rare', 150, 150, 0, 'Floresta à noite', 'Tema escuro de folhas e vaga-lumes.'),
+  item('palette:space', 'palette', 'mystic', 250, 250, 0, 'Espaço sideral', 'Tema escuro com estrelas ao fundo.'),
+  item('palette:dreams', 'palette', 'rare', 150, 150, 0, 'Sonhos', 'Tema escuro em lilás e rosa, bem suave.'),
+  item('palette:lofi_garden', 'palette', 'rare', 120, 120, 0, 'Jardim lo-fi', 'Tema claro de folhas, terra e chá verde.'),
+  item('palette:dragon_lair', 'palette', 'mystic', 250, 250, 0, 'Lar do dragão', 'Tema quente de areia, ouro e brasas.'),
+  item('palette:alchemist_lab', 'palette', 'mystic', 250, 250, 0, 'Laboratório do alquimista', 'Tema verde-azulado com poções roxas.'),
   item('sound:bell', 'sound', 'common', 60, 60, 0, 'Sinos', 'Sons suaves, como sininhos.'),
   item('sound:arcade', 'sound', 'common', 60, 60, 0, 'Fliperama', 'Sons mais graves e encorpados.'),
   item('sound:marimba', 'sound', 'common', 60, 60, 0, 'Marimba', 'Batidinhas de madeira, curtas e redondas.'),
@@ -150,12 +157,13 @@ export function equipmentPower(equipment: Equipment): number {
   return Object.values(equipment).reduce((total, code) => total + (itemByCode(code)?.power ?? 0), 0)
 }
 
-export type GamePalette = 'forest' | 'dungeon' | 'ocean'
+export const GAME_PALETTES = ['forest', 'dungeon', 'ocean', 'moonlight', 'night_forest', 'space', 'dreams', 'lofi_garden', 'dragon_lair', 'alchemist_lab'] as const
+export type GamePalette = (typeof GAME_PALETTES)[number]
 export const SOUND_PACKS = ['classic', 'bell', 'arcade', 'marimba', 'echo', 'harp', 'space'] as const
 export type SoundPack = (typeof SOUND_PACKS)[number]
 
 export function isGamePalette(value: unknown): value is GamePalette {
-  return value === 'forest' || value === 'dungeon' || value === 'ocean'
+  return GAME_PALETTES.includes(value as GamePalette)
 }
 
 export function isSoundPack(value: unknown): value is SoundPack {

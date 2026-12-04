@@ -93,6 +93,13 @@ export function StreakFlame({ scale = 1, muted }: { scale?: number; muted?: bool
 const PALETTE_SWATCH: Record<string, string[]> = {
   dungeon: ['#15171f', '#232736', '#c8553d', '#f3ead4'],
   ocean: ['#dde8eb', '#fbfdfd', '#1e6fa8', '#001929'],
+  moonlight: ['#11141d', '#1d2231', '#5f78e0', '#e9edf8'],
+  night_forest: ['#0f1712', '#1a271f', '#3f9a5f', '#e6f0e3'],
+  space: ['#0b0a1a', '#17162f', '#7b4dff', '#eceaff'],
+  dreams: ['#1a1426', '#2a2140', '#c35aa8', '#f6eefe'],
+  lofi_garden: ['#e6e8d2', '#fbfbf3', '#5a8549', '#1f2a1c'],
+  dragon_lair: ['#ecdcc8', '#fff8ef', '#b8432a', '#2a1a12'],
+  alchemist_lab: ['#10201f', '#1b3331', '#9a5cd6', '#e7f5ef'],
 }
 
 // Ícone de qualquer item do jogo, do tamanho de um quadradinho de lista.

@@ -356,3 +356,194 @@ button {
   --color-accent-soft: rgba(30, 111, 168, 0.14);
   --color-accent-deep: #134c75;
 }
+
+[data-theme='game'][data-game-palette='moonlight'] {
+  color-scheme: dark;
+  --color-base: #11141d;
+  --color-base-alt: #161a26;
+  --color-surface: #1d2231;
+  --color-surface-alt: #252b3e;
+  --color-surface-hover: #2f364d;
+  --color-border: #05060a;
+  --color-border-soft: #2f3850;
+
+  --color-text: #e9edf8;
+  --color-text-muted: #b6bfd6;
+  --color-text-faint: #8f9ab5;
+
+  --color-accent: #5f78e0;
+  --color-accent-hover: #7189ec;
+  --color-accent-soft: rgba(95, 120, 224, 0.2);
+  --color-accent-deep: #3f55b0;
+
+  --color-success: #5fc08a;
+  --color-success-soft: rgba(95, 192, 138, 0.16);
+  --color-warning: #f0a53a;
+  --color-warning-soft: rgba(240, 165, 58, 0.16);
+  --color-danger: #ff6464;
+  --color-danger-soft: rgba(255, 100, 100, 0.15);
+
+  --color-game-check: rgb(255 255 255 / 0.025);
+}
+
+[data-theme='game'][data-game-palette='night_forest'] {
+  color-scheme: dark;
+  --color-base: #0f1712;
+  --color-base-alt: #131d17;
+  --color-surface: #1a271f;
+  --color-surface-alt: #213128;
+  --color-surface-hover: #2b3d32;
+  --color-border: #050806;
+  --color-border-soft: #2c3d33;
+
+  --color-text: #e6f0e3;
+  --color-text-muted: #b3c4b0;
+  --color-text-faint: #8fa38c;
+
+  --color-accent: #3f9a5f;
+  --color-accent-hover: #4fae70;
+  --color-accent-soft: rgba(63, 154, 95, 0.2);
+  --color-accent-deep: #2a6b41;
+
+  --color-success: #5fc08a;
+  --color-success-soft: rgba(95, 192, 138, 0.16);
+  --color-warning: #f0a53a;
+  --color-warning-soft: rgba(240, 165, 58, 0.16);
+  --color-danger: #ff6464;
+  --color-danger-soft: rgba(255, 100, 100, 0.15);
+
+  --color-game-check: rgb(255 255 255 / 0.025);
+}
+
+[data-theme='game'][data-game-palette='space'] {
+  color-scheme: dark;
+  --color-base: #0b0a1a;
+  --color-base-alt: #100f24;
+  --color-surface: #17162f;
+  --color-surface-alt: #1f1d3d;
+  --color-surface-hover: #29274e;
+  --color-border: #04030c;
+  --color-border-soft: #2b2950;
+
+  --color-text: #eceaff;
+  --color-text-muted: #bcb8e0;
+  --color-text-faint: #9692c2;
+
+  --color-accent: #7b4dff;
+  --color-accent-hover: #8f66ff;
+  --color-accent-soft: rgba(123, 77, 255, 0.2);
+  --color-accent-deep: #5230c4;
+
+  --color-success: #5fc08a;
+  --color-success-soft: rgba(95, 192, 138, 0.16);
+  --color-warning: #f0a53a;
+  --color-warning-soft: rgba(240, 165, 58, 0.16);
+  --color-danger: #ff6464;
+  --color-danger-soft: rgba(255, 100, 100, 0.15);
+
+  --color-game-check: rgb(255 255 255 / 0.025);
+}
+
+[data-theme='game'][data-game-palette='dreams'] {
+  color-scheme: dark;
+  --color-base: #1a1426;
+  --color-base-alt: #201930;
+  --color-surface: #2a2140;
+  --color-surface-alt: #342a4e;
+  --color-surface-hover: #40345e;
+  --color-border: #0a0712;
+  --color-border-soft: #3d3156;
+
+  --color-text: #f6eefe;
+  --color-text-muted: #d0c2e6;
+  --color-text-faint: #a898c2;
+
+  --color-accent: #c35aa8;
+  --color-accent-hover: #d46fba;
+  --color-accent-soft: rgba(195, 90, 168, 0.2);
+  --color-accent-deep: #8e3577;
+
+  --color-success: #5fc08a;
+  --color-success-soft: rgba(95, 192, 138, 0.16);
+  --color-warning: #f0a53a;
+  --color-warning-soft: rgba(240, 165, 58, 0.16);
+  --color-danger: #ff6464;
+  --color-danger-soft: rgba(255, 100, 100, 0.15);
+
+  --color-game-check: rgb(255 255 255 / 0.025);
+}
+
+[data-theme='game'][data-game-palette='lofi_garden'] {
+  --color-base: #e6e8d2;
+  --color-base-alt: #f1f2e2;
+  --color-surface: #fbfbf3;
+  --color-surface-alt: #eff0de;
+  --color-surface-hover: #e1e3c8;
+  --color-border-soft: #cfd3b0;
+
+  --color-text: #1f2a1c;
+  --color-text-muted: #46553f;
+  --color-text-faint: #5e6d57;
+
+  --color-accent: #5a8549;
+  --color-accent-hover: #6a985a;
+  --color-accent-soft: rgba(90, 133, 73, 0.14);
+  --color-accent-deep: #3e5e30;
+}
+
+[data-theme='game'][data-game-palette='dragon_lair'] {
+  --color-base: #ecdcc8;
+  --color-base-alt: #f5e9d9;
+  --color-surface: #fff8ef;
+  --color-surface-alt: #f6e8d6;
+  --color-surface-hover: #ead5bb;
+  --color-border-soft: #dcc3a3;
+
+  --color-text: #2a1a12;
+  --color-text-muted: #5a4032;
+  --color-text-faint: #76594a;
+
+  --color-accent: #b8432a;
+  --color-accent-hover: #cc553a;
+  --color-accent-soft: rgba(184, 67, 42, 0.14);
+  --color-accent-deep: #7e2a18;
+}
+
+[data-theme='game'][data-game-palette='alchemist_lab'] {
+  color-scheme: dark;
+  --color-base: #10201f;
+  --color-base-alt: #142827;
+  --color-surface: #1b3331;
+  --color-surface-alt: #223e3b;
+  --color-surface-hover: #2c4c48;
+  --color-border: #050c0b;
+  --color-border-soft: #2d4a47;
+
+  --color-text: #e7f5ef;
+  --color-text-muted: #b2d0c6;
+  --color-text-faint: #8fb0a5;
+
+  --color-accent: #9a5cd6;
+  --color-accent-hover: #ab72e3;
+  --color-accent-soft: rgba(154, 92, 214, 0.2);
+  --color-accent-deep: #6b3aa0;
+
+  --color-success: #5fc08a;
+  --color-success-soft: rgba(95, 192, 138, 0.16);
+  --color-warning: #f0a53a;
+  --color-warning-soft: rgba(240, 165, 58, 0.16);
+  --color-danger: #ff6464;
+  --color-danger-soft: rgba(255, 100, 100, 0.15);
+
+  --color-game-check: rgb(255 255 255 / 0.025);
+}
+
+/* Espaço sideral: estrelinhas no lugar dos quadradinhos. */
+[data-theme='game'][data-game-palette='space'] .bg-base {
+  background-image:
+    radial-gradient(1px 1px at 12px 18px, rgb(255 255 255 / 0.55), transparent),
+    radial-gradient(1px 1px at 70px 44px, rgb(255 255 255 / 0.35), transparent),
+    radial-gradient(1.5px 1.5px at 110px 96px, rgb(200 190 255 / 0.5), transparent),
+    radial-gradient(1px 1px at 38px 120px, rgb(255 255 255 / 0.3), transparent);
+  background-size: 140px 140px;
+}
