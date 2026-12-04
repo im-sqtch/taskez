@@ -29,10 +29,16 @@ try {
     }))
     let gameProfile = enabled ? { enabled: true, xp: 40, sound_enabled: false, avatar: 'broto', companion_auto: true } : null
     const patches = []
+    const voiceCalls = []
     await context.route('**/*.supabase.co/**', (route) => {
       const request = route.request()
       const url = request.url()
       const json = (body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+      // Voz do dia (IA): o app manda só os modelos, e a resposta troca as falas.
+      if (url.includes('/functions/v1/companion-voice')) {
+        voiceCalls.push(request.postData() ?? '')
+        return json({ avatar: 'broto', lines: { tip_focus: ['Broto aqui: uma sessão de foco agora faria bem?'], xp: ['Mais {xp} XP para as raízes.'] } })
+      }
       if (url.includes('/rest/v1/game_profiles')) {
         if (request.method() === 'PATCH') {
           patches.push(request.postDataJSON())
@@ -47,6 +53,20 @@ try {
       return json(table && request.method() === 'GET' ? responses[table] : [])
     })
     const page = await context.newPage()
+    const expectVoice = async () => {
+      for (let i = 0; i < 50 && voiceCalls.length === 0; i++) await page.waitForTimeout(100)
+      assert.equal(voiceCalls.length, 1)
+      const sent = JSON.parse(voiceCalls[0])
+      assert.equal(sent.day.length, 10)
+      assert.ok(sent.templates.overdue_many[0].includes('{tarefa}'))
+      assert.ok(!voiceCalls[0].includes('Relatório') && !voiceCalls[0].includes('Teste'), 'sem títulos nem nome')
+      const texts = await page.evaluate(async () => {
+        const lines = await import('/src/lib/companionLines.ts')
+        return [lines.tipMessage(0).text, lines.xpMessage(10, 30, 2, 0).text]
+      })
+      assert.deepEqual(texts, ['Broto aqui: uma sessão de foco agora faria bem?', 'Mais 10 XP para as raízes.'])
+      console.log('PASS voz do dia: pedida sem dados das tarefas e usada nas falas')
+    }
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
 
@@ -55,6 +75,7 @@ try {
       await page.waitForURL('**/dashboard')
       await page.waitForTimeout(3500)
       assert.equal(await page.locator('[data-companion]').count(), 0)
+      assert.equal(voiceCalls.length, 0, 'sem o modo, nada de IA')
       console.log('PASS sem o modo: nada de companheiro, e a tela dele volta ao Início')
       assert.deepEqual(errors, [])
       await context.close()
@@ -65,6 +86,8 @@ try {
     await page.goto(`${base}/dashboard`)
     const companion = page.locator('[data-companion]')
     await companion.getByText(/^(Bom dia|Boa tarde|Boa noite), Teste\. Hoje você tem 1 tarefa\. E 1 atrasada também\./).waitFor({ timeout: 10000 })
+    // A voz do dia é pedida uma vez, sem nenhum dado das tarefas.
+    await expectVoice()
     await companion.getByRole('button', { name: 'Ver atrasadas' }).click()
     await page.waitForURL('**/tasks')
     const chip = page.getByRole('button', { name: 'Atrasadas', exact: true })

@@ -6,6 +6,8 @@ import { isCompanionAccessory, isCompanionModel, type CompanionAccessory, type C
 import { isGamePalette, isSoundPack, type EquipSlot, type GamePalette, type ItemRarity, type SoundPack } from '@/lib/gameShop'
 import type { StreakState } from '@/lib/gameAchievements'
 import { DEFAULT_WATER, type WaterSettings } from '@/lib/gameWater'
+import { dateKey } from '@/lib/calendar'
+import { cleanVoicePack, setCompanionVoice, VOICE_TEMPLATES } from '@/lib/companionLines'
 
 // Modo game: só existe para quem o ativou. O XP é pago pelo banco (gatilhos
 // em tarefas, projetos e timers de foco); aqui só se lê o perfil e se avisa a
@@ -157,6 +159,8 @@ interface GameState {
   dismantle: (item: string) => Promise<number | null>
   equip: (slot: EquipSlot, item: string | null) => Promise<boolean>
   loadOffers: () => Promise<void>
+  // Falas do dia na voz do companheiro, escritas pela IA (uma vez por dia).
+  loadCompanionVoice: () => Promise<void>
   checkCode: (code: string) => Promise<string | null>
   redeemCode: (code: string) => Promise<boolean>
   dismissWelcome: () => void
@@ -170,6 +174,8 @@ interface GameState {
 }
 
 let channel: RealtimeChannel | null = null
+// Voz do dia já pedida nesta sessão (usuário, dia e companheiro).
+let voiceRequested = ''
 let changeId = 0
 
 function mapProfile(row: GameProfileRow): GameProfile {
@@ -328,6 +334,8 @@ export const useGameStore = create<GameState>()((set, get) => {
 
     load: async (userId) => {
       if (get().userId === userId) return
+      voiceRequested = ''
+      setCompanionVoice(null)
       set({ userId, loaded: !userId, profile: null, lastChange: null, lastCoinChange: null, achievements: [], inventory: {}, chests: [], lastChest: null, offers: [], lastAchievement: null, justActivated: false, waterToday: null, waterYesterday: null, waterDays: [] })
       if (!userId) {
         if (channel) void supabase.removeChannel(channel)
@@ -459,6 +467,28 @@ export const useGameStore = create<GameState>()((set, get) => {
         return false
       }
       return true
+    },
+
+    loadCompanionVoice: async () => {
+      const { userId, profile } = get()
+      if (!userId || !profile?.enabled) return
+      const day = dateKey(new Date())
+      const marker = `${userId}:${day}:${profile.avatar}`
+      if (voiceRequested === marker) return
+      // Outro dia ou outro companheiro: volta às falas padrão até a nova voz chegar.
+      setCompanionVoice(null)
+      voiceRequested = marker
+      const apply = (avatar: unknown, lines: unknown) => {
+        if (voiceRequested !== marker || avatar !== get().profile?.avatar) return false
+        const pack = cleanVoicePack(lines)
+        if (Object.keys(pack).length === 0) return false
+        setCompanionVoice(pack)
+        return true
+      }
+      const { data: saved } = await supabase.from('game_companion_voice').select('avatar, lines').eq('user_id', userId).eq('day', day).maybeSingle()
+      if (saved && apply(saved.avatar, saved.lines)) return
+      const { data } = await supabase.functions.invoke('companion-voice', { body: { day, templates: VOICE_TEMPLATES } })
+      if (data) apply(data.avatar, data.lines)
     },
 
     loadOffers: async () => {
