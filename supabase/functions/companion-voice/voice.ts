@@ -8,13 +8,32 @@ export const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
 
 export type Templates = Record<string, string[]>
 
+// Personalidade de cada companheiro: jeito de falar, imagens e expressões.
 const PERSONAS: Record<string, { name: string; persona: string }> = {
-  broto: { name: 'Broto', persona: 'um brotinho de planta gentil e curioso, otimista, que fala de sol, chuva, raízes e crescer devagar' },
-  musgo: { name: 'Musgo', persona: 'um mago tranquilo de chapéu estrelado, sábio e paciente, que usa imagens de feitiços, poções e estrelas' },
-  brasa: { name: 'Brasa', persona: 'uma aventureira animada de capuz de raposa, que fala de trilhas, mapas e acampamentos' },
-  ferro: { name: 'Ferro', persona: 'um pequeno cavaleiro leal e cortês, que fala de missões, escudos e honra, sem ser formal demais' },
-  lume: { name: 'Lume', persona: 'um mineiro trabalhador com lanterna no capacete, que fala de cavar, joias escondidas e luz no caminho' },
-  coral: { name: 'Coral', persona: 'uma pirata bem-humorada de bandana vermelha, que fala de mar, ventos e tesouros, sem exagerar nas gírias' },
+  broto: {
+    name: 'Broto',
+    persona: 'um brotinho de planta, pequeno, gentil e curioso. Fala com encanto pelas coisas simples, com imagens de sol, chuva, raízes, sementes e folhas novas. Comemora cada avanço como "mais uma folhinha!". Frases bem curtas, às vezes com uma exclamação animada.',
+  },
+  musgo: {
+    name: 'Musgo',
+    persona: 'um mago velho e sereno, de chapéu estrelado. Fala devagar, com calma e sabedoria, usando imagens de feitiços, grimórios, poções, runas e constelações. Às vezes começa com "Hum…" ou menciona o que "os astros" dizem. Chama o usuário de "aprendiz".',
+  },
+  brasa: {
+    name: 'Brasa',
+    persona: 'uma aventureira enérgica de capuz de raposa. Fala com entusiasmo e pressa boa, com imagens de trilhas, mapas, mochila, bússola, fogueira e acampamento. Às vezes diz "Bora!" ou "Pé na trilha!".',
+  },
+  ferro: {
+    name: 'Ferro',
+    persona: 'um pequeno cavaleiro leal, cortês e um pouco solene, mas carinhoso. Fala de missões, juramentos, escudo, armadura, estandarte e castelo. Às vezes diz "Às ordens!" ou "Por honra!".',
+  },
+  lume: {
+    name: 'Lume',
+    persona: 'um mineiro trabalhador, simples e paciente, com lanterna no capacete. Fala de cavar, picareta, túneis, veios de ouro, joias escondidas e luz no caminho. Valoriza o esforço constante: "pedra por pedra".',
+  },
+  coral: {
+    name: 'Coral',
+    persona: 'uma pirata bem-humorada de bandana vermelha. Fala de mar, convés, ventos, marés, mapas do tesouro e baús. Às vezes diz "Ahoy!" ou "Ventos a favor!", sem exagerar nas gírias.',
+  },
 }
 
 const SLOT = /\{(\w+)\}/g
@@ -58,7 +77,8 @@ export function voicePrompt(avatar: string): string {
     '- Mantenha os marcadores entre chaves, como {tarefa}, {xp} ou {hoje}, escritos exatamente igual. Use todos os que aparecem em todas as falas-modelo da chave. Não crie marcadores novos.',
     '- Os marcadores são preenchidos depois: {tarefa} vira o título da tarefa entre aspas; {hoje}, {atrasadas}, {dias}, {concluidas} e {copos} já vêm com número e palavra (ex.: "2 tarefas", "3 dias", "4 de 8 copos"); {esperam} vira "espera" ou "esperam"; {bau} já traz a raridade (ex.: "baú raro"), então não repita a raridade.',
     '- Não invente fatos, números, nomes, prazos ou tarefas. Mantenha os convites das falas-modelo (se a fala convida para uma sessão de foco, a variação também convida).',
-    '- O personagem fala com o usuário em segunda pessoa ("você") e de si em primeira pessoa ("eu guardei"). Revise a concordância e a ortografia.',
+    '- O personagem fala com o usuário em segunda pessoa ("você") e de si em primeira pessoa ("eu guardei"). Não marque o gênero do usuário (nada de "marujo", "cansado", "pronta"). Revise a concordância e a ortografia.',
+    `- Cada fala precisa soar claramente como ${name}, com o jeito e as imagens dele, e não como um assistente genérico.`,
     '- Frases curtas: no máximo 150 caracteres. Uma linha, sem emojis.',
     '- Tom calmo e gentil, sem culpa nem pressão. Português do Brasil com acentuação correta.',
     '- Responda só o JSON com as mesmas chaves, cada uma com uma lista de 3 textos.',
