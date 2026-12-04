@@ -126,7 +126,7 @@ export function Sidebar() {
     <aside
       data-sidebar
       className={cn(
-        'sticky top-0 flex h-screen shrink-0 flex-col border-r border-border-soft bg-base-alt transition-[width] duration-150',
+        'sticky top-0 z-20 flex h-screen shrink-0 flex-col border-r border-border-soft bg-base-alt transition-[width] duration-150',
         collapsed ? 'w-[76px] items-center px-2' : 'w-64 px-3',
         'py-4',
       )}

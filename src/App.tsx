@@ -63,6 +63,8 @@ export default function App() {
   // Paleta do tema game comprada na loja (Masmorra, Oceano…).
   // Enquanto o perfil carrega, usa a última paleta vista (cache), para não piscar.
   const gamePalette = useGameStore((s) => (s.loaded ? s.profile?.palette ?? 'forest' : localStorage.getItem('taskez-game-palette') ?? 'forest'))
+  // Fundo ilustrado do tema game (cache como a paleta, para não piscar).
+  const themeBackground = useGameStore((s) => (s.loaded ? Boolean(s.profile?.themeBackground) : localStorage.getItem('taskez-game-bg') === 'on'))
   const authReady = useAuthStore((s) => s.authReady)
   const hasHydrated = useAuthStore((s) => s.hasHydrated)
 
@@ -70,7 +72,9 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme)
     document.documentElement.setAttribute('data-game-palette', gamePalette)
     localStorage.setItem('taskez-game-palette', gamePalette)
-  }, [theme, gamePalette])
+    document.documentElement.setAttribute('data-theme-bg', themeBackground ? 'on' : 'off')
+    localStorage.setItem('taskez-game-bg', themeBackground ? 'on' : 'off')
+  }, [theme, gamePalette, themeBackground])
 
   // Aguarda a sessão do Supabase ser restaurada (assíncrono) antes de decidir para
   // onde navegar — sem isso, um usuário já logado piscaria a tela de login por um

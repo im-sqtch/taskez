@@ -1,9 +1,10 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Gamepad2, MessageCircle, Volume2, VolumeX } from 'lucide-react'
+import { Gamepad2, Image as ImageIcon, Leaf, MessageCircle, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { CompanionLayer } from '@/components/game/CompanionLayer'
+import { ThemeDecor } from '@/components/game/ThemeDecor'
 import { CompanionSprite } from '@/components/game/CompanionSprite'
 import { PixelIcon } from '@/components/game/PixelIcon'
 import { WaterChip } from '@/components/game/WaterTracker'
@@ -286,6 +287,7 @@ export function GameLayer() {
 
   return createPortal(
     <>
+      <ThemeDecor />
       <CompanionLayer blocked={celebrationOpen} />
       <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+12px)] z-[65] flex flex-col items-center gap-2">
         <AnimatePresence>
@@ -415,6 +417,8 @@ export function GameSettingsSection() {
   const setEnabled = useGameStore((s) => s.setEnabled)
   const setSoundEnabled = useGameStore((s) => s.setSoundEnabled)
   const setCompanionAuto = useGameStore((s) => s.setCompanionAuto)
+  const setThemeEffects = useGameStore((s) => s.setThemeEffects)
+  const setThemeBackground = useGameStore((s) => s.setThemeBackground)
   if (!profile) return null
   const progress = levelProgress(profile.xp)
   return (
@@ -441,10 +445,30 @@ export function GameSettingsSection() {
           </div>
         )}
         {profile.enabled && (
-          <div className="flex items-center gap-3 px-4 py-3.5">
+          <div className="flex items-center gap-3 border-b border-border-soft px-4 py-3.5">
             {profile.soundEnabled ? <Volume2 size={17} className="text-text-muted" /> : <VolumeX size={17} className="text-text-muted" />}
             <p className="flex-1 text-sm font-medium text-text">Sons do jogo</p>
             <Switch checked={profile.soundEnabled} onChange={() => setSoundEnabled(!profile.soundEnabled)} aria-label="Sons do jogo" />
+          </div>
+        )}
+        {profile.enabled && (
+          <div className="flex items-center gap-3 border-b border-border-soft px-4 py-3.5">
+            <Leaf size={17} className="text-text-muted" />
+            <div className="flex-1">
+              <p className="text-sm font-medium text-text">Decoração do tema</p>
+              <p className="text-xs text-text-faint">Plantas, trepadeiras e folhas caindo no tema game (por enquanto, na paleta padrão).</p>
+            </div>
+            <Switch checked={profile.themeEffects} onChange={() => setThemeEffects(!profile.themeEffects)} aria-label="Decoração do tema" />
+          </div>
+        )}
+        {profile.enabled && (
+          <div className="flex items-center gap-3 px-4 py-3.5">
+            <ImageIcon size={17} className="text-text-muted" />
+            <div className="flex-1">
+              <p className="text-sm font-medium text-text">Fundo ilustrado</p>
+              <p className="text-xs text-text-faint">Troca os quadradinhos do fundo do tema game por uma paisagem (por enquanto, na paleta padrão).</p>
+            </div>
+            <Switch checked={profile.themeBackground} onChange={() => setThemeBackground(!profile.themeBackground)} aria-label="Fundo ilustrado" />
           </div>
         )}
       </div>
