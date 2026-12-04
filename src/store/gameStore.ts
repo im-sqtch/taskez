@@ -485,7 +485,7 @@ export const useGameStore = create<GameState>()((set, get) => {
         setCompanionVoice(pack)
         return true
       }
-      const { data: saved } = await supabase.from('game_companion_voice').select('avatar, lines').eq('user_id', userId).eq('day', day).maybeSingle()
+      const { data: saved } = await supabase.from('game_companion_voice').select('avatar, lines').eq('user_id', userId).eq('day', day).eq('avatar', profile.avatar).maybeSingle()
       if (saved && apply(saved.avatar, saved.lines)) return
       const { data } = await supabase.functions.invoke('companion-voice', { body: { day, templates: VOICE_TEMPLATES } })
       if (data) apply(data.avatar, data.lines)
