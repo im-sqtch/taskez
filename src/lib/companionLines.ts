@@ -1,6 +1,9 @@
-// Falas prontas do companheiro do modo game: tom calmo, frases curtas, sempre
-// a partir do que está acontecendo nas tarefas. Sem IA: tudo determinístico,
-// com variação escolhida por uma "semente" (o dia, por exemplo).
+// Falas do companheiro do modo game: tom calmo, frases curtas, sempre a
+// partir do que está acontecendo nas tarefas. Cada fala sai de um modelo com
+// marcadores ({tarefa}, {xp}…) preenchidos aqui, e a variação é escolhida por
+// uma "semente" (o dia, por exemplo). A "voz do dia" (setCompanionVoice) troca
+// os modelos padrão por variações escritas pela IA na voz do companheiro: a IA
+// só vê os modelos, nunca os títulos das tarefas nem outros dados do usuário.
 
 import { dateKey, dueDateToLocalDate } from './calendar.ts'
 import { XP_BY_PRIORITY } from './game.ts'
@@ -74,8 +77,91 @@ export function summarizeTasks(tasks: CompanionTask[], now: Date): TaskSummary {
   return { overdue: overdue.sort(byPriority), today: todayList, next: upcoming[0] ?? null }
 }
 
-function pick<T>(options: T[], seed: number): T {
+function pick<T>(options: readonly T[], seed: number): T {
   return options[Math.abs(seed) % options.length]!
+}
+
+// Modelos padrão de cada fala. Os marcadores que aparecem em todas as opções
+// de uma chave são obrigatórios nas variações da IA (ver voiceSlots).
+export const VOICE_TEMPLATES = {
+  greeting_free: ['Nada marcado para hoje. Um bom dia para adiantar algo com calma.', 'O dia está livre. Se quiser, planeje a próxima tarefa comigo.'],
+  greeting_overdue_only: ['Nada vence hoje, mas {atrasadas} {esperam} por você.'],
+  greeting_today: ['Hoje você tem {hoje}.'],
+  greeting_today_overdue: ['Hoje você tem {hoje}. E {atrasadas} também.'],
+  greeting_calm: ['Sem pressa: uma de cada vez.', 'Vamos com calma.', 'Comece pela que parece mais leve.'],
+  greeting_streak: ['Sua sequência está em {dias}.'],
+  overdue_one_xp: ['{tarefa} venceu ontem. Se você já fez, marque até a meia-noite de hoje que o XP ainda vale.'],
+  overdue_one_late: ['{tarefa} ficou para trás. Ainda dá tempo de resolver, mas já sem XP. Quer abrir agora?'],
+  overdue_many: ['Você tem {atrasadas}. Que tal começar por {tarefa}?'],
+  all_done: ['Tudo em dia por aqui. Aproveite para respirar um pouco.', 'Nenhuma tarefa com prazo pela frente. Quer planejar a próxima?'],
+  suggestion: ['Uma sugestão: {tarefa}, para {quando}. Vale {xp} XP se ficar pronta no prazo.'],
+  tip_focus: ['Pausas curtas ajudam a manter o foco. Que tal uma sessão de foco agora?'],
+  tip_stretch: ['Levantar e alongar um pouco entre uma tarefa e outra faz diferença.'],
+  tip_subtasks: ['Tarefas grandes ficam mais leves quando viram subtarefas.'],
+  tip_deadline: ['Um prazo realista vale mais que um prazo apertado.'],
+  tip_stuck: ['Se algo está travado há dias, talvez ele precise ser dividido.'],
+  xp: ['+{xp} XP. Bom trabalho.', 'Mais {xp} XP. Faltam {faltam} para o nível {nivel}.', 'Feito! +{xp} XP no bolso.'],
+  level_up: ['Nível {nivel}! Agora você é {titulo}. Fico feliz em ver você crescer.'],
+  weekly_none: ['Resumo da semana: ainda nenhuma tarefa concluída. Tudo bem, a próxima semana é uma página nova.'],
+  weekly: ['Resumo da semana: {concluidas} e {xp} XP ganhos. Que tal descansar um pouco agora?'],
+  achievement: ['Conquista nova: {nome}! {descricao}'],
+  streak_safe: ['Sua sequência de {dias} está segura por um congelamento. Uma tarefa no prazo hoje mantém tudo em dia.'],
+  streak_risk: ['Sua sequência de {dias} termina hoje se nada for concluído. Uma tarefa no prazo garante mais um dia.'],
+  chest: ['Você ganhou um {bau}. Guardei aqui comigo.'],
+  chest_legendary: ['Um baú lendário! Isso é raríssimo. Guardei aqui comigo.'],
+  water: ['Que tal um gole? Você está em {copos}.', 'Hora de um copo de água. Você está em {copos}.', 'Um pouco de água agora ajuda a manter o ritmo. Você está em {copos}.'],
+} as const
+
+export type VoiceKey = keyof typeof VOICE_TEMPLATES
+export type VoicePack = Partial<Record<VoiceKey, string[]>>
+
+const SLOT = /\{(\w+)\}/g
+// Marcadores que já trazem a palavra: "{dias} dias" sairia "3 dias dias".
+const DOUBLED = /\{(dias|hoje|atrasadas|concluidas|copos)\}\s+(dias?|tarefas?|atrasadas?|conclu[ií]das?|copos?)\b/i
+
+function slotsOf(text: string): string[] {
+  return [...text.matchAll(SLOT)].map((match) => match[1]!)
+}
+
+// Marcadores permitidos (os de qualquer opção) e obrigatórios (os de todas).
+export function voiceSlots(key: VoiceKey): { allowed: string[]; required: string[] } {
+  const lists = VOICE_TEMPLATES[key].map(slotsOf)
+  const allowed = [...new Set(lists.flat())]
+  return { allowed, required: allowed.filter((slot) => lists.every((list) => list.includes(slot))) }
+}
+
+// Uma variação vale se é curta, de uma linha e usa só os marcadores certos.
+export function validVoiceLine(key: VoiceKey, text: unknown): text is string {
+  if (typeof text !== 'string' || text.length === 0 || text.length > 200 || /[\n\r]/.test(text)) return false
+  const { allowed, required } = voiceSlots(key)
+  const used = slotsOf(text)
+  if (text.replace(SLOT, '').includes('{') || text.replace(SLOT, '').includes('}') || DOUBLED.test(text)) return false
+  return used.every((slot) => allowed.includes(slot)) && required.every((slot) => used.includes(slot))
+}
+
+// Filtra o que veio da IA: chaves conhecidas e variações válidas.
+export function cleanVoicePack(value: unknown): VoicePack {
+  const pack: VoicePack = {}
+  if (!value || typeof value !== 'object') return pack
+  for (const key of Object.keys(VOICE_TEMPLATES) as VoiceKey[]) {
+    const lines = (value as Record<string, unknown>)[key]
+    if (!Array.isArray(lines)) continue
+    const valid = lines.filter((line) => validVoiceLine(key, line)).slice(0, 5)
+    if (valid.length > 0) pack[key] = valid
+  }
+  return pack
+}
+
+let voice: VoicePack | null = null
+
+// Voz do dia, escrita pela IA (null volta aos modelos padrão).
+export function setCompanionVoice(pack: VoicePack | null) {
+  voice = pack
+}
+
+function say(key: VoiceKey, slots: Record<string, string | number> = {}, seed = 0): string {
+  const options = voice?.[key]?.length ? voice[key]! : VOICE_TEMPLATES[key]
+  return pick(options, seed).replace(SLOT, (match, name: string) => (name in slots ? String(slots[name]) : match))
 }
 
 // Número estável a partir de um texto (o dia, o tipo de fala…).
@@ -131,15 +217,15 @@ export function greetingMessage({ now, firstName, tasks, streak = 0 }: Companion
   const hello = `${greeting(now)}${firstName ? `, ${firstName}` : ''}.`
   let body: string
   if (today.length === 0 && overdue.length === 0) {
-    body = pick(['Nada marcado para hoje. Um bom dia para adiantar algo com calma.', 'O dia está livre. Se quiser, planeje a próxima tarefa comigo.'], seed)
+    body = say('greeting_free', {}, seed)
   } else if (today.length === 0) {
-    body = `Nada vence hoje, mas ${plural(overdue.length, 'tarefa atrasada espera', 'tarefas atrasadas esperam')} por você.`
+    body = say('greeting_overdue_only', { atrasadas: plural(overdue.length, 'tarefa atrasada', 'tarefas atrasadas'), esperam: overdue.length === 1 ? 'espera' : 'esperam' }, seed)
   } else {
-    body = `Hoje você tem ${plural(today.length, 'tarefa', 'tarefas')}.`
-    if (overdue.length > 0) body += ` E ${plural(overdue.length, 'atrasada', 'atrasadas')} também.`
-    body += ' ' + pick(['Sem pressa: uma de cada vez.', 'Vamos com calma.', 'Comece pela que parece mais leve.'], seed)
+    const hoje = plural(today.length, 'tarefa', 'tarefas')
+    body = overdue.length > 0 ? say('greeting_today_overdue', { hoje, atrasadas: plural(overdue.length, 'atrasada', 'atrasadas') }, seed) : say('greeting_today', { hoje }, seed)
+    body += ' ' + say('greeting_calm', {}, seed)
   }
-  if (streak >= 2) body += ` Sua sequência está em ${streak} dias.`
+  if (streak >= 2) body += ' ' + say('greeting_streak', { dias: plural(streak, 'dia', 'dias') }, seed)
   const actions: CompanionAction[] = []
   if (overdue.length > 0) actions.push({ kind: 'overdue', label: 'Ver atrasadas' })
   else if (today.length > 0) actions.push({ kind: 'today', label: 'Ver as de hoje' })
@@ -152,12 +238,12 @@ export function overdueMessage({ now, tasks }: CompanionContext): CompanionMessa
   const { overdue } = summarizeTasks(tasks, now)
   if (overdue.length === 0) return null
   const first = overdue[0]!
+  const tarefa = quoted(first.title)
+  const seed = seedFrom(dateKey(now) + now.getHours())
   const text =
     overdue.length === 1
-      ? xpStillCounts(first, now)
-        ? `${quoted(first.title)} venceu ontem. Se você já fez, marque até a meia-noite de hoje que o XP ainda vale.`
-        : `${quoted(first.title)} ficou para trás. Ainda dá tempo de resolver, mas já sem XP. Quer abrir agora?`
-      : `Você tem ${plural(overdue.length, 'tarefa atrasada', 'tarefas atrasadas')}. Que tal começar por ${quoted(first.title)}?`
+      ? say(xpStillCounts(first, now) ? 'overdue_one_xp' : 'overdue_one_late', { tarefa }, seed)
+      : say('overdue_many', { atrasadas: plural(overdue.length, 'tarefa atrasada', 'tarefas atrasadas'), tarefa }, seed)
   return {
     topic: 'overdue',
     mood: 'idle',
@@ -172,58 +258,46 @@ export function suggestionMessage({ now, tasks }: CompanionContext): CompanionMe
     return {
       topic: 'allDone',
       mood: 'sleep',
-      text: pick(['Tudo em dia por aqui. Aproveite para respirar um pouco.', 'Nenhuma tarefa com prazo pela frente. Quer planejar a próxima?'], seedFrom(dateKey(now) + now.getHours())),
+      text: say('all_done', {}, seedFrom(dateKey(now) + now.getHours())),
       actions: [{ kind: 'create', label: 'Criar tarefa' }],
     }
   }
   return {
     topic: 'suggestion',
     mood: 'idle',
-    text: `Uma sugestão: ${quoted(next.title)}, para ${whenLabel(next, now)}. Vale ${XP_BY_PRIORITY[next.priority]} XP se ficar pronta no prazo.`,
+    text: say('suggestion', { tarefa: quoted(next.title), quando: whenLabel(next, now), xp: XP_BY_PRIORITY[next.priority] }, seedFrom(dateKey(now) + now.getHours())),
     actions: [{ kind: 'openTask', label: 'Abrir tarefa', taskId: next.id }],
   }
 }
 
-const TIPS = [
-  'Pausas curtas ajudam a manter o foco. Que tal uma sessão de foco agora?',
-  'Levantar e alongar um pouco entre uma tarefa e outra faz diferença.',
-  'Tarefas grandes ficam mais leves quando viram subtarefas.',
-  'Um prazo realista vale mais que um prazo apertado.',
-  'Se algo está travado há dias, talvez ele precise ser dividido.',
-]
+const TIPS = ['tip_focus', 'tip_stretch', 'tip_subtasks', 'tip_deadline', 'tip_stuck'] as const
 
 export function tipMessage(seed: number): CompanionMessage {
-  const text = pick(TIPS, seed)
-  return { topic: 'tip', mood: 'idle', text, actions: text.includes('foco') ? [{ kind: 'focus', label: 'Abrir o foco' }] : [] }
+  const key = pick(TIPS, seed)
+  return { topic: 'tip', mood: 'idle', text: say(key, {}, seed), actions: key === 'tip_focus' ? [{ kind: 'focus', label: 'Abrir o foco' }] : [] }
 }
 
 export function xpMessage(gained: number, toNext: number, nextLevel: number, seed: number): CompanionMessage {
-  const text = pick([`+${gained} XP. Bom trabalho.`, `Mais ${gained} XP. Faltam ${toNext} para o nível ${nextLevel}.`, `Feito! +${gained} XP no bolso.`], seed)
+  const text = say('xp', { xp: gained, faltam: toNext, nivel: nextLevel }, seed)
   return { topic: 'xp', mood: 'celebrate', text, actions: [] }
 }
 
 export function levelUpMessage(level: number, name: string): CompanionMessage {
-  return { topic: 'levelUp', mood: 'celebrate', text: `Nível ${level}! Agora você é ${name}. Fico feliz em ver você crescer.`, actions: [] }
+  return { topic: 'levelUp', mood: 'celebrate', text: say('level_up', { nivel: level, titulo: name }), actions: [] }
 }
 
 export function weeklyMessage(doneThisWeek: number, xpThisWeek: number): CompanionMessage {
-  const text =
-    doneThisWeek === 0
-      ? 'Resumo da semana: ainda nenhuma tarefa concluída. Tudo bem, a próxima semana é uma página nova.'
-      : `Resumo da semana: ${plural(doneThisWeek, 'tarefa concluída', 'tarefas concluídas')} e ${xpThisWeek} XP ganhos. Que tal descansar um pouco agora?`
+  const text = doneThisWeek === 0 ? say('weekly_none') : say('weekly', { concluidas: plural(doneThisWeek, 'tarefa concluída', 'tarefas concluídas'), xp: xpThisWeek })
   return { topic: 'weekly', mood: doneThisWeek > 0 ? 'celebrate' : 'idle', text, actions: [] }
 }
 
 export function achievementMessage(name: string, description: string): CompanionMessage {
-  return { topic: 'achievement', mood: 'celebrate', text: `Conquista nova: ${name}! ${description}`, actions: [{ kind: 'achievements', label: 'Ver conquistas' }] }
+  return { topic: 'achievement', mood: 'celebrate', text: say('achievement', { nome: name, descricao: description }), actions: [{ kind: 'achievements', label: 'Ver conquistas' }] }
 }
 
 // Fim do dia e a sequência ainda não contou hoje.
 export function streakRiskMessage(days: number, freezesNeeded: number): CompanionMessage {
-  const text =
-    freezesNeeded > 0
-      ? `Sua sequência de ${plural(days, 'dia', 'dias')} está segura por um congelamento. Uma tarefa no prazo hoje mantém tudo em dia.`
-      : `Sua sequência de ${plural(days, 'dia', 'dias')} termina hoje se nada for concluído. Uma tarefa no prazo garante mais um dia.`
+  const text = say(freezesNeeded > 0 ? 'streak_safe' : 'streak_risk', { dias: plural(days, 'dia', 'dias') })
   return { topic: 'streak', mood: 'idle', text, actions: [{ kind: 'today', label: 'Ver as de hoje' }] }
 }
 
@@ -231,13 +305,12 @@ const CHEST_NAMES: Record<string, string> = { common: 'baú comum', rare: 'baú 
 
 export function chestMessage(rarity: string): CompanionMessage {
   const name = CHEST_NAMES[rarity] ?? 'baú'
-  const text = rarity === 'legendary' ? `Um ${name}! Isso é raríssimo. Guardei aqui comigo.` : `Você ganhou um ${name}. Guardei aqui comigo.`
+  const text = rarity === 'legendary' ? say('chest_legendary') : say('chest', { bau: name })
   return { topic: 'chest', mood: 'celebrate', text, actions: [{ kind: 'chests', label: 'Abrir agora' }] }
 }
 
 // Lembrete de água: fora do ritmo do dia (ver behindSchedule em gameWater.ts).
 export function waterReminderMessage(cups: number, goal: number, seed: number): CompanionMessage {
-  const status = `Você está em ${cups} de ${plural(goal, 'copo', 'copos')}.`
-  const text = pick([`Que tal um gole? ${status}`, `Hora de um copo de água. ${status}`, `Um pouco de água agora ajuda a manter o ritmo. ${status}`], seed)
+  const text = say('water', { copos: `${cups} de ${plural(goal, 'copo', 'copos')}` }, seed)
   return { topic: 'water', mood: 'idle', text, actions: [{ kind: 'drink', label: 'Bebi um copo' }] }
 }

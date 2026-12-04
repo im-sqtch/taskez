@@ -104,6 +104,12 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
   const auto = profile?.companionAuto ?? true
   const onCompanionPage = location.pathname.startsWith('/companion')
   const model = profile?.avatar ?? 'broto'
+  const loadCompanionVoice = useGameStore((s) => s.loadCompanionVoice)
+  const gameOn = Boolean(profile?.enabled)
+  // Voz do dia (IA): pede ao entrar e ao trocar de companheiro.
+  useEffect(() => {
+    if (gameOn) void loadCompanionVoice()
+  }, [gameOn, model, loadCompanionVoice])
 
   const streakState = profile?.streak
   const context = useCallback(
@@ -126,6 +132,8 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
         pending.current = next
         return
       }
+      // Virou o dia com o app aberto: pede a voz nova.
+      void loadCompanionVoice()
       const today = dateKey(new Date())
       const memory = readMemory(memoryKey)
       remember({ lastShownAt: Date.now(), day: today, shownToday: (memory.day === today ? memory.shownToday ?? 0 : 0) + 1 })
@@ -134,7 +142,7 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
       setMessage(next)
       if (profile?.soundEnabled) playChirp()
     },
-    [blocked, onCompanionPage, memoryKey, remember, reduceMotion, message, profile?.soundEnabled],
+    [blocked, onCompanionPage, memoryKey, remember, reduceMotion, message, profile?.soundEnabled, loadCompanionVoice],
   )
 
   const showRef = useRef(show)
