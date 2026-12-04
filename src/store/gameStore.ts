@@ -19,6 +19,8 @@ interface GameProfileRow {
   // Colunas mais novas: podem faltar enquanto a migration não foi aplicada.
   sound_enabled?: boolean
   ai_chat?: boolean
+  theme_effects?: boolean
+  theme_background?: boolean
   avatar?: string
   companion_auto?: boolean
   streak_current?: number
@@ -107,6 +109,9 @@ export interface GameProfile {
   water: { settings: WaterSettings; streak: StreakState }
   // Conversa livre com o companheiro (IA), ligada só no banco para quem aceitou.
   aiChat: boolean
+  // Tema game: decoração animada e fundo ilustrado (ver ThemeDecor).
+  themeEffects: boolean
+  themeBackground: boolean
 }
 
 export type BuyResult = { ok: true } | { ok: false; error: 'unknown' | 'owned' | 'insufficient' | 'max_freezes' | 'network' }
@@ -154,6 +159,8 @@ interface GameState {
   setSoundEnabled: (enabled: boolean) => void
   setAvatar: (avatar: CompanionModel) => void
   setCompanionAuto: (enabled: boolean) => void
+  setThemeEffects: (enabled: boolean) => void
+  setThemeBackground: (enabled: boolean) => void
   setAccessory: (accessory: CompanionAccessory | null) => void
   setPalette: (palette: GamePalette) => void
   setSoundPack: (pack: SoundPack) => void
@@ -187,6 +194,8 @@ function mapProfile(row: GameProfileRow): GameProfile {
     xp: row.xp,
     soundEnabled: row.sound_enabled ?? true,
     aiChat: row.ai_chat ?? false,
+    themeEffects: row.theme_effects ?? true,
+    themeBackground: row.theme_background ?? false,
     avatar: isCompanionModel(row.avatar) ? row.avatar : 'broto',
     companionAuto: row.companion_auto ?? true,
     streak: {
@@ -403,6 +412,20 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (!userId || !profile) return
       set({ profile: { ...profile, companionAuto } })
       fireAndForget(supabase.from('game_profiles').update({ companion_auto: companionAuto }).eq('user_id', userId))
+    },
+
+    setThemeEffects: (themeEffects) => {
+      const { userId, profile } = get()
+      if (!userId || !profile) return
+      set({ profile: { ...profile, themeEffects } })
+      fireAndForget(supabase.from('game_profiles').update({ theme_effects: themeEffects }).eq('user_id', userId))
+    },
+
+    setThemeBackground: (themeBackground) => {
+      const { userId, profile } = get()
+      if (!userId || !profile) return
+      set({ profile: { ...profile, themeBackground } })
+      fireAndForget(supabase.from('game_profiles').update({ theme_background: themeBackground }).eq('user_id', userId))
     },
 
     setAccessory: (accessory) => {

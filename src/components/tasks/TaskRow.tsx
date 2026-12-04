@@ -17,7 +17,7 @@ export function TaskRow({ task, active, to }: { task: Task; active?: boolean; to
   const recurring = Boolean(task.recurrence ?? project?.recurrence)
 
   return (
-    <div className={cn('flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-surface-alt', active && 'bg-accent-soft')}>
+    <div data-task-row className={cn('flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-surface-alt', active && 'bg-accent-soft')}>
       <CompletionButton
         state={completionState(task)}
         onToggle={() => toggleTaskStatus(task.id)}

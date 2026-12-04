@@ -171,7 +171,57 @@ button {
   animation: game-sprite-bob 4s step-end infinite;
 }
 
+/* Decoração do tema game (ThemeDecor): folhas caindo com balanço,
+   trepadeiras e plantas balançando de leve. */
+@keyframes decor-fall {
+  from { transform: translateY(-40px); }
+  to { transform: translateY(calc(100vh + 40px)); }
+}
+
+.decor-fall {
+  animation: decor-fall var(--fall, 12s) linear forwards;
+}
+
+@keyframes decor-sway {
+  0%,
+  100% { transform: translateX(0) rotate(-22deg); }
+  50% { transform: translateX(var(--drift, 24px)) rotate(28deg); }
+}
+
+.decor-sway {
+  animation: decor-sway 3.4s ease-in-out infinite;
+}
+
+@keyframes decor-vine {
+  0%,
+  100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1.5deg); }
+}
+
+.decor-vine {
+  transform-origin: top center;
+  animation: decor-vine 7s ease-in-out infinite;
+}
+
+@keyframes decor-plant {
+  0%,
+  100% { transform: rotate(0deg); }
+  50% { transform: rotate(2.5deg); }
+}
+
+.decor-plant {
+  transform-origin: bottom left;
+  animation: decor-plant 5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .decor-fall,
+  .decor-sway,
+  .decor-vine,
+  .decor-plant {
+    animation: none;
+  }
+
   .game-pixel-shine,
   .game-sprite-frame:not([data-frame='0']) {
     display: none;
@@ -229,6 +279,63 @@ button {
     conic-gradient(var(--color-game-check) 25%, transparent 0 50%, var(--color-game-check) 0 75%, transparent 0);
   background-size: 32px 32px;
   background-attachment: fixed;
+}
+
+/* Fundo ilustrado (opção nas configurações): paisagem no lugar dos
+   quadradinhos, só no fundo do app (data-app-bg). Os cabeçalhos grudados
+   ficam lisos, da cor do céu da paisagem. Por enquanto, só a paleta padrão
+   tem a sua. */
+[data-theme='game'][data-theme-bg='on'][data-game-palette='forest'] .bg-base {
+  background-image: none;
+}
+[data-theme='game'][data-theme-bg='on'][data-game-palette='forest'] [data-app-bg].bg-base {
+  background-image: url('/themes/forest.svg');
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+}
+
+/* Folhas pousadas em alguns cards, em linhas de tarefa e no pé da sidebar
+   (ThemeDecor liga data-theme-decor e as imagens --decor-leaf-*). */
+[data-theme='game'][data-theme-decor='forest'] .ui-card:nth-of-type(4n + 2),
+[data-theme='game'][data-theme-decor='forest'] [data-task-row]:nth-child(7n + 3) {
+  position: relative;
+}
+[data-theme='game'][data-theme-decor='forest'] .ui-card:nth-of-type(4n + 2)::after,
+[data-theme='game'][data-theme-decor='forest'] [data-task-row]:nth-child(7n + 3)::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: 16px;
+  width: 14px;
+  height: 14px;
+  background: var(--decor-leaf-1) center / contain no-repeat;
+  transform: rotate(20deg);
+  pointer-events: none;
+}
+[data-theme='game'][data-theme-decor='forest'] .ui-card:nth-of-type(8n + 6)::after {
+  background-image: var(--decor-leaf-4);
+  right: auto;
+  left: 18px;
+  transform: rotate(-30deg);
+}
+[data-theme='game'][data-theme-decor='forest'] [data-task-row]:nth-child(7n + 3)::after {
+  background-image: var(--decor-leaf-3);
+  top: 2px;
+  right: 6px;
+}
+[data-theme='game'][data-theme-decor='forest'] [data-sidebar]::after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  width: 44px;
+  height: 18px;
+  background:
+    var(--decor-leaf-1) 0 6px / 12px 12px no-repeat,
+    var(--decor-leaf-2) 14px 0 / 14px 14px no-repeat,
+    var(--decor-leaf-5) 30px 6px / 11px 11px no-repeat;
+  pointer-events: none;
 }
 
 /* Títulos na fonte pixelada. */
