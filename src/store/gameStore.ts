@@ -53,7 +53,7 @@ interface WaterDayRow {
   goal_ml: number
 }
 
-export type WaterResult = 'ok' | 'cap' | 'empty' | 'error'
+export type WaterResult = 'ok' | 'cap' | 'empty' | 'closed' | 'error'
 
 export interface GameChest {
   id: string
@@ -139,6 +139,8 @@ interface GameState {
   justActivated: boolean
   // Água de hoje (null até carregar).
   waterToday: { day: string; ml: number } | null
+  // Ontem, para quem esqueceu de marcar: pode ser corrigido até começar o novo dia.
+  waterYesterday: { day: string; ml: number; goalMl: number; open: boolean; ask: boolean } | null
   // Últimos dias com registro (para o histórico da semana).
   waterDays: WaterDay[]
   load: (userId: string | null) => Promise<void>
@@ -161,6 +163,9 @@ interface GameState {
   loadWater: () => Promise<void>
   drinkWater: () => Promise<WaterResult>
   undoWater: () => Promise<WaterResult>
+  drinkWaterYesterday: () => Promise<WaterResult>
+  undoWaterYesterday: () => Promise<WaterResult>
+  startWaterDay: () => Promise<void>
   setWaterSettings: (patch: Partial<WaterSettings>) => void
 }
 
@@ -274,19 +279,34 @@ export const useGameStore = create<GameState>()((set, get) => {
   function applyWaterDay(day: WaterDay) {
     set((state) => ({
       waterToday: state.waterToday && state.waterToday.day === day.day ? { day: day.day, ml: day.ml } : state.waterToday,
+      waterYesterday:
+        state.waterYesterday && state.waterYesterday.day === day.day ? { ...state.waterYesterday, ml: day.ml, goalMl: day.goalMl } : state.waterYesterday,
       waterDays: [...state.waterDays.filter((item) => item.day !== day.day), day].sort((a, b) => a.day.localeCompare(b.day)).slice(-14),
     }))
   }
 
-  // Resposta das funções de água: { ok, day, ml, error? }.
+  // Resposta das funções de água: { ok, day, ml, yesterday?, yesterday_open?, ask_yesterday?, error? }.
   function applyWaterResult(data: unknown): WaterResult {
-    const result = data as { ok?: boolean; day?: string; ml?: number; error?: string } | null
+    const result = data as {
+      ok?: boolean
+      day?: string
+      ml?: number
+      yesterday?: { day: string; ml: number; goal_ml: number }
+      yesterday_open?: boolean
+      ask_yesterday?: boolean
+      error?: string
+    } | null
     if (!result?.day) return 'error'
     const goalMl = get().profile?.water?.settings.goalMl ?? DEFAULT_WATER.goalMl
     set({ waterToday: { day: result.day, ml: result.ml ?? 0 } })
     applyWaterDay({ day: result.day, ml: result.ml ?? 0, goalMl: get().waterDays.find((item) => item.day === result.day)?.goalMl ?? goalMl })
+    if (result.yesterday) {
+      const yesterday = result.yesterday
+      set({ waterYesterday: { day: yesterday.day, ml: yesterday.ml, goalMl: yesterday.goal_ml, open: Boolean(result.yesterday_open), ask: Boolean(result.ask_yesterday) } })
+      if (yesterday.ml > 0) applyWaterDay({ day: yesterday.day, ml: yesterday.ml, goalMl: yesterday.goal_ml })
+    }
     if (result.ok) return 'ok'
-    return result.error === 'cap' ? 'cap' : result.error === 'empty' ? 'empty' : 'error'
+    return result.error === 'cap' ? 'cap' : result.error === 'empty' ? 'empty' : result.error === 'closed' ? 'closed' : 'error'
   }
 
   return {
@@ -303,11 +323,12 @@ export const useGameStore = create<GameState>()((set, get) => {
     lastAchievement: null,
     justActivated: false,
     waterToday: null,
+    waterYesterday: null,
     waterDays: [],
 
     load: async (userId) => {
       if (get().userId === userId) return
-      set({ userId, loaded: !userId, profile: null, lastChange: null, lastCoinChange: null, achievements: [], inventory: {}, chests: [], lastChest: null, offers: [], lastAchievement: null, justActivated: false, waterToday: null, waterDays: [] })
+      set({ userId, loaded: !userId, profile: null, lastChange: null, lastCoinChange: null, achievements: [], inventory: {}, chests: [], lastChest: null, offers: [], lastAchievement: null, justActivated: false, waterToday: null, waterYesterday: null, waterDays: [] })
       if (!userId) {
         if (channel) void supabase.removeChannel(channel)
         channel = null
@@ -490,6 +511,26 @@ export const useGameStore = create<GameState>()((set, get) => {
       const { data, error } = await supabase.rpc('game_water_undo')
       if (error) return 'error'
       return applyWaterResult(data)
+    },
+
+    drinkWaterYesterday: async () => {
+      const { data, error } = await supabase.rpc('game_water_drink_yesterday')
+      if (error) return 'error'
+      return applyWaterResult(data)
+    },
+
+    undoWaterYesterday: async () => {
+      const { data, error } = await supabase.rpc('game_water_undo_yesterday')
+      if (error) return 'error'
+      return applyWaterResult(data)
+    },
+
+    // Fecha ontem: para de perguntar hoje (fica salvo na conta).
+    startWaterDay: async () => {
+      const yesterday = get().waterYesterday
+      if (yesterday) set({ waterYesterday: { ...yesterday, open: false, ask: false } })
+      const { data, error } = await supabase.rpc('game_water_start_day')
+      if (!error) applyWaterResult(data)
     },
 
     setWaterSettings: (patch) => {

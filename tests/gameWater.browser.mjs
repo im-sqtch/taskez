@@ -26,7 +26,7 @@ function baseResponses(gameProfile) {
   }
 }
 
-async function setup({ gameProfile, memory }) {
+async function setup({ gameProfile, memory, yesterdayMl }) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })
   await context.route('**/src/store/authStore.ts*', (route) => route.fulfill({
     contentType: 'application/javascript',
@@ -39,6 +39,9 @@ async function setup({ gameProfile, memory }) {
   const responses = baseResponses(gameProfile)
   // Estado de hoje, como o banco guardaria.
   const water = { ml: 0, cups: [] }
+  // Ontem (só quando o teste pede): abaixo da meta e ainda aberto.
+  const prev = yesterdayMl === undefined ? null : { ml: yesterdayMl, open: true }
+  const yesterdayJson = () => (prev ? { yesterday: { day: yesterday, ml: prev.ml, goal_ml: 2000 }, yesterday_open: prev.open, ask_yesterday: prev.open && prev.ml < 2000 } : {})
   const calls = []
   const patches = []
   await context.route('**/*.supabase.co/**', (route) => {
@@ -53,11 +56,13 @@ async function setup({ gameProfile, memory }) {
         if (water.ml + cup > 3000) result = { ok: false, error: 'cap' }
         else { water.ml += cup; water.cups.push(cup) }
       }
+      if (rpc === 'game_water_drink_yesterday') prev.ml += cup
+      if (rpc === 'game_water_start_day') prev.open = false
       if (rpc === 'game_water_undo') {
         if (water.cups.length === 0) result = { ok: false, error: 'empty' }
         else water.ml -= water.cups.pop()
       }
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...result, day: today, ml: water.ml }) })
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...result, day: today, ml: water.ml, ...yesterdayJson() }) })
     }
     if (request.method() === 'PATCH' && url.includes('/rest/v1/game_profiles')) {
       patches.push(request.postDataJSON())
@@ -140,6 +145,47 @@ try {
     assert.deepEqual(calls, [])
     assert.deepEqual(errors, [])
     console.log('PASS sem o modo: nenhum rastro da água')
+    await context.close()
+  }
+
+  {
+    // Ontem ficou em 1,5 L: o chip pergunta antes do primeiro copo de hoje.
+    const { context, page, calls, errors } = await setup({ gameProfile: { ...profile }, yesterdayMl: 1500 })
+    await page.goto(`${base}/tasks`)
+    const chip = page.getByRole('button', { name: /^Bebi um copo · 0 de 8 copos de água$/ }).filter({ visible: true }).first()
+    await chip.click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByText('Ontem ficou faltando água. Você bebeu mais e esqueceu de marcar?').waitFor()
+    await sheet.getByText('6 de 8 copos').waitFor()
+    await sheet.getByRole('button', { name: 'Marcar copos de ontem' }).click()
+    await sheet.getByRole('button', { name: /\+1 copo/ }).click()
+    await sheet.getByText('7 de 8 copos').waitFor()
+    await sheet.getByRole('button', { name: /\+1 copo/ }).click()
+    await sheet.getByText('Meta de ontem batida! +15 XP').waitFor()
+    await sheet.getByRole('button', { name: 'Pronto, começar o novo dia' }).click()
+    await sheet.waitFor({ state: 'hidden' })
+    // Depois de começar o dia, o chip volta a registrar copos de hoje.
+    await chip.click()
+    await page.getByRole('button', { name: 'Bebi um copo · 1 de 8 copos de água' }).filter({ visible: true }).first().waitFor()
+    assert.deepEqual(calls.filter((name) => name !== 'game_water_status'), ['game_water_drink_yesterday', 'game_water_drink_yesterday', 'game_water_start_day', 'game_water_drink'])
+    assert.deepEqual(errors, [])
+    console.log('PASS água de ontem: perguntar, marcar e começar o novo dia')
+    await context.close()
+  }
+
+  {
+    // Na tela do companheiro, a pergunta aparece ao entrar; "Começar o novo dia" fecha ontem.
+    const { context, page, calls, errors } = await setup({ gameProfile: { ...profile }, yesterdayMl: 0 })
+    await page.goto(`${base}/companion`)
+    const sheet = page.getByRole('dialog')
+    await sheet.getByText('Ontem ficou faltando água. Você bebeu mais e esqueceu de marcar?').waitFor()
+    await sheet.getByRole('button', { name: 'Começar o novo dia' }).click()
+    await sheet.waitFor({ state: 'hidden' })
+    await page.waitForTimeout(200)
+    assert.equal(await page.getByText('Esqueceu de marcar ontem?').count(), 0)
+    assert.ok(calls.includes('game_water_start_day'))
+    assert.deepEqual(errors, [])
+    console.log('PASS água de ontem: perguntar ao entrar e começar o novo dia')
     await context.close()
   }
 } finally {

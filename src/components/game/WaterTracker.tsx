@@ -1,5 +1,5 @@
 import { motion, useAnimationControls, useReducedMotion } from 'framer-motion'
-import { Bell, Clock, GlassWater, Minus, Plus, Settings2, Target, Undo2 } from 'lucide-react'
+import { Bell, CalendarClock, Clock, GlassWater, Minus, Plus, Settings2, Target, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PixelArtView } from '@/components/game/ItemIcon'
 import { Button } from '@/components/ui/Button'
@@ -17,13 +17,14 @@ import {
   formatWater,
   goalCups,
   hourLabel,
+  waterCap,
   WATER_GOAL_MAX,
   WATER_GOAL_MIN,
   WATER_GOAL_STEP,
   WATER_XP,
 } from '@/lib/gameWater'
 import { cn } from '@/lib/utils'
-import { useGameStore } from '@/store/gameStore'
+import { useGameStore, type WaterResult } from '@/store/gameStore'
 
 // Rastreador de água do modo game: o cantil enche a cada copo. O chip fica no
 // HUD (um toque = um copo) e a seção completa, na tela do companheiro.
@@ -49,6 +50,8 @@ export function WaterChip({ size = 'sm' }: { size?: 'sm' | 'md' }) {
   const today = useGameStore((s) => s.waterToday)
   const settings = useGameStore((s) => s.profile?.water?.settings)
   const drinkWater = useGameStore((s) => s.drinkWater)
+  const askYesterday = useGameStore((s) => Boolean(s.waterYesterday?.ask))
+  const [yesterdayOpen, setYesterdayOpen] = useState(false)
   const reduceMotion = useReducedMotion()
   const controls = useAnimationControls()
   useWaterRefresh()
@@ -59,26 +62,138 @@ export function WaterChip({ size = 'sm' }: { size?: 'sm' | 'md' }) {
   const full = !canDrink(today.ml, settings)
 
   return (
-    <motion.button
-      type="button"
-      onClick={() => {
-        if (full) return
-        if (!reduceMotion) void controls.start({ scale: [1, 1.18, 1], transition: { duration: 0.25, ease: 'easeOut' } })
-        void drinkWater()
-      }}
-      animate={controls}
-      aria-label={`Bebi um copo · ${cups} de ${goal} copos de água`}
-      title={full ? 'Limite de hoje atingido' : `Bebi um copo (${settings.cupMl} ml)`}
-      data-water-chip
-      className={cn(
-        'flex shrink-0 items-center gap-0.5 rounded-md px-1 py-0.5 font-bold transition-colors hover:bg-surface-alt',
-        size === 'md' ? 'text-sm' : 'text-xs',
-        met ? 'text-game-water' : 'text-text-muted',
-      )}
+    <>
+      <motion.button
+        type="button"
+        onClick={() => {
+          // Ontem ficou abaixo da meta: antes do primeiro copo, pergunta se faltou marcar.
+          if (askYesterday) {
+            setYesterdayOpen(true)
+            return
+          }
+          if (full) return
+          if (!reduceMotion) void controls.start({ scale: [1, 1.18, 1], transition: { duration: 0.25, ease: 'easeOut' } })
+          void drinkWater()
+        }}
+        animate={controls}
+        aria-label={`Bebi um copo · ${cups} de ${goal} copos de água`}
+        title={full ? 'Limite de hoje atingido' : `Bebi um copo (${settings.cupMl} ml)`}
+        data-water-chip
+        className={cn(
+          'flex shrink-0 items-center gap-0.5 rounded-md px-1 py-0.5 font-bold transition-colors hover:bg-surface-alt',
+          size === 'md' ? 'text-sm' : 'text-xs',
+          met ? 'text-game-water' : 'text-text-muted',
+        )}
+      >
+        <WaterDrop scale={size === 'md' ? 1.2 : 1} />
+        {cups}/{goal}
+      </motion.button>
+      <YesterdaySheet open={yesterdayOpen} onClose={() => setYesterdayOpen(false)} />
+    </>
+  )
+}
+
+// Água de ontem: quem bebeu mas não marcou a tempo lança os copos no dia
+// seguinte. Primeiro pergunta; depois mostra o cantil de ontem com +1/desfazer.
+function YesterdaySheet({ open, onClose, startEditing = false }: { open: boolean; onClose: () => void; startEditing?: boolean }) {
+  const yesterday = useGameStore((s) => s.waterYesterday)
+  const settings = useGameStore((s) => s.profile?.water?.settings)
+  const drink = useGameStore((s) => s.drinkWaterYesterday)
+  const undo = useGameStore((s) => s.undoWaterYesterday)
+  const startDay = useGameStore((s) => s.startWaterDay)
+  const [editing, setEditing] = useState(startEditing)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  // Cada abertura começa do passo pedido, sem aviso antigo.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      setEditing(startEditing)
+      setNotice(null)
+    }
+  }
+
+  if (!yesterday || !settings) return null
+  const goal = goalCups({ goalMl: yesterday.goalMl, cupMl: settings.cupMl })
+  const cups = cupsDrunk(yesterday.ml, settings.cupMl)
+  const met = yesterday.ml >= yesterday.goalMl
+  const full = yesterday.ml + settings.cupMl > waterCap(yesterday.goalMl)
+
+  async function run(action: () => Promise<WaterResult>) {
+    setBusy(true)
+    const result = await action()
+    setBusy(false)
+    setNotice(
+      result === 'cap'
+        ? 'Limite de ontem atingido: 1,5× a meta.'
+        : result === 'closed'
+          ? 'Ontem já foi fechado.'
+          : result === 'error'
+            ? 'Não foi possível registrar. Tente de novo.'
+            : null,
+    )
+  }
+
+  function finish() {
+    void startDay()
+    onClose()
+  }
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Água de ontem"
+      footer={
+        editing ? (
+          <Button fullWidth onClick={finish}>
+            Pronto, começar o novo dia
+          </Button>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <Button fullWidth icon={<CalendarClock size={16} />} onClick={() => setEditing(true)}>
+              Marcar copos de ontem
+            </Button>
+            <Button fullWidth variant="secondary" onClick={finish}>
+              Começar o novo dia
+            </Button>
+          </div>
+        )
+      }
     >
-      <WaterDrop scale={size === 'md' ? 1.2 : 1} />
-      {cups}/{goal}
-    </motion.button>
+      <div className="flex flex-col gap-4" data-water-yesterday>
+        <div className="flex items-center gap-4">
+          <WaterFlask ratio={yesterday.ml / yesterday.goalMl} scale={5} />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <p className="text-lg font-bold text-text">
+              {cups} de {goal} copos
+            </p>
+            <p className="text-xs text-text-muted">
+              {formatWater(yesterday.ml)} de {formatWater(yesterday.goalMl)} ontem
+            </p>
+            {met && <p className="text-xs font-semibold text-success">Meta de ontem batida! +{WATER_XP} XP</p>}
+          </div>
+        </div>
+        {editing ? (
+          <div className="flex gap-2">
+            <Button fullWidth icon={<GlassWater size={16} />} onClick={() => void run(drink)} disabled={busy || full}>
+              +1 copo
+            </Button>
+            <Button variant="secondary" icon={<Undo2 size={16} />} onClick={() => void run(undo)} disabled={busy || yesterday.ml === 0} aria-label="Desfazer o último copo de ontem">
+              Desfazer
+            </Button>
+          </div>
+        ) : (
+          <p className="text-sm text-text-muted">Ontem ficou faltando água. Você bebeu mais e esqueceu de marcar?</p>
+        )}
+        {notice && (
+          <p className="text-xs text-danger" role="status">
+            {notice}
+          </p>
+        )}
+      </div>
+    </Sheet>
   )
 }
 
@@ -134,9 +249,17 @@ export function WaterSection() {
   const days = useGameStore((s) => s.waterDays)
   const drinkWater = useGameStore((s) => s.drinkWater)
   const undoWater = useGameStore((s) => s.undoWater)
+  const yesterday = useGameStore((s) => s.waterYesterday)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [yesterdaySheet, setYesterdaySheet] = useState<'ask' | 'edit' | null>(null)
+  const [askedYesterday, setAskedYesterday] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   useWaterRefresh()
+  // Ao entrar na hidratação com ontem abaixo da meta, pergunta uma vez.
+  if (yesterday?.ask && !askedYesterday) {
+    setAskedYesterday(true)
+    setYesterdaySheet('ask')
+  }
   if (!water) return null
   const { settings } = water
   const ml = today?.ml ?? 0
@@ -206,6 +329,11 @@ export function WaterSection() {
           </Button>
         </div>
         {notice && <p className="text-xs text-danger" role="status">{notice}</p>}
+        {yesterday?.open && (
+          <button type="button" onClick={() => setYesterdaySheet('edit')} className="-mt-1 self-start text-xs font-semibold text-text-muted hover:text-accent">
+            Esqueceu de marcar ontem?
+          </button>
+        )}
         <div className="flex items-end justify-between gap-1.5 border-t border-border-soft pt-3" aria-label="Últimos 7 dias" role="img">
           {week.map((day) => (
             <div key={day.key} className="flex flex-1 flex-col items-center gap-1" title={day.met ? 'Meta batida' : undefined}>
@@ -218,6 +346,7 @@ export function WaterSection() {
         </div>
       </Card>
       <WaterSettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <YesterdaySheet open={yesterdaySheet !== null} startEditing={yesterdaySheet === 'edit'} onClose={() => setYesterdaySheet(null)} />
     </div>
   )
 }
