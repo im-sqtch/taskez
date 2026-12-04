@@ -119,6 +119,7 @@ try {
     await page.getByRole('heading', { name: 'Ferro' }).waitFor()
     await page.getByRole('switch', { name: 'Aparecer sozinho' }).click()
     assert.deepEqual(patches.at(-1), { companion_auto: false })
+    assert.equal(await page.locator('[data-companion-chat]').count(), 0, 'sem ai_chat, nada de conversa')
     console.log('PASS tela do companheiro: troca de modelo e aparições salvas na conta')
 
     // Desligado, não aparece nem num dia novo.
@@ -133,6 +134,50 @@ try {
     await page.getByRole('button', { name: 'Abrir companheiro' }).filter({ visible: true }).first().click()
     await page.waitForURL('**/companion')
     assert.deepEqual(errors, [])
+    await context.close()
+  }
+  {
+    // Conversa livre (só com ai_chat): sugestão enviada, resposta na tela e salva.
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await context.route('**/src/store/authStore.ts*', (route) => route.fulfill({
+      contentType: 'application/javascript',
+      body: `import { create } from '/node_modules/.vite/deps/zustand.js';
+        const user = { id: 'test-user', name: 'Teste Silva', email: 'test@example.com', avatarColor: '#123456', usageMode: 'personal', timezone: 'UTC-3' };
+        export const useAuthStore = create((set, get) => ({ currentUserId: user.id, profile: user, authReady: true, hasHydrated: true,
+          hasSeenOnboarding: true, currentUser: () => get().profile, updateProfile: async () => {} }));`,
+    }))
+    const sent = []
+    await context.route('**/*.supabase.co/**', (route) => {
+      const request = route.request()
+      const url = request.url()
+      const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
+      if (url.includes('/functions/v1/companion-chat')) {
+        const body = request.postDataJSON()
+        sent.push(body)
+        if (sent.length === 1) return json({ error: 'ai' }, 502)
+        return json({ reply: 'Comece pela proposta, ela vence hoje.', messages: [{ id: 'm1', role: 'user', text: body.message }, { id: 'm2', role: 'companion', text: 'Comece pela proposta, ela vence hoje.' }] })
+      }
+      if (url.includes('/rest/v1/game_profiles')) return json([{ enabled: true, ai_chat: true, xp: 40, sound_enabled: false, avatar: 'broto', companion_auto: false }])
+      const table = Object.keys(responses).find((name) => url.includes(`/rest/v1/${name}`))
+      return json(table && request.method() === 'GET' ? responses[table] : [])
+    })
+    const page = await context.newPage()
+    const errors = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`${base}/companion`)
+    const chat = page.locator('[data-companion-chat]')
+    await chat.getByText('Conversar com Broto').waitFor()
+    await chat.getByRole('button', { name: 'O que faço agora?' }).click()
+    // Primeira tentativa falha: aviso e o texto volta para o campo.
+    await chat.getByRole('alert').getByText('Broto não conseguiu responder agora.', { exact: false }).waitFor()
+    assert.equal(await chat.getByRole('textbox').inputValue(), 'O que faço agora?')
+    await chat.getByRole('textbox').press('Enter')
+    await chat.locator('[data-chat-role="companion"]').getByText('Comece pela proposta, ela vence hoje.').waitFor()
+    assert.equal(sent.at(-1).message, 'O que faço agora?')
+    assert.match(sent.at(-1).today, /^\d{4}-\d{2}-\d{2}$/)
+    assert.equal(await chat.locator('[data-chat-role]').count(), 2)
+    assert.deepEqual(errors, [])
+    console.log('PASS conversa livre: pergunta, erro com nova tentativa e resposta')
     await context.close()
   }
 } finally {

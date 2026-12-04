@@ -2,6 +2,7 @@ import { ArrowLeft, Check, Lock, Store } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CompanionBubble } from '@/components/game/CompanionBubble'
+import { CompanionChat } from '@/components/game/CompanionChat'
 import { useCompanionAction } from '@/components/game/companionActions'
 import { CompanionSprite } from '@/components/game/CompanionSprite'
 import { PixelIcon } from '@/components/game/PixelIcon'
@@ -126,6 +127,7 @@ export function CompanionPage() {
           </div>
         </Card>
         <CompanionBubble message={message} onAction={runAction} />
+        {profile.aiChat && <CompanionChat />}
       </div>
 
       <WaterSection />

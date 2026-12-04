@@ -18,6 +18,7 @@ interface GameProfileRow {
   xp: number
   // Colunas mais novas: podem faltar enquanto a migration não foi aplicada.
   sound_enabled?: boolean
+  ai_chat?: boolean
   avatar?: string
   companion_auto?: boolean
   streak_current?: number
@@ -104,6 +105,8 @@ export interface GameProfile {
   equipment: CompanionEquipment
   // Rastreador de água: configurações e sequência própria (sem congelamentos).
   water: { settings: WaterSettings; streak: StreakState }
+  // Conversa livre com o companheiro (IA), ligada só no banco para quem aceitou.
+  aiChat: boolean
 }
 
 export type BuyResult = { ok: true } | { ok: false; error: 'unknown' | 'owned' | 'insufficient' | 'max_freezes' | 'network' }
@@ -183,6 +186,7 @@ function mapProfile(row: GameProfileRow): GameProfile {
     enabled: row.enabled,
     xp: row.xp,
     soundEnabled: row.sound_enabled ?? true,
+    aiChat: row.ai_chat ?? false,
     avatar: isCompanionModel(row.avatar) ? row.avatar : 'broto',
     companionAuto: row.companion_auto ?? true,
     streak: {

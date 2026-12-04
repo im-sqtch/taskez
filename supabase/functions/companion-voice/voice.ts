@@ -3,38 +3,12 @@
 // A IA só recebe os modelos com marcadores ({tarefa}, {xp}…): nada de títulos
 // de tarefas, nomes ou outros dados do usuário (exigência do plano grátis).
 
+import { personaOf } from '../_shared/personas.ts'
+
 // O segundo modelo é a reserva quando o primeiro está sobrecarregado ou no limite.
 export const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
 
 export type Templates = Record<string, string[]>
-
-// Personalidade de cada companheiro: jeito de falar, imagens e expressões.
-const PERSONAS: Record<string, { name: string; persona: string }> = {
-  broto: {
-    name: 'Broto',
-    persona: 'um brotinho de planta, pequeno, gentil e curioso. Fala com encanto pelas coisas simples, com imagens de sol, chuva, raízes, sementes e folhas novas. Comemora cada avanço como "mais uma folhinha!". Frases bem curtas, às vezes com uma exclamação animada.',
-  },
-  musgo: {
-    name: 'Musgo',
-    persona: 'um mago velho e sereno, de chapéu estrelado. Fala devagar, com calma e sabedoria, usando imagens de feitiços, grimórios, poções, runas e constelações. Às vezes começa com "Hum…" ou menciona o que "os astros" dizem. Chama o usuário de "aprendiz".',
-  },
-  brasa: {
-    name: 'Brasa',
-    persona: 'uma aventureira enérgica de capuz de raposa. Fala com entusiasmo e pressa boa, com imagens de trilhas, mapas, mochila, bússola, fogueira e acampamento. Às vezes diz "Bora!" ou "Pé na trilha!".',
-  },
-  ferro: {
-    name: 'Ferro',
-    persona: 'um pequeno cavaleiro leal, cortês e um pouco solene, mas carinhoso. Fala de missões, juramentos, escudo, armadura, estandarte e castelo. Às vezes diz "Às ordens!" ou "Por honra!".',
-  },
-  lume: {
-    name: 'Lume',
-    persona: 'um mineiro trabalhador, simples e paciente, com lanterna no capacete. Fala de cavar, picareta, túneis, veios de ouro, joias escondidas e luz no caminho. Valoriza o esforço constante: "pedra por pedra".',
-  },
-  coral: {
-    name: 'Coral',
-    persona: 'uma pirata bem-humorada de bandana vermelha. Fala de mar, convés, ventos, marés, mapas do tesouro e baús. Às vezes diz "Ahoy!" ou "Ventos a favor!", sem exagerar nas gírias.',
-  },
-}
 
 const SLOT = /\{(\w+)\}/g
 // Marcadores que já trazem a palavra: "{dias} dias" sairia "3 dias dias".
@@ -68,7 +42,7 @@ export function validLine(options: string[], text: unknown): text is string {
 }
 
 export function voicePrompt(avatar: string): string {
-  const { name, persona } = PERSONAS[avatar] ?? PERSONAS.broto!
+  const { name, persona } = personaOf(avatar)
   return [
     `Você escreve as falas de ${name}, o companheiro de um app de tarefas no modo game. ${name} é ${persona}.`,
     'Você recebe um JSON: para cada chave, as falas-modelo daquela situação.',
