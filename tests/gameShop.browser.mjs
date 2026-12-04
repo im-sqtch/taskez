@@ -11,7 +11,7 @@ const responses = {
   workspace_members: [{ workspace_id: 'workspace-1', role: 'owner', workspaces: { id: 'workspace-1', name: 'Meu workspace', color: '#7c5cff', default_assignee_id: null, created_by: 'test-user', created_at: createdAt } }],
   team_members: [{ id: 'member-1', workspace_id: 'workspace-1', name: 'Teste', role: 'Organizador', avatar_color: '#123456', avatar_url: null, status: 'online', workload: 0, linked_user_id: 'test-user', created_at: createdAt }],
 }
-const PRICES = { 'accessory:mustache': 40 }
+const PRICES = { 'accessory:mustache': 40, 'music:fireplace-loop': 80 }
 
 try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
@@ -92,6 +92,20 @@ try {
   assert.deepEqual(patches.at(-1), { accessory: 'mustache' })
   assert.equal(profile.xp, 300, 'o XP não é gasto')
   console.log('PASS compra com TC, sem tocar no XP, e já usa o item')
+
+  // Música do modo foco: comprar põe a faixa na lista e já escolhe ela.
+  const playable = () => page.evaluate(async () => (await import('/src/store/pomodoroStore.ts')).playableTracks().map((track) => track.id))
+  assert.ok(!(await playable()).includes('fireplace-loop'))
+  const music = page.locator('[data-shop-item="music:fireplace-loop"]')
+  await music.getByRole('button', { name: 'Ouvir um trecho de Fireplace Loop' }).waitFor()
+  await music.getByRole('button', { name: 'Comprar' }).click()
+  await page.getByText('Custa 80 TC. Você fica com 180 TC. Ela entra na lista de músicas do modo foco.').waitFor()
+  await page.getByRole('button', { name: 'Comprar', exact: true }).last().click()
+  await music.getByText('No foco').waitFor()
+  assert.ok((await playable()).includes('fireplace-loop'))
+  assert.equal(await page.evaluate(async () => (await import('/src/store/pomodoroStore.ts')).usePomodoroStore.getState().trackId), 'fireplace-loop')
+  await page.locator('[data-shop-item="sound:harp"]').getByRole('button', { name: 'Ouvir Harpa' }).waitFor()
+  console.log('PASS música do foco comprada na loja e sons novos')
 
   // Baú guardado no companheiro: abrir mostra TC e item, e dá para equipar.
   await page.goto(`${base}/companion`)

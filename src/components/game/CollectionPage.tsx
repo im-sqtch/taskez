@@ -13,7 +13,7 @@ import { useGameStore } from '@/store/gameStore'
 // Coleção: um álbum com todos os itens do jogo, mostrando os que faltam.
 // Repetidos podem ser desmontados por 10% do valor em task coins.
 
-const ORDER: ItemCategory[] = ['weapon', 'shield', 'helmet', 'armor', 'relic', 'utility', 'companion', 'accessory', 'palette', 'sound']
+const ORDER: ItemCategory[] = ['weapon', 'shield', 'helmet', 'armor', 'relic', 'utility', 'companion', 'accessory', 'palette', 'sound', 'music']
 // O pergaminho de proteção é consumível: não entra no álbum.
 const COLLECTIBLE = GAME_ITEMS.filter((entry) => entry.category !== 'consumable')
 

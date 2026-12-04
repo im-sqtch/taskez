@@ -1,15 +1,17 @@
-import { ChevronDown, Headphones, Music, Pause, Pencil, PictureInPicture2, Play, Plus, RotateCcw, SkipBack, SkipForward, Timer, Trash2, Volume2, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, Headphones, Music, Pause, Pencil, PictureInPicture2, Play, Plus, RotateCcw, ShoppingBag, SkipBack, SkipForward, Timer, Trash2, Volume2, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { Field } from '@/components/ui/Input'
 import { DropdownMenu, MenuItem } from '@/components/ui/DropdownMenu'
 import { Switch } from '@/components/ui/Switch'
-import { FOCUS_TRACKS } from '@/lib/focusMusic'
+import { availableFocusTracks } from '@/lib/focusMusic'
 import { cn } from '@/lib/utils'
 import { openFocusPip, pipMode } from '@/lib/focusPip'
 import { renderFocusMiniPlayer } from '@/components/widgets/renderFocusMiniPlayer'
 import { parseYouTubeLink } from '@/lib/youtubeLink'
 import { useAuthStore } from '@/store/authStore'
+import { useGameStore } from '@/store/gameStore'
 import { MAX_FOCUS_TIMERS, MAX_TIMER_MINUTES, usePomodoroStore, type FocusTimerDefinition } from '@/store/pomodoroStore'
 
 const MUSIC_OPEN_KEY = 'taskez-focus-music-open'
@@ -123,7 +125,12 @@ function FocusMusic() {
     else { setLinkDraft(null); setLinkError('') }
   }
   const canSkip = source === 'lofi' || Boolean(parseYouTubeLink(youtubeUrl)?.playlistId)
-  const currentTrack = FOCUS_TRACKS.find((track) => track.id === trackId) ?? FOCUS_TRACKS[0]!
+  // No modo game, as músicas compradas na loja entram na lista.
+  const navigate = useNavigate()
+  const gameOn = useGameStore((s) => Boolean(s.profile?.enabled))
+  const inventory = useGameStore((s) => s.inventory)
+  const tracks = useMemo(() => availableFocusTracks((code) => gameOn && (inventory[code] ?? 0) > 0), [gameOn, inventory])
+  const currentTrack = tracks.find((track) => track.id === trackId) ?? tracks[0]!
 
   return (
     <section aria-label="Música de foco" className="min-w-0 rounded-xl border border-border-soft px-4 py-3">
@@ -179,9 +186,14 @@ function FocusMusic() {
                 </button>
               )}
             >
-              {(close) => FOCUS_TRACKS.map((track) => (
-                <MenuItem key={track.id} icon={<Music size={14} />} label={track.title} selected={track.id === trackId} onClick={() => { setTrack(track.id); close() }} />
-              ))}
+              {(close) => (
+                <>
+                  {tracks.map((track) => (
+                    <MenuItem key={track.id} icon={<Music size={14} />} label={track.title} selected={track.id === currentTrack.id} onClick={() => { setTrack(track.id); close() }} />
+                  ))}
+                  {gameOn && <MenuItem icon={<ShoppingBag size={14} />} label="Mais músicas na loja" onClick={() => { close(); navigate('/shop#musicas') }} />}
+                </>
+              )}
             </DropdownMenu>
           </div>
         )}

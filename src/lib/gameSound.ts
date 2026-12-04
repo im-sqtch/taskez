@@ -12,7 +12,7 @@ function audio(): AudioContext | null {
 }
 
 // Pacote de som escolhido na loja: muda o timbre de todos os sons.
-type SoundPack = 'classic' | 'bell' | 'arcade'
+type SoundPack = 'classic' | 'bell' | 'arcade' | 'marimba' | 'echo' | 'harp' | 'space'
 let pack: SoundPack = 'classic'
 
 export function setSoundPack(next: SoundPack) {
@@ -35,11 +35,45 @@ function tone(ctx: AudioContext, baseFrequency: number, start: number, baseDurat
     type = 'sawtooth'
     frequency /= 2
     volume *= 0.6
+  } else if (pack === 'marimba') {
+    // Marimba: triângulo curto e redondo, como uma batida na madeira.
+    type = 'triangle'
+    duration = Math.min(duration, 0.16)
+    volume *= 2.2
+  } else if (pack === 'harp') {
+    // Harpa: triângulo uma oitava acima, com cauda longa.
+    type = 'triangle'
+    frequency *= 2
+    duration *= 3
+    volume *= 1.8
+  } else if (pack === 'space') {
+    // Espacial: senoide que ondula (vibrato) e demora a sumir.
+    type = 'sine'
+    duration *= 2.4
+    volume *= 1.5
   }
+  play(ctx, type, frequency, start, duration, volume)
+  // Eco: o mesmo som volta duas vezes, cada vez mais baixo.
+  if (pack === 'echo') {
+    play(ctx, type, frequency, start + 0.14, duration, volume * 0.45)
+    play(ctx, type, frequency, start + 0.28, duration, volume * 0.2)
+  }
+}
+
+function play(ctx: AudioContext, type: OscillatorType, frequency: number, start: number, duration: number, volume: number) {
   const oscillator = ctx.createOscillator()
   const gain = ctx.createGain()
   oscillator.type = type
   oscillator.frequency.setValueAtTime(frequency, start)
+  if (pack === 'space') {
+    const lfo = ctx.createOscillator()
+    const depth = ctx.createGain()
+    lfo.frequency.setValueAtTime(6, start)
+    depth.gain.setValueAtTime(frequency * 0.025, start)
+    lfo.connect(depth).connect(oscillator.frequency)
+    lfo.start(start)
+    lfo.stop(start + duration + 0.02)
+  }
   gain.gain.setValueAtTime(volume, start)
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration)
   oscillator.connect(gain).connect(ctx.destination)

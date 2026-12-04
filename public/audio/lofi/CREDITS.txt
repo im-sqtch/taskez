@@ -7,7 +7,7 @@ Release: v1.0.0
 Downloads: https://github.com/btahir/open-lofi/releases/download/v1.0.0/openlofi.zip
 License: CC0 1.0 Universal (see LICENSE.txt)
 License URL: https://creativecommons.org/publicdomain/zero/1.0/
-Retrieved: 2026-11-26 (5 faixas) e 2026-11-27 (15 faixas)
+Retrieved: 2026-11-26 (5 faixas), 2026-11-27 (15 faixas) e 2026-12-04 (16 faixas da loja do modo game)
 
 Included tracks (original, unmodified MP3 recordings):
 - 2 AM Debug Loop
@@ -30,6 +30,24 @@ Included tracks (original, unmodified MP3 recordings):
 - Paper Lantern Rain
 - Teacup Morning Fog
 - Last Train Home
+
+Tracks sold in the game-mode shop (same collection and license):
+- Brushstrokes and Rain
+- Sunrise Stretch Flow
+- Porchlight Golden Hour
+- Sunset Offbeat
+- Fireplace Loop
+- Winter Turntable
+- Moon Through Bamboo
+- Deep Space Loop
+- Rain on the Boulevard
+- Saxophone in the Rain
+- Temple at Dawn
+- Rain Off the Neon Signs
+- Elevator To the Moon
+- Basement Groove 86
+- Cafe Da Tarde
+- Pixel Quest Save Point
 
 The collection's author states that these tracks were generated with Suno v5
 under a premium account and dedicated to the public domain under CC0.

@@ -10,7 +10,7 @@
 // No Chrome/Edge de computador existe a API Document Picture-in-Picture, que
 // aceita HTML de verdade: lá abrimos um mini painel com botões (ver
 // FocusMiniPlayer).
-import { FOCUS_TRACKS } from '@/lib/focusMusic'
+import { focusTrackById } from '@/lib/focusMusic'
 import { useAuthStore } from '@/store/authStore'
 import { usePomodoroStore } from '@/store/pomodoroStore'
 
@@ -57,7 +57,7 @@ export function focusSnapshot(): FocusSnapshot {
   const chosen = withState.find((item) => item.timer?.running)
     ?? withState.find((item) => item.timer && item.timer.secondsLeft > 0 && item.timer.secondsLeft < item.definition.totalSeconds)
     ?? withState[0]
-  const track = state.musicEnabled && state.musicSource === 'lofi' ? FOCUS_TRACKS.find((item) => item.id === state.trackId) : undefined
+  const track = state.musicEnabled && state.musicSource === 'lofi' ? focusTrackById(state.trackId) : undefined
   if (!chosen) return { timerId: null, name: 'Nenhum timer', secondsLeft: 0, totalSeconds: 0, running: false, trackTitle: track?.title ?? null }
   return {
     timerId: chosen.definition.id,
