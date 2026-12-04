@@ -3,7 +3,9 @@
 // (tabela game_items, 20261203130000_game_coins_chests.sql). A moeda da loja
 // é a task coin (TC), que vem dos baús.
 
-export type ItemCategory = 'weapon' | 'shield' | 'helmet' | 'armor' | 'relic' | 'utility' | 'consumable' | 'companion' | 'accessory' | 'palette' | 'sound'
+import { GAME_FOCUS_TRACKS } from './focusMusic.ts'
+
+export type ItemCategory = 'weapon' | 'shield' | 'helmet' | 'armor' | 'relic' | 'utility' | 'consumable' | 'companion' | 'accessory' | 'palette' | 'sound' | 'music'
 export type ItemRarity = 'common' | 'rare' | 'mystic' | 'legendary'
 export type EquipSlot = 'weapon' | 'shield' | 'helmet' | 'armor'
 
@@ -32,6 +34,9 @@ const item = (
   name: string,
   description: string,
 ): GameItem => ({ code, category, rarity, price, value, power, name, description, value_key: code.includes(':') ? code.split(':')[1] : code })
+
+// Músicas do modo foco vendidas na loja (lista em focusMusic.ts).
+const MUSIC_PRICES = { common: 80, rare: 150, mystic: 300 } as const
 
 export const GAME_ITEMS: GameItem[] = [
   item('weapon:oak_club', 'weapon', 'common', 40, 40, 5, 'Clava de carvalho', 'Pesada, simples e honesta.'),
@@ -80,6 +85,14 @@ export const GAME_ITEMS: GameItem[] = [
   item('palette:ocean', 'palette', 'rare', 100, 100, 0, 'Oceano', 'Tema game claro em tons de azul.'),
   item('sound:bell', 'sound', 'common', 60, 60, 0, 'Sinos', 'Sons suaves, como sininhos.'),
   item('sound:arcade', 'sound', 'common', 60, 60, 0, 'Fliperama', 'Sons mais graves e encorpados.'),
+  item('sound:marimba', 'sound', 'common', 60, 60, 0, 'Marimba', 'Batidinhas de madeira, curtas e redondas.'),
+  item('sound:echo', 'sound', 'common', 70, 70, 0, 'Eco', 'Cada som volta mais baixinho, como numa caverna.'),
+  item('sound:harp', 'sound', 'rare', 110, 110, 0, 'Harpa', 'Cordas dedilhadas que soam por mais tempo.'),
+  item('sound:space', 'sound', 'rare', 120, 120, 0, 'Espacial', 'Notas que ondulam, como num filme de ficção.'),
+  ...GAME_FOCUS_TRACKS.map((track) => {
+    const price = MUSIC_PRICES[track.rarity]
+    return item(track.code, 'music', track.rarity, price, price, 0, track.title, track.description)
+  }),
 ]
 
 export const ITEMS_BY_CODE = new Map(GAME_ITEMS.map((entry) => [entry.code, entry]))
@@ -103,6 +116,7 @@ export const CATEGORY_LABELS: Record<ItemCategory, string> = {
   accessory: 'Acessórios',
   palette: 'Paletas do tema',
   sound: 'Sons',
+  music: 'Músicas de foco',
 }
 
 export const RARITY_LABELS: Record<ItemRarity, string> = { common: 'Comum', rare: 'Raro', mystic: 'Místico', legendary: 'Lendário' }
@@ -137,14 +151,15 @@ export function equipmentPower(equipment: Equipment): number {
 }
 
 export type GamePalette = 'forest' | 'dungeon' | 'ocean'
-export type SoundPack = 'classic' | 'bell' | 'arcade'
+export const SOUND_PACKS = ['classic', 'bell', 'arcade', 'marimba', 'echo', 'harp', 'space'] as const
+export type SoundPack = (typeof SOUND_PACKS)[number]
 
 export function isGamePalette(value: unknown): value is GamePalette {
   return value === 'forest' || value === 'dungeon' || value === 'ocean'
 }
 
 export function isSoundPack(value: unknown): value is SoundPack {
-  return value === 'classic' || value === 'bell' || value === 'arcade'
+  return SOUND_PACKS.includes(value as SoundPack)
 }
 
 // Chance de cada baú por prioridade, em % (mesma tabela de game_chest_rarity).

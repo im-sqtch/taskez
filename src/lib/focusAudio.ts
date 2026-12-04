@@ -1,4 +1,4 @@
-import { FOCUS_TRACKS } from '@/lib/focusMusic'
+import { focusTrackById } from '@/lib/focusMusic'
 
 type AudioEvent = 'playing' | 'loading' | 'ended' | 'error'
 let audio: HTMLAudioElement | null = null
@@ -13,7 +13,7 @@ export function setFocusAudioListener(listener: typeof onAudioEvent) {
 
 // One player for the session, independent of dashboard/widget mounts.
 export function syncFocusAudio(trackId: string, volume: number, playing: boolean) {
-  const track = FOCUS_TRACKS.find((item) => item.id === trackId)
+  const track = focusTrackById(trackId)
   if (!track || (!audio && !playing)) return
   if (!audio) {
     audio = new Audio()

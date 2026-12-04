@@ -313,3 +313,23 @@ export const COIN_ART: PixelArt = {
   ],
   palette: { o: '#6b2412', h: '#fff6dc', y: '#f5c542', Y: '#fff06a', d: '#e0963a', t: '#a8581a', s: '#c97a2a' },
 }
+
+// Fita cassete das músicas do modo foco, na cor da raridade.
+const CASSETTE_COLORS: Record<string, string> = { common: '#8a96a8', rare: '#3c8fe0', mystic: '#9b6cff' }
+
+export function cassetteArt(rarity: string): PixelArt {
+  return {
+    rows: [
+      'oooooooooooo',
+      'oCCCCCCCCCCo',
+      'oCLLLLLLLLCo',
+      'oCLooLLooLCo',
+      'oCLooLLooLCo',
+      'oCLLLLLLLLCo',
+      'oCCCCCCCCCCo',
+      'oCCooooooCCo',
+      'oooooooooooo',
+    ],
+    palette: { o: OUTLINE, C: CASSETTE_COLORS[rarity] ?? CASSETTE_COLORS.common!, L: '#fff6dc' },
+  }
+}

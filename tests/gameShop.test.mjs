@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { ACCESSORIES, COMPANION_MODELS } from '../src/lib/companionSprites.ts'
-import { ARMOR_STYLES, HELMET_ART, ICON_ART, SHIELD_ART, WEAPON_ART, armorIcon, chestArt } from '../src/lib/gameItemArt.ts'
-import { CHEST_ODDS, GAME_ITEMS, SHOP_ITEMS, dismantleValue, equipmentPower, itemByCode } from '../src/lib/gameShop.ts'
+import { ARMOR_STYLES, HELMET_ART, ICON_ART, SHIELD_ART, WEAPON_ART, armorIcon, cassetteArt, chestArt } from '../src/lib/gameItemArt.ts'
+import { CHEST_ODDS, GAME_ITEMS, SHOP_ITEMS, dismantleValue, equipmentPower, isSoundPack, itemByCode } from '../src/lib/gameShop.ts'
+import { FOCUS_TRACKS, GAME_FOCUS_TRACKS, availableFocusTracks, nextFocusTrack } from '../src/lib/focusMusic.ts'
 
 const dir = new URL('../supabase/migrations/', import.meta.url)
 const sql = readdirSync(dir).filter((file) => file.includes('game')).sort().map((file) => readFileSync(new URL(file, dir), 'utf8')).join('\n')
 
 test('catálogo igual ao do banco', () => {
-  const rows = [...sql.matchAll(/\('([a-z_:]+)', '([a-z]+)', '([a-z]+)', (null|\d+), (\d+), (\d+)\)/g)].map((m) => ({
+  const rows = [...sql.matchAll(/\('([a-z0-9_:-]+)', '([a-z]+)', '([a-z]+)', (null|\d+), (\d+), (\d+)\)/g)].map((m) => ({
     code: m[1], category: m[2], rarity: m[3], price: m[4] === 'null' ? null : Number(m[4]), value: Number(m[5]), power: Number(m[6]),
   }))
   assert.ok(rows.length >= 40)
@@ -34,6 +35,7 @@ test('todo item tem arte, e as artes são grades retangulares', () => {
       : entry.category === 'helmet' ? HELMET_ART[entry.code]
       : entry.category === 'armor' ? (ARMOR_STYLES[entry.code] && armorIcon(ARMOR_STYLES[entry.code]))
       : ['relic', 'utility', 'consumable'].includes(entry.category) ? ICON_ART[entry.code]
+      : entry.category === 'music' ? cassetteArt(entry.rarity)
       : true
     assert.ok(art, `sem arte: ${entry.code}`)
     if (art !== true) grids.push([entry.code, art])
@@ -57,4 +59,22 @@ test('chances somam 100% e desmontar devolve 10%', () => {
   assert.equal(dismantleValue(itemByCode('weapon:short_sword')), 6)
   assert.equal(dismantleValue(itemByCode('weapon:rune_blade')), 150)
   assert.equal(equipmentPower({ weapon: 'weapon:short_sword', shield: 'shield:wooden', helmet: null }), 13)
+})
+
+test('músicas da loja têm arquivo e só entram no foco depois de compradas', () => {
+  const music = GAME_ITEMS.filter((entry) => entry.category === 'music')
+  assert.equal(music.length, GAME_FOCUS_TRACKS.length)
+  for (const entry of music) {
+    assert.ok(existsSync(new URL(`../public/audio/lofi/${entry.value_key}.mp3`, import.meta.url)), entry.code)
+    assert.ok(!FOCUS_TRACKS.some((track) => track.id === entry.value_key), `${entry.code} já é grátis`)
+  }
+  assert.deepEqual(availableFocusTracks(() => false), FOCUS_TRACKS)
+  const owned = availableFocusTracks((code) => code === 'music:cafe-da-tarde')
+  assert.equal(owned.length, FOCUS_TRACKS.length + 1)
+  assert.equal(nextFocusTrack(FOCUS_TRACKS.at(-1).id, 1, owned), 'cafe-da-tarde')
+  assert.equal(nextFocusTrack('cafe-da-tarde', 1, owned), FOCUS_TRACKS[0].id)
+})
+
+test('todo pacote de som da loja tem timbre', () => {
+  for (const entry of GAME_ITEMS.filter((item) => item.category === 'sound')) assert.ok(isSoundPack(entry.value_key), entry.code)
 })

@@ -4,7 +4,8 @@ import type { RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/
 import { fireAndForget, supabase } from '@/lib/supabase'
 import { isPostgrestQuery, sendWrite } from '@/lib/writeQueue'
 import { useAuthStore } from '@/store/authStore'
-import { FOCUS_TRACKS, nextFocusTrack } from '@/lib/focusMusic'
+import { availableFocusTracks, FOCUS_TRACKS, nextFocusTrack } from '@/lib/focusMusic'
+import { useGameStore } from '@/store/gameStore'
 import { setFocusAudioListener, syncFocusAudio } from '@/lib/focusAudio'
 import { resumeFocusYouTube, setFocusYouTubeListener, skipFocusYouTube, syncFocusYouTube } from '@/lib/focusYouTube'
 import { parseYouTubeLink } from '@/lib/youtubeLink'
@@ -465,10 +466,10 @@ export const usePomodoroStore = create<PomodoroState>()(
         return true
       },
       setYouTubeVideoCollapsed: (hidden) => set({ youtubeVideoCollapsed: hidden }),
-      setTrack: (id) => { if (FOCUS_TRACKS.some((track) => track.id === id)) set({ trackId: id, musicError: null }) },
+      setTrack: (id) => { if (playableTracks().some((track) => track.id === id)) set({ trackId: id, musicError: null }) },
       nextTrack: (direction = 1) => {
         if (get().musicSource === 'youtube') skipFocusYouTube(direction)
-        else get().setTrack(nextFocusTrack(get().trackId, direction))
+        else get().setTrack(nextFocusTrack(get().trackId, direction, playableTracks()))
       },
       setVolume: (volume) => { if (Number.isFinite(volume)) set({ volume: Math.max(0, Math.min(1, volume)) }) },
       start: (id) => {
@@ -611,6 +612,18 @@ const tickInterval = setInterval(() => {
   }
 }, 250)
 
+// Faixas que a conta pode tocar: as grátis e, no modo game, as compradas na
+// loja. Enquanto o modo ainda não carregou, a faixa escolhida vale.
+export function playableTracks() {
+  const game = useGameStore.getState()
+  return availableFocusTracks((code) => Boolean(game.profile?.enabled) && (game.inventory[code] ?? 0) > 0)
+}
+
+function playableTrackId(id: string) {
+  if (!useGameStore.getState().loaded || playableTracks().some((track) => track.id === id)) return id
+  return FOCUS_TRACKS[0]!.id
+}
+
 function syncMusic() {
   const state = usePomodoroStore.getState()
   // Timers iniciados em outro dispositivo também contam aqui, mas não ligam a
@@ -619,7 +632,7 @@ function syncMusic() {
   const playing = state.musicEnabled && hasRunningTimer && !state.musicError
   const userId = useAuthStore.getState().currentUserId
   const youtubeUrl = userId ? state.youtubeUrls[userId] ?? '' : ''
-  syncFocusAudio(state.trackId, state.volume, playing && state.musicSource === 'lofi')
+  syncFocusAudio(playableTrackId(state.trackId), state.volume, playing && state.musicSource === 'lofi')
   syncFocusYouTube(youtubeUrl, state.volume, playing && state.musicSource === 'youtube' && Boolean(youtubeUrl))
   if (!playing && !state.musicError && state.musicStatus !== 'paused') usePomodoroStore.setState({ musicStatus: 'paused' })
 }
