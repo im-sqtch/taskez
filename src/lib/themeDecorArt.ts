@@ -1,6 +1,6 @@
-// Decoração do tema game padrão (Floresta): plantas, trepadeiras e folhas em
-// pixel art, desenhadas pelo PixelArtView. Cores próprias da arte (como as dos
-// itens), iguais em qualquer paleta.
+// Decoração do tema game: Floresta (paleta padrão) e Floresta à noite.
+// Plantas, trepadeiras, folhas, cogumelos e coruja em pixel art, desenhados
+// pelo PixelArtView. Cores próprias da arte (como as dos itens).
 
 import type { PixelArt } from './gameItemArt.ts'
 
@@ -78,7 +78,10 @@ export const PLANT_SPROUT: PixelArt = {
 
 // Trepadeira pendurada do alto: caule que ondula e folhas alternadas, com
 // algumas roxas. Sempre igual para o mesmo comprimento.
-export function vineArt(length: number, seed = 1): PixelArt {
+type VinePalette = Record<'g' | 'G' | 'l' | 'p' | 'P' | 's', string>
+const DAY_VINE: VinePalette = { ...GREEN, p: PURPLE.g, P: PURPLE.G, ...STEM }
+
+export function vineArt(length: number, seed = 1, palette: VinePalette = DAY_VINE): PixelArt {
   const width = 9
   const rows = Array.from({ length }, () => Array(width).fill('.') as string[])
   let x = 4
@@ -103,14 +106,65 @@ export function vineArt(length: number, seed = 1): PixelArt {
       set(2, -1, 'l')
     }
   }
-  return { rows: rows.map((row) => row.join('')), palette: { ...GREEN, p: PURPLE.g, P: PURPLE.G, ...STEM } }
+  return { rows: rows.map((row) => row.join('')), palette }
 }
 
-// Folha pequena em SVG (data URI) para pousar nos cards via CSS.
-export function leafDataUri(index: number): string {
-  const art = leafArt(index)
+// Desenho pequeno em SVG (data URI) para pousar nos cards via CSS.
+export function artDataUri(art: PixelArt): string {
+  const width = art.rows[0]?.length ?? 0
   const rects = art.rows
     .flatMap((row, y) => [...row].map((char, x) => (char === '.' ? '' : `<rect x='${x}' y='${y}' width='1' height='1' fill='${art.palette[char]}'/>`)))
     .join('')
-  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'>${rects}</svg>`)}")`
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${width} ${art.rows.length}' shape-rendering='crispEdges'>${rects}</svg>`)}")`
+}
+
+export function leafDataUri(index: number): string {
+  return artDataUri(leafArt(index))
+}
+
+// ── Floresta à noite ─────────────────────────────────────────────────────
+// Folhagem escura, cogumelos que brilham (verde-água e lilás) e uma corujinha.
+
+const NIGHT_GREEN = { g: '#2f6a45', G: '#1f4a31', l: '#4f8f63' }
+const NIGHT_STEM = { s: '#2a3d2a' }
+const GLOW_TEAL = { c: '#7fe3d4', C: '#3fb3a6' }
+const GLOW_LILAC = { c: '#c49af0', C: '#8e62c9' }
+const MUSHROOM_STEM = { w: '#e8fff9', S: '#c9d6c0', t: '#93a38c' }
+
+export const NIGHT_FERN: PixelArt = { rows: PLANT_FERN.rows, palette: { ...NIGHT_GREEN, ...NIGHT_STEM } }
+export const NIGHT_SPROUT: PixelArt = { rows: PLANT_SPROUT.rows, palette: { ...NIGHT_GREEN, ...NIGHT_STEM } }
+
+export const NIGHT_VINE: VinePalette = { ...NIGHT_GREEN, p: GLOW_TEAL.c, P: GLOW_TEAL.C, ...NIGHT_STEM }
+
+const MUSHROOM_BIG_ROWS = ['..ccccc..', '.cwcCcwc.', 'cCcccwccC', 'CCCCCCCCC', '...SSt...', '...SSt...', '..SSSSt..']
+const MUSHROOM_SMALL_ROWS = ['.ccc.', 'cwcCc', 'CCCCC', '.SSt.', '.SSt.']
+
+export const MUSHROOM_TEAL: PixelArt = { rows: MUSHROOM_BIG_ROWS, palette: { ...GLOW_TEAL, ...MUSHROOM_STEM } }
+export const MUSHROOM_LILAC: PixelArt = { rows: MUSHROOM_BIG_ROWS, palette: { ...GLOW_LILAC, ...MUSHROOM_STEM } }
+export const MUSHROOM_SMALL_TEAL: PixelArt = { rows: MUSHROOM_SMALL_ROWS, palette: { ...GLOW_TEAL, ...MUSHROOM_STEM } }
+export const MUSHROOM_SMALL_LILAC: PixelArt = { rows: MUSHROOM_SMALL_ROWS, palette: { ...GLOW_LILAC, ...MUSHROOM_STEM } }
+
+// Folha escura, para pousar nas linhas de tarefa.
+export const NIGHT_LEAF: PixelArt = { rows: LEAF_ROWS, palette: { L: NIGHT_GREEN.l, D: NIGHT_GREEN.G } }
+
+// Corujinha num galho; a versão de olhos fechados pisca por cima.
+const OWL_ROWS = [
+  '.B......B.',
+  '.bB....Bb.',
+  '.bbbbbbbb.',
+  'bffffffffb',
+  'bfekffekfb',
+  'bfeeffeefb',
+  'bbffnnffbb',
+  'bBbbnnbbBb',
+  'bBbBbbBbBb',
+  '.bBbBBbBb.',
+  '..bbbbbb..',
+  'tTttttTttt',
+]
+const OWL_PALETTE = { b: '#7a5a3c', B: '#5a3f28', f: '#c9a77a', e: '#f2d45c', k: '#1a1410', n: '#e0a040', t: '#4a3424', T: '#33241a' }
+export const OWL: PixelArt = { rows: OWL_ROWS, palette: OWL_PALETTE }
+export const OWL_BLINK: PixelArt = {
+  rows: OWL_ROWS.map((row, index) => (index === 4 ? 'bfBBffBBfb' : index === 5 ? 'bffffffffb' : row)),
+  palette: OWL_PALETTE,
 }

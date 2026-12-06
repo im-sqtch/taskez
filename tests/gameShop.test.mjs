@@ -91,3 +91,18 @@ test('decoração do tema: plantas, trepadeiras e folhas são grades retangulare
   }
   assert.match(leafDataUri(2), /^url\("data:image\/svg\+xml,/)
 })
+
+test('decoração da floresta à noite: cogumelos, coruja, folhagem e trepadeira são grades com cores', async () => {
+  const art = await import('../src/lib/themeDecorArt.ts')
+  const arts = [art.NIGHT_FERN, art.NIGHT_SPROUT, art.NIGHT_LEAF, art.MUSHROOM_TEAL, art.MUSHROOM_LILAC, art.MUSHROOM_SMALL_TEAL, art.MUSHROOM_SMALL_LILAC, art.OWL, art.OWL_BLINK, art.vineArt(46, 1, art.NIGHT_VINE)]
+  for (const item of arts) {
+    const width = item.rows[0].length
+    for (const row of item.rows) {
+      assert.equal(row.length, width, row)
+      for (const char of row) assert.ok(char === '.' || item.palette[char], `cor "${char}"`)
+    }
+  }
+  assert.equal(art.OWL_BLINK.rows.length, art.OWL.rows.length)
+  assert.notDeepEqual(art.OWL_BLINK.rows, art.OWL.rows)
+  assert.match(art.artDataUri(art.MUSHROOM_SMALL_TEAL), /viewBox%3D'0%200%205%205'|viewBox='0 0 5 5'/)
+})

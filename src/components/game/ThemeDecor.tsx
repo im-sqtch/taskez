@@ -1,41 +1,70 @@
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { PixelArtView } from '@/components/game/ItemIcon'
-import { leafArt, leafDataUri, PLANT_FERN, PLANT_PURPLE, PLANT_SPROUT, vineArt } from '@/lib/themeDecorArt'
+import {
+  artDataUri,
+  leafArt,
+  MUSHROOM_LILAC,
+  MUSHROOM_SMALL_LILAC,
+  MUSHROOM_SMALL_TEAL,
+  MUSHROOM_TEAL,
+  NIGHT_FERN,
+  NIGHT_LEAF,
+  NIGHT_SPROUT,
+  NIGHT_VINE,
+  OWL,
+  OWL_BLINK,
+  PLANT_FERN,
+  PLANT_PURPLE,
+  PLANT_SPROUT,
+  vineArt,
+} from '@/lib/themeDecorArt'
+import type { PixelArt } from '@/lib/gameItemArt'
 import { useGameStore } from '@/store/gameStore'
 import { useThemeStore } from '@/store/themeStore'
 
-// Decoração animada do tema game padrão (Floresta): plantas saindo de trás
-// da sidebar (desktop) ou da barra inferior (celular), trepadeiras penduradas
-// nas bordas, folhas pousadas em alguns cards (CSS, data-theme-decor) e folhas
-// caindo de vez em quando. Tudo sem cliques (pointer-events-none) e, com
-// "reduzir movimento", parado e sem folhas caindo.
+// Decoração animada do tema game, por paleta. Floresta (padrão): plantas
+// saindo de trás da sidebar (desktop) ou da barra inferior (celular),
+// trepadeiras penduradas nas bordas, folhas pousadas em alguns cards (CSS,
+// data-theme-decor) e folhas caindo de vez em quando. Floresta à noite:
+// folhagem escura, cogumelos que brilham, uma corujinha que pisca e
+// vaga-lumes. Tudo sem cliques (pointer-events-none) e, com "reduzir
+// movimento", parado, sem folhas caindo nem vaga-lumes.
 
 export function ThemeDecor() {
   const theme = useThemeStore((s) => s.theme)
-  const active = useGameStore((s) => Boolean(s.profile?.enabled && s.profile.themeEffects && s.profile.palette === 'forest'))
-  if (theme !== 'game' || !active) return null
-  return <ForestDecor />
+  const palette = useGameStore((s) => (s.profile?.enabled && s.profile.themeEffects ? s.profile.palette : null))
+  if (theme !== 'game') return null
+  if (palette === 'forest') return <ForestDecor />
+  if (palette === 'night_forest') return <NightForestDecor />
+  return null
+}
+
+// Desenhos pousados nos cards, nas linhas de tarefa e no pé da sidebar (ver
+// index.css): liga data-theme-decor e as imagens --decor-leaf-1 a 5.
+function useLandings(name: string, arts: PixelArt[]) {
+  useEffect(() => {
+    const root = document.documentElement
+    root.setAttribute('data-theme-decor', name)
+    arts.forEach((art, index) => root.style.setProperty(`--decor-leaf-${index + 1}`, artDataUri(art)))
+    return () => {
+      root.removeAttribute('data-theme-decor')
+      for (let index = 1; index <= arts.length; index++) root.style.removeProperty(`--decor-leaf-${index}`)
+    }
+  }, [name, arts])
 }
 
 const VINE_LEFT = vineArt(46, 1)
 const VINE_RIGHT = vineArt(34, 4)
 const VINE_MOBILE = vineArt(26, 2)
+const FOREST_LANDINGS = [2, 3, 4, 0, 1].map(leafArt)
 
 function ForestDecor() {
   const reduceMotion = useReducedMotion()
   const sidebarRight = useSidebarRight()
 
   // Folhas pousadas nos cards e na sidebar (ver index.css).
-  useEffect(() => {
-    const root = document.documentElement
-    root.setAttribute('data-theme-decor', 'forest')
-    ;[2, 3, 4, 0, 1].forEach((leaf, index) => root.style.setProperty(`--decor-leaf-${index + 1}`, leafDataUri(leaf)))
-    return () => {
-      root.removeAttribute('data-theme-decor')
-      for (let index = 1; index <= 5; index++) root.style.removeProperty(`--decor-leaf-${index}`)
-    }
-  }, [])
+  useLandings('forest', FOREST_LANDINGS)
 
   const sway = reduceMotion ? undefined : 'decor-vine'
   const plant = reduceMotion ? undefined : 'decor-plant'
@@ -72,6 +101,142 @@ function ForestDecor() {
       {!reduceMotion && <FallingLeaves />}
     </div>
   )
+}
+
+const NIGHT_VINE_LEFT = vineArt(46, 1, NIGHT_VINE)
+const NIGHT_VINE_RIGHT = vineArt(34, 4, NIGHT_VINE)
+const NIGHT_VINE_MOBILE = vineArt(26, 2, NIGHT_VINE)
+// Cards: cogumelo verde-água e lilás; linhas de tarefa: folha escura;
+// pé da sidebar: cogumelos e folha.
+const NIGHT_LANDINGS = [MUSHROOM_SMALL_TEAL, NIGHT_LEAF, NIGHT_LEAF, MUSHROOM_SMALL_LILAC, MUSHROOM_SMALL_LILAC]
+
+function NightForestDecor() {
+  const reduceMotion = useReducedMotion()
+  const sidebarRight = useSidebarRight()
+  const tabBarHeight = useTabBarHeight()
+  useLandings('night_forest', NIGHT_LANDINGS)
+
+  const sway = reduceMotion ? undefined : 'decor-vine'
+  const plant = reduceMotion ? undefined : 'decor-plant'
+  const glow = reduceMotion ? 'decor-glow-still' : 'decor-glow'
+  return (
+    <div aria-hidden data-theme-decor-layer className="pointer-events-none">
+      {/* Desktop: folhagem e cogumelos atrás da sidebar, coruja num galho e trepadeiras. */}
+      {sidebarRight !== null && (
+        <div className="hidden lg:block">
+          <div className="fixed bottom-0 z-10 flex items-end gap-1" style={{ left: sidebarRight - 6 }}>
+            <PixelArtView art={NIGHT_FERN} scale={4} className={plant} />
+            <PixelArtView art={MUSHROOM_TEAL} scale={3} className={`${glow} decor-glow-teal`} />
+            <PixelArtView art={MUSHROOM_SMALL_LILAC} scale={3} className={`${glow} decor-glow-lilac`} />
+          </div>
+          <div className="fixed z-10" style={{ left: sidebarRight - 4, top: '44%' }}>
+            <Owl scale={3} still={Boolean(reduceMotion)} />
+          </div>
+          <div className="fixed top-0 z-10" style={{ left: sidebarRight - 13 }}>
+            <PixelArtView art={NIGHT_VINE_LEFT} scale={3} className={sway} />
+          </div>
+          <div className="fixed right-1 top-0 z-10">
+            <PixelArtView art={NIGHT_VINE_RIGHT} scale={3} className={sway} />
+          </div>
+        </div>
+      )}
+      {/* Celular: folhagem, cogumelos e a coruja atrás da barra inferior; trepadeira no canto. */}
+      <div className="lg:hidden">
+        <div className="fixed left-1 z-30" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 54px)' }}>
+          <PixelArtView art={NIGHT_FERN} scale={3} className={plant} />
+        </div>
+        {/* Cogumelos e coruja ficam sentados em cima da barra (são baixinhos). */}
+        <div className="fixed left-10 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={MUSHROOM_SMALL_TEAL} scale={3} className={`${glow} decor-glow-teal`} />
+          <PixelArtView art={NIGHT_SPROUT} scale={2} className={plant} />
+        </div>
+        <div className="fixed right-1 z-30 flex items-end gap-1" style={{ bottom: tabBarHeight - 1 }}>
+          <Owl scale={2} still={Boolean(reduceMotion)} />
+          <PixelArtView art={MUSHROOM_LILAC} scale={3} className={`${glow} decor-glow-lilac`} />
+        </div>
+        <div className="fixed right-0 z-10" style={{ top: 'env(safe-area-inset-top)' }}>
+          <PixelArtView art={NIGHT_VINE_MOBILE} scale={2} className={sway} />
+        </div>
+      </div>
+      {!reduceMotion && <Fireflies />}
+    </div>
+  )
+}
+
+// Coruja num galho que pisca de vez em quando (os olhos fechados por cima).
+function Owl({ scale, still }: { scale: number; still: boolean }) {
+  return (
+    <div data-decor-owl className="relative">
+      <PixelArtView art={OWL} scale={scale} />
+      {!still && <PixelArtView art={OWL_BLINK} scale={scale} className="decor-blink absolute inset-0" />}
+    </div>
+  )
+}
+
+interface Firefly {
+  id: number
+  x: number
+  y: number
+  dx: number
+  dy: number
+  drift: number
+  pulse: number
+  delay: number
+}
+
+// Vaga-lumes que vagam devagar e acendem e apagam, sempre os mesmos durante
+// a visita (6 no computador, 4 no celular).
+function Fireflies() {
+  const [flies] = useState<Firefly[]>(() =>
+    Array.from({ length: window.innerWidth >= 1024 ? 6 : 4 }, (_, id) => ({
+      id,
+      x: 8 + Math.random() * 84,
+      y: 30 + Math.random() * 55,
+      dx: (Math.random() < 0.5 ? -1 : 1) * (30 + Math.random() * 60),
+      dy: -(20 + Math.random() * 50),
+      drift: 14 + Math.random() * 12,
+      pulse: 2.6 + Math.random() * 2,
+      delay: -Math.random() * 20,
+    })),
+  )
+  return (
+    <>
+      {flies.map((fly) => (
+        <div
+          key={fly.id}
+          data-firefly
+          className="decor-firefly-path fixed z-30"
+          style={
+            {
+              left: `${fly.x}vw`,
+              top: `${fly.y}vh`,
+              '--fx': `${fly.dx}px`,
+              '--fy': `${fly.dy}px`,
+              '--drift-time': `${fly.drift}s`,
+              animationDelay: `${fly.delay}s`,
+            } as React.CSSProperties
+          }
+        >
+          <span className="decor-firefly" style={{ '--pulse': `${fly.pulse}s`, animationDelay: `${fly.delay}s` } as React.CSSProperties} />
+        </div>
+      ))}
+    </>
+  )
+}
+
+// Altura da barra inferior no celular (inclui a área segura do iPhone).
+function useTabBarHeight(): number {
+  const [height, setHeight] = useState(64)
+  useEffect(() => {
+    const bar = document.querySelector<HTMLElement>('[data-tab-bar]')
+    if (!bar) return
+    const update = () => setHeight(bar.offsetHeight || 64)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(bar)
+    return () => observer.disconnect()
+  }, [])
+  return height
 }
 
 // Borda direita da sidebar no desktop (muda ao recolher e expandir).

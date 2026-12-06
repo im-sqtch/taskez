@@ -456,7 +456,7 @@ export function GameSettingsSection() {
             <Leaf size={17} className="text-text-muted" />
             <div className="flex-1">
               <p className="text-sm font-medium text-text">Decoração do tema</p>
-              <p className="text-xs text-text-faint">Plantas, trepadeiras e folhas caindo no tema game (por enquanto, na paleta padrão).</p>
+              <p className="text-xs text-text-faint">Plantas, folhas caindo, vaga-lumes e outros detalhes animados (por enquanto, nas paletas Floresta e Floresta à noite).</p>
             </div>
             <Switch checked={profile.themeEffects} onChange={() => setThemeEffects(!profile.themeEffects)} aria-label="Decoração do tema" />
           </div>
@@ -466,7 +466,7 @@ export function GameSettingsSection() {
             <ImageIcon size={17} className="text-text-muted" />
             <div className="flex-1">
               <p className="text-sm font-medium text-text">Fundo ilustrado</p>
-              <p className="text-xs text-text-faint">Troca os quadradinhos do fundo do tema game por uma paisagem (por enquanto, na paleta padrão).</p>
+              <p className="text-xs text-text-faint">Troca os quadradinhos do fundo do tema game por uma paisagem (por enquanto, nas paletas Floresta e Floresta à noite).</p>
             </div>
             <Switch checked={profile.themeBackground} onChange={() => setThemeBackground(!profile.themeBackground)} aria-label="Fundo ilustrado" />
           </div>
