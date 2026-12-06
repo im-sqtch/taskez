@@ -1,5 +1,6 @@
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
+import { ForestScene } from '@/components/game/ForestScene'
 import { PixelArtView } from '@/components/game/ItemIcon'
 import {
   artDataUri,
@@ -14,19 +15,15 @@ import {
   NIGHT_VINE,
   OWL,
   OWL_BLINK,
-  PLANT_FERN,
-  PLANT_PURPLE,
-  PLANT_SPROUT,
   vineArt,
 } from '@/lib/themeDecorArt'
 import type { PixelArt } from '@/lib/gameItemArt'
 import { useGameStore } from '@/store/gameStore'
 import { useThemeStore } from '@/store/themeStore'
 
-// Decoração animada do tema game, por paleta. Floresta (padrão): plantas
-// saindo de trás da sidebar (desktop) ou da barra inferior (celular),
-// trepadeiras penduradas nas bordas, folhas pousadas em alguns cards (CSS,
-// data-theme-decor) e folhas caindo de vez em quando. Floresta à noite:
+// Decoração animada do tema game, por paleta. Floresta (padrão): animações
+// presas à paisagem do fundo (ForestScene), folhas mornas pousadas em alguns
+// cards (CSS, data-theme-decor) e caindo de vez em quando. Floresta à noite:
 // folhagem escura, cogumelos que brilham, uma corujinha que pisca e
 // vaga-lumes. Tudo sem cliques (pointer-events-none) e, com "reduzir
 // movimento", parado, sem folhas caindo nem vaga-lumes.
@@ -54,51 +51,22 @@ function useLandings(name: string, arts: PixelArt[]) {
   }, [name, arts])
 }
 
-const VINE_LEFT = vineArt(46, 1)
-const VINE_RIGHT = vineArt(34, 4)
-const VINE_MOBILE = vineArt(26, 2)
-const FOREST_LANDINGS = [2, 3, 4, 0, 1].map(leafArt)
+// Folhas mornas, que combinam com o pôr do sol do fundo.
+const FOREST_LANDINGS = [2, 3, 4, 3, 2].map(leafArt)
+const WARM_LEAVES = [2, 3, 4]
 
 function ForestDecor() {
   const reduceMotion = useReducedMotion()
-  const sidebarRight = useSidebarRight()
+  const background = useGameStore((s) => Boolean(s.profile?.themeBackground))
 
   // Folhas pousadas nos cards e na sidebar (ver index.css).
   useLandings('forest', FOREST_LANDINGS)
 
-  const sway = reduceMotion ? undefined : 'decor-vine'
-  const plant = reduceMotion ? undefined : 'decor-plant'
   return (
     <div aria-hidden data-theme-decor-layer className="pointer-events-none">
-      {/* Desktop: plantas atrás da sidebar e trepadeiras nas duas bordas. */}
-      {sidebarRight !== null && (
-        <div className="hidden lg:block">
-          <div className="fixed bottom-0 z-10 flex items-end gap-1" style={{ left: sidebarRight - 6 }}>
-            <PixelArtView art={PLANT_FERN} scale={4} className={plant} />
-            <PixelArtView art={PLANT_PURPLE} scale={3} className={plant} />
-          </div>
-          <div className="fixed top-0 z-10" style={{ left: sidebarRight - 13 }}>
-            <PixelArtView art={VINE_LEFT} scale={3} className={sway} />
-          </div>
-          <div className="fixed right-1 top-0 z-10">
-            <PixelArtView art={VINE_RIGHT} scale={3} className={sway} />
-          </div>
-        </div>
-      )}
-      {/* Celular: plantas saindo de trás da barra inferior e uma trepadeira no canto. */}
-      <div className="lg:hidden">
-        <div className="fixed left-1 z-30 flex items-end" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 54px)' }}>
-          <PixelArtView art={PLANT_FERN} scale={3} className={plant} />
-          <PixelArtView art={PLANT_SPROUT} scale={2} className={plant} />
-        </div>
-        <div className="fixed right-1 z-30 flex items-end" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 54px)' }}>
-          <PixelArtView art={PLANT_PURPLE} scale={3} className={plant} />
-        </div>
-        <div className="fixed right-0 z-10" style={{ top: 'env(safe-area-inset-top)' }}>
-          <PixelArtView art={VINE_MOBILE} scale={2} className={sway} />
-        </div>
-      </div>
-      {!reduceMotion && <FallingLeaves />}
+      {/* Sol, raios, lago, poeira, vaga-lumes e passarinhos presos à paisagem. */}
+      {background && <ForestScene still={Boolean(reduceMotion)} />}
+      {!reduceMotion && <FallingLeaves kinds={WARM_LEAVES} />}
     </div>
   )
 }
@@ -269,7 +237,7 @@ interface FallingLeaf {
 
 // Uma folha cai a cada 6 a 14 s, no máximo 3 ao mesmo tempo. Com a aba
 // escondida, não cai nada.
-function FallingLeaves() {
+function FallingLeaves({ kinds }: { kinds: number[] }) {
   const [leaves, setLeaves] = useState<FallingLeaf[]>([])
   useEffect(() => {
     let timer = 0
@@ -280,14 +248,14 @@ function FallingLeaves() {
         setLeaves((current) =>
           current.length >= 3
             ? current
-            : [...current, { id, x: 4 + Math.random() * 90, leaf: Math.floor(Math.random() * 5), duration: 9 + Math.random() * 6, drift: 18 + Math.random() * 30, scale: Math.random() < 0.5 ? 2 : 3 }],
+            : [...current, { id, x: 4 + Math.random() * 90, leaf: kinds[Math.floor(Math.random() * kinds.length)]!, duration: 9 + Math.random() * 6, drift: 18 + Math.random() * 30, scale: Math.random() < 0.5 ? 2 : 3 }],
         )
       }
       timer = window.setTimeout(spawn, 6000 + Math.random() * 8000)
     }
     timer = window.setTimeout(spawn, 2500)
     return () => window.clearTimeout(timer)
-  }, [])
+  }, [kinds])
   return (
     <>
       {leaves.map((item) => (
@@ -301,7 +269,9 @@ function FallingLeaves() {
           }}
         >
           <div className="decor-sway" style={{ '--drift': `${item.drift}px` } as React.CSSProperties}>
-            <PixelArtView art={leafArt(item.leaf)} scale={item.scale} />
+            <div className="decor-flutter" style={{ '--flutter': `${1.4 + (item.id % 3) * 0.5}s` } as React.CSSProperties}>
+              <PixelArtView art={leafArt(item.leaf)} scale={item.scale} />
+            </div>
           </div>
         </div>
       ))}

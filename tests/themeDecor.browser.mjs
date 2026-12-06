@@ -1,5 +1,6 @@
-// Decoração do tema game por paleta: Floresta à noite com cogumelos, coruja,
-// vaga-lumes e fundo próprio; com "reduzir movimento", nada de vaga-lumes;
+// Decoração do tema game por paleta: Floresta com animações presas à
+// paisagem do fundo; Floresta à noite com cogumelos, coruja, vaga-lumes e
+// fundo próprio; com "reduzir movimento", tudo parado;
 // fora das florestas, nada de decoração. Com DECOR_SHOTS=pasta, salva prints.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -44,7 +45,8 @@ async function open({ palette, viewport, reducedMotion = 'no-preference', path =
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(`${base}${path}`)
-  await page.getByText('Revisar proposta').first().waitFor()
+  if (path === '/tasks') await page.getByText('Revisar proposta').first().waitFor()
+  else await page.waitForLoadState('networkidle')
   return { context, page, errors }
 }
 
@@ -74,6 +76,28 @@ try {
     console.log('PASS Floresta à noite com reduzir movimento: tudo parado')
     await context.close()
   }
+  for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {
+    const { context, page, errors } = await open({ palette: 'forest', viewport })
+    const scene = page.locator('[data-app-bg] > [data-forest-scene]')
+    await scene.waitFor({ state: 'attached' })
+    assert.equal(await page.locator('[data-glint]').count(), 16, 'brilhos no lago')
+    const background = await page.locator('[data-app-bg]').evaluate((element) => getComputedStyle(element).backgroundImage)
+    assert.match(background, name === 'desktop' ? /forest-wide\.jpg/ : /forest-tall\.jpg/)
+    // A camada fica atrás do conteúdo: clicar numa tarefa continua funcionando.
+    assert.equal(await scene.evaluate((element) => getComputedStyle(element).pointerEvents), 'none')
+    assert.deepEqual(errors, [])
+    console.log(`PASS Floresta no ${name}: fundo e animações presas à paisagem`)
+    await context.close()
+  }
+  {
+    const { context, page, errors } = await open({ palette: 'forest', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await page.locator('[data-forest-scene]').waitFor({ state: 'attached' })
+    assert.equal(await page.locator('[data-glint]').count(), 0, 'sem brilhos com reduzir movimento')
+    assert.equal(await page.locator('[data-falling-leaf], [data-bird]').count(), 0, 'sem folhas nem passarinhos')
+    assert.deepEqual(errors, [])
+    console.log('PASS Floresta com reduzir movimento: só o brilho do sol, parado')
+    await context.close()
+  }
   {
     const { context, page, errors } = await open({ palette: 'ocean', viewport: { width: 1366, height: 820 } })
     await page.waitForTimeout(500)
@@ -82,6 +106,20 @@ try {
     assert.deepEqual(errors, [])
     console.log('PASS outras paletas continuam sem decoração')
     await context.close()
+  }
+  // Só para conferência visual (DECOR_SHOTS=pasta DECOR_PALETTES=forest,ocean):
+  // prints de cada paleta no computador e no celular.
+  if (shots) {
+    for (const palette of (process.env.DECOR_PALETTES || 'forest').split(',')) {
+      for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {
+        for (const path of ['/tasks', '/dashboard']) {
+          const { context, page } = await open({ palette, viewport, path })
+          await page.waitForTimeout(Number(process.env.DECOR_WAIT || 2500))
+          await page.screenshot({ path: join(shots, `${palette}-${name}${path.replace('/', '-')}.png`) })
+          await context.close()
+        }
+      }
+    }
   }
 } finally {
   await browser.close()

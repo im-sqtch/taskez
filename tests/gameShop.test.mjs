@@ -79,9 +79,9 @@ test('todo pacote de som da loja tem timbre', () => {
   for (const entry of GAME_ITEMS.filter((item) => item.category === 'sound')) assert.ok(isSoundPack(entry.value_key), entry.code)
 })
 
-test('decoração do tema: plantas, trepadeiras e folhas são grades retangulares com cores', async () => {
-  const { PLANT_FERN, PLANT_PURPLE, PLANT_SPROUT, leafArt, vineArt, leafDataUri } = await import('../src/lib/themeDecorArt.ts')
-  const arts = [PLANT_FERN, PLANT_PURPLE, PLANT_SPROUT, vineArt(46, 1), vineArt(34, 4), vineArt(26, 2), ...[0, 1, 2, 3, 4].map(leafArt)]
+test('decoração do tema: passarinho, plantas, trepadeiras e folhas são grades retangulares com cores', async () => {
+  const { BIRD, PLANT_SPROUT, NIGHT_FERN, leafArt, vineArt, leafDataUri } = await import('../src/lib/themeDecorArt.ts')
+  const arts = [BIRD, ...BIRD.frames.map((rows) => ({ ...BIRD, rows })), PLANT_SPROUT, NIGHT_FERN, vineArt(46, 1), vineArt(34, 4), vineArt(26, 2), ...[0, 1, 2, 3, 4].map(leafArt)]
   for (const art of arts) {
     const width = art.rows[0].length
     for (const row of art.rows) {

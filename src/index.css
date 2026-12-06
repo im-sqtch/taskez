@@ -214,6 +214,118 @@ button {
   animation: decor-plant 5s ease-in-out infinite;
 }
 
+/* Folha girando no ar enquanto cai (vira de lado e volta). */
+@keyframes decor-flutter {
+  0%,
+  100% { transform: scaleX(1); }
+  50% { transform: scaleX(-0.35); }
+}
+
+.decor-flutter {
+  animation: decor-flutter var(--flutter, 1.8s) ease-in-out infinite;
+}
+
+/* Floresta: animações presas à paisagem do fundo (ForestScene). A camada
+   fica dentro do [data-app-bg], atrás do conteúdo. */
+[data-theme='game'][data-theme-decor='forest'] [data-app-bg] {
+  position: relative;
+  isolation: isolate;
+}
+
+/* O sol respira: o halo cresce e clareia devagar. */
+@keyframes decor-sun {
+  0%,
+  100% { transform: scale(0.92); opacity: 0.55; }
+  50% { transform: scale(1.06); opacity: 0.85; }
+}
+
+.decor-sun,
+.decor-sun-still {
+  background: radial-gradient(circle, rgb(255 236 186 / 0.75) 0%, rgb(255 214 140 / 0.35) 22%, rgb(255 196 120 / 0.12) 45%, transparent 68%);
+  mix-blend-mode: screen;
+}
+
+.decor-sun {
+  animation: decor-sun 7s ease-in-out infinite;
+}
+
+.decor-sun-still {
+  opacity: 0.7;
+}
+
+/* Raios de luz em leque, girando devagar e respirando junto com o sol
+   (a camada de fora corta a metade de baixo). */
+@keyframes decor-rays {
+  from { transform: rotate(0deg); opacity: 0.55; }
+  50% { opacity: 0.9; }
+  to { transform: rotate(360deg); opacity: 0.55; }
+}
+
+.decor-rays {
+  background: repeating-conic-gradient(from 0deg, rgb(255 228 168 / 0.2) 0deg 5deg, transparent 9deg 19deg, rgb(255 228 168 / 0.12) 22deg 25deg, transparent 29deg 40deg);
+  mask-image: radial-gradient(circle, black 4%, rgb(0 0 0 / 0.5) 22%, transparent 50%);
+  mix-blend-mode: screen;
+  animation: decor-rays 240s linear infinite;
+}
+
+/* Brilho na água: um risco claro que acende e apaga. */
+@keyframes decor-glint {
+  0%,
+  100% { opacity: 0; transform: scaleX(0.4); }
+  45%,
+  55% { opacity: 0.95; transform: scaleX(1); }
+}
+
+.decor-glint {
+  background: rgb(255 240 196);
+  box-shadow: 0 0 6px 1px rgb(255 214 140 / 0.5);
+  opacity: 0;
+  animation: decor-glint var(--glint-time, 3s) ease-in-out infinite;
+}
+
+/* Poeira dourada subindo devagar na luz. */
+@keyframes decor-mote {
+  0% { opacity: 0; transform: translate(0, 0); }
+  25%,
+  70% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(var(--mx), var(--my)); }
+}
+
+.decor-mote {
+  background: rgb(255 236 186);
+  box-shadow: 0 0 4px 1px rgb(255 214 140 / 0.6);
+  opacity: 0;
+  animation: decor-mote var(--mote-time, 12s) ease-in-out infinite;
+}
+
+/* Vaga-lume de fim de tarde: luz mais morna que o da noite. */
+.decor-firefly.decor-firefly-warm {
+  width: 3px;
+  height: 3px;
+  background: rgb(255 226 140);
+  box-shadow: 0 0 6px 2px rgb(255 196 100 / 0.55);
+}
+
+/* Bando de passarinhos cruzando o céu, subindo e descendo de leve. */
+@keyframes decor-bird {
+  from { transform: translateX(var(--from)); }
+  to { transform: translateX(var(--to)); }
+}
+
+.decor-bird {
+  animation: decor-bird var(--fly, 28s) linear forwards;
+}
+
+@keyframes decor-bird-bob {
+  0%,
+  100% { translate: 0 0; }
+  50% { translate: 0 -10px; }
+}
+
+.decor-bird-bob {
+  animation: decor-bird-bob 6s ease-in-out infinite;
+}
+
 /* Floresta à noite: cogumelos que brilham, coruja que pisca e vaga-lumes. */
 .decor-glow-teal { --glow: rgb(127 227 212 / 0.6); }
 .decor-glow-lilac { --glow: rgb(196 154 240 / 0.55); }
@@ -275,6 +387,13 @@ button {
   .decor-sway,
   .decor-vine,
   .decor-plant,
+  .decor-flutter,
+  .decor-sun,
+  .decor-rays,
+  .decor-glint,
+  .decor-mote,
+  .decor-bird,
+  .decor-bird-bob,
   .decor-glow,
   .decor-blink,
   .decor-firefly-path,
@@ -349,10 +468,18 @@ button {
   background-image: none;
 }
 [data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest']) [data-app-bg].bg-base {
-  background-image: url('/themes/forest.svg');
+  /* Um véu da cor da base por cima da paisagem, para o texto ficar legível. */
+  --bg-veil: color-mix(in srgb, var(--color-base) 30%, transparent);
+  background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/forest-tall.jpg');
   background-size: cover;
   background-position: center bottom;
   background-repeat: no-repeat;
+}
+/* No computador, a versão horizontal da mesma paisagem. */
+@media (min-width: 1024px) {
+  [data-theme='game'][data-theme-bg='on'][data-game-palette='forest'] [data-app-bg].bg-base {
+    background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/forest-wide.jpg');
+  }
 }
 [data-theme='game'][data-theme-bg='on'][data-game-palette='night_forest'] [data-app-bg].bg-base {
   background-image: url('/themes/night_forest.svg');
