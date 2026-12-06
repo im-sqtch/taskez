@@ -386,7 +386,7 @@ button {
 }
 [data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest']) [data-app-bg].bg-base {
   /* Um véu da cor da base por cima da paisagem, para o texto ficar legível. */
-  --bg-veil: color-mix(in srgb, var(--color-base) 40%, transparent);
+  --bg-veil: color-mix(in srgb, var(--color-base) 30%, transparent);
   background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/forest-tall.jpg');
   background-size: cover;
   background-position: center bottom;
