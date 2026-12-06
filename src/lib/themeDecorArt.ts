@@ -434,3 +434,97 @@ export const BAT: PixelArt = {
   ],
   palette: { b: '#2a2230', e: '#e8c84c' },
 }
+
+// Oceano: praia à noite com ondas que brilham. Mata escura com brilhos
+// ciano, folhas de coqueiro, conchas, estrela-do-mar e pedras azuladas.
+const JUNGLE = { g: '#2c5a52', G: '#1c3d3a', l: '#3f7d70' }
+const SEA_GLOW = { c: '#7fe8f5', C: '#34b6e8' }
+const SHORE_ROCK = { s: '#3a4f8a', S: '#26356a', t: '#5a73b8' }
+
+export const OCEAN_VINE: VinePalette = { ...JUNGLE, p: SEA_GLOW.c, P: SEA_GLOW.C, s: '#24433d', w: '#d8fbff', y: SEA_GLOW.c }
+const KELP_LEAF: PixelArt = { rows: LEAF_ROWS, palette: { L: JUNGLE.l, l: '#5fa892', D: JUNGLE.G } }
+const KELP_LEAF_GLOW: PixelArt = { rows: LEAF_ROWS, palette: { L: SEA_GLOW.C, l: SEA_GLOW.c, D: '#1f6f8f' } }
+
+// Concha em leque (rosada) e estrela-do-mar (coral).
+export const SHELL: PixelArt = {
+  rows: ['..wpwpw..', '.wpPpPpw.', 'wpPwpwPpw', 'pPwpPpwPp', '.pPpPpPp.', '..PpPpP..', '...PPP...'],
+  palette: { w: '#fbe3dc', p: '#f0a8a0', P: '#c8726e' },
+}
+export const SHELL_SMALL: PixelArt = { rows: ['.wpw.', 'wpPpw', 'pPpPp', '.PPP.'], palette: SHELL.palette }
+export const STARFISH: PixelArt = {
+  rows: ['....o....', '....o....', '...oOo...', 'ooooOoooo', '.oOOyOOo.', '..oOOOo..', '..oO.Oo..', '.oO...Oo.', '.o.....o.'],
+  palette: { o: '#f2876a', O: '#c9583f', y: '#ffd27a' },
+}
+export const STARFISH_SMALL: PixelArt = { rows: ['..o..', 'ooOoo', '.oyo.', 'o...o'], palette: STARFISH.palette }
+
+// Pedras azuladas da beira-mar, com alga.
+export const SHORE_ROCKS: PixelArt = { rows: RUBBLE.rows, palette: { ...SHORE_ROCK, g: JUNGLE.l, G: JUNGLE.G, l: SEA_GLOW.C } }
+
+// Folhas de coqueiro entrando pelo canto de cima à direita: folhas
+// compridas que caem em arco, com folíolos pendurados dos dois lados.
+function palmCornerArt(): PixelArt {
+  const width = 48
+  const height = 30
+  const art = grid(width, height)
+  // Ângulo inicial (graus; 180 é para a esquerda, 90 para baixo), comprimento e quanto cai.
+  const fronds: Array<[number, number, number]> = [
+    [172, 44, 1.6],
+    [150, 30, 1.8],
+    [118, 20, 1.2],
+  ]
+  const rad = (deg: number) => (deg * Math.PI) / 180
+  for (const [start, length, droop] of fronds) {
+    let x = width - 1
+    let y = 0
+    let angle = start
+    for (let k = 0; k < length; k++) {
+      x += Math.cos(rad(angle))
+      y += Math.sin(rad(angle))
+      // A folha vai caindo para baixo.
+      angle = Math.max(95, angle - droop * (k / length) * 2.4)
+      art.set(x, y, 's')
+      if (k > 1 && k % 2 === 0) {
+        const size = Math.max(1, Math.round(6 * (1 - k / length) + 1))
+        for (const side of [-1, 1]) {
+          const dir = angle + side * 62
+          for (let d = 1; d <= size; d++) {
+            const char = d === size ? 'l' : side < 0 ? 'G' : 'g'
+            art.set(x + Math.cos(rad(dir)) * d, y + Math.abs(Math.sin(rad(dir))) * d, char, false)
+          }
+        }
+      }
+    }
+  }
+  return { rows: art.rows(), palette: { s: '#3a5a32', g: JUNGLE.l, G: JUNGLE.g, l: '#5fa892' } }
+}
+export const PALM_CORNER: PixelArt = palmCornerArt()
+
+// Bolhas (anel com brilho) e coroa do perfil: um pouco de alga subindo
+// por baixo e bolhas soltas pelos lados e em cima.
+const BUBBLE_PALETTE = { b: '#8fdff2', w: '#ffffff', B: '#4fb8d8' }
+export const BUBBLE: PixelArt = { rows: ['.bbb.', 'bw..b', 'b...B', 'b..BB', '.BBB.'], palette: BUBBLE_PALETTE }
+const BUBBLE_SMALL: PixelArt = { rows: ['.bb.', 'bw.B', 'b..B', '.BB.'], palette: BUBBLE_PALETTE }
+function oceanWreathArt(): PixelArt {
+  const size = 44
+  const center = size / 2
+  const parts: Part[] = []
+  const around = (angle: number, radius: number, art: PixelArt, flip = false) => {
+    const rad = (angle * Math.PI) / 180
+    const half = (art.rows[0]!.length - 1) / 2
+    parts.push({ art, x: Math.round(center + Math.sin(rad) * radius - half), y: Math.round(center - Math.cos(rad) * radius - half), flip })
+  }
+  // Alga só na parte de baixo.
+  ;[130, 155, 180].forEach((angle, index) => {
+    around(angle, 18, index % 2 ? KELP_LEAF_GLOW : KELP_LEAF)
+    if (angle < 180) around(-angle, 18, index % 2 ? KELP_LEAF_GLOW : KELP_LEAF, true)
+  })
+  // Bolhas de tamanhos variados subindo pelos lados.
+  const bubbles: Array<[number, number, boolean]> = [[102, 19, true], [80, 19, false], [60, 18, true], [40, 19, false], [22, 18, false]]
+  for (const [angle, radius, big] of bubbles) {
+    around(angle, radius, big ? BUBBLE : BUBBLE_SMALL)
+    around(-angle - 6, radius - 1, big ? BUBBLE_SMALL : BUBBLE)
+  }
+  return compose(size, size, parts)
+}
+export const OCEAN_WREATH: PixelArt = oceanWreathArt()
+export const OCEAN_SPRIG: PixelArt = sprigArt([KELP_LEAF, KELP_LEAF_GLOW, KELP_LEAF_GLOW, KELP_LEAF])

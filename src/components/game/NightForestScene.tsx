@@ -127,7 +127,7 @@ function SceneLayer({ host, still }: { host: HTMLElement; still: boolean }) {
 
 // Uma estrela cadente a cada 18 a 35 s, na metade de cima do céu. Com a aba
 // escondida, não sai nenhuma.
-function ShootingStars({ top, bottom, width }: { top: number; bottom: number; width: number }) {
+export function ShootingStars({ top, bottom, width }: { top: number; bottom: number; width: number }) {
   const [star, setStar] = useState<{ id: number; x: number; y: number; toLeft: boolean } | null>(null)
   useEffect(() => {
     let timer = 0

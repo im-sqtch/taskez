@@ -1,4 +1,4 @@
-// Decoração do tema game por paleta: Floresta, Floresta à noite e Masmorra com
+// Decoração do tema game por paleta: Floresta, Floresta à noite, Masmorra e Oceano com
 // animações presas à paisagem do fundo e enfeites (TEMAS.md); com "reduzir movimento", tudo parado;
 // nas demais paletas, nada de decoração. Com DECOR_SHOTS=pasta, salva prints.
 import assert from 'node:assert/strict'
@@ -104,6 +104,31 @@ try {
     await context.close()
   }
   for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {
+    const { context, page, errors } = await open({ palette: 'ocean', viewport })
+    const scene = page.locator('[data-app-bg] > [data-ocean-scene]')
+    await scene.waitFor({ state: 'attached' })
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme-decor')), 'ocean')
+    assert.equal(await page.locator('[data-glint]').count(), 14, 'reflexo da lua no mar')
+    assert.equal(await page.locator('[data-foam]').count(), 12, 'espuma das ondas')
+    assert.equal(await page.locator('[data-sparkle]').count(), 16, 'brilhos na areia')
+    assert.equal(await page.locator('[data-star]').count(), 18, 'estrelas')
+    assert.equal(await page.locator('[data-ocean-ornaments]').count(), 1, 'cipó, coqueiro, conchas e estrela-do-mar')
+    const background = await page.locator('[data-app-bg]').evaluate((element) => getComputedStyle(element).backgroundImage)
+    assert.match(background, name === 'desktop' ? /ocean-wide\.jpg/ : /ocean-tall\.jpg/)
+    assert.equal(await scene.evaluate((element) => getComputedStyle(element).pointerEvents), 'none')
+    assert.deepEqual(errors, [])
+    console.log(`PASS Oceano no ${name}: praia, lua, ondas e enfeites`)
+    await context.close()
+  }
+  {
+    const { context, page, errors } = await open({ palette: 'ocean', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await page.locator('[data-ocean-scene]').waitFor({ state: 'attached' })
+    assert.equal(await page.locator('[data-glint], [data-foam], [data-sparkle], [data-star], [data-sea-glow], [data-shooting-star], .decor-vine, .decor-plant').count(), 0, 'praia parada')
+    assert.deepEqual(errors, [])
+    console.log('PASS Oceano com reduzir movimento: só o brilho da lua, parado')
+    await context.close()
+  }
+  for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {
     const { context, page, errors } = await open({ palette: 'forest', viewport })
     const scene = page.locator('[data-app-bg] > [data-forest-scene]')
     await scene.waitFor({ state: 'attached' })
@@ -126,7 +151,7 @@ try {
     await context.close()
   }
   {
-    const { context, page, errors } = await open({ palette: 'ocean', viewport: { width: 1366, height: 820 } })
+    const { context, page, errors } = await open({ palette: 'moonlight', viewport: { width: 1366, height: 820 } })
     await page.waitForTimeout(500)
     assert.equal(await page.locator('[data-theme-decor-layer]').count(), 0)
     assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-theme-decor')), false)
