@@ -2,6 +2,7 @@ import { useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ForestScene } from '@/components/game/ForestScene'
+import { NightForestScene } from '@/components/game/NightForestScene'
 import { useAppBg } from '@/components/game/useAppBg'
 import { PixelArtView } from '@/components/game/ItemIcon'
 import {
@@ -20,11 +21,15 @@ import {
   MUSHROOM_SMALL_LILAC,
   MUSHROOM_SMALL_TEAL,
   MUSHROOM_TEAL,
+  NIGHT_BRANCH,
+  NIGHT_BRANCH_DROP,
   NIGHT_FERN,
   NIGHT_LEAF,
+  NIGHT_SPRIG,
   NIGHT_SPROUT,
   NIGHT_VINE,
   OWL,
+  NIGHT_WREATH,
   OWL_BLINK,
   vineArt,
 } from '@/lib/themeDecorArt'
@@ -62,13 +67,26 @@ function useLandings(name: string, arts: PixelArt[]) {
   }, [name, arts])
 }
 
+// Coroa atrás da foto do perfil e raminhos atrás dos botões de criar
+// (index.css, --decor-wreath e --decor-sprig).
+function usePieces(pieces: { wreath: string; sprig: string }) {
+  useEffect(() => {
+    const root = document.documentElement
+    root.style.setProperty('--decor-wreath', pieces.wreath)
+    root.style.setProperty('--decor-sprig', pieces.sprig)
+    return () => {
+      root.style.removeProperty('--decor-wreath')
+      root.style.removeProperty('--decor-sprig')
+    }
+  }, [pieces])
+}
+
 // Folhas mornas, que combinam com o pôr do sol do fundo; num card a cada
 // oito, um cogumelo em pé na borda.
 const FOREST_LANDINGS = [leafArt(2), leafArt(3), leafArt(4), MUSHROOM_SMALL_RED, leafArt(2), leafArt(0)]
 const WARM_LEAVES = [2, 3, 4]
 const FOREST_VINE = vineArt(46, 2, AUTUMN_VINE)
 const FOREST_VINE_MOBILE = vineArt(30, 3, AUTUMN_VINE)
-// Coroa atrás da foto do perfil e raminhos atrás dos botões de criar (index.css).
 const FOREST_PIECES = { wreath: artDataUri(AUTUMN_WREATH), sprig: artDataUri(AUTUMN_SPRIG) }
 
 function ForestDecor() {
@@ -77,15 +95,7 @@ function ForestDecor() {
 
   // Folhas pousadas nos cards e na sidebar (ver index.css).
   useLandings('forest', FOREST_LANDINGS)
-  useEffect(() => {
-    const root = document.documentElement
-    root.style.setProperty('--decor-wreath', FOREST_PIECES.wreath)
-    root.style.setProperty('--decor-sprig', FOREST_PIECES.sprig)
-    return () => {
-      root.style.removeProperty('--decor-wreath')
-      root.style.removeProperty('--decor-sprig')
-    }
-  }, [])
+  usePieces(FOREST_PIECES)
 
   return (
     <div aria-hidden data-theme-decor-layer className="pointer-events-none">
@@ -157,61 +167,95 @@ function ForestOrnaments({ still }: { still: boolean }) {
 }
 
 const NIGHT_VINE_LEFT = vineArt(46, 1, NIGHT_VINE)
-const NIGHT_VINE_RIGHT = vineArt(34, 4, NIGHT_VINE)
-const NIGHT_VINE_MOBILE = vineArt(26, 2, NIGHT_VINE)
+const NIGHT_VINE_MOBILE = vineArt(30, 2, NIGHT_VINE)
 // Cards: cogumelo verde-água e lilás; linhas de tarefa: folha escura;
 // pé da sidebar: cogumelos e folha.
 const NIGHT_LANDINGS = [MUSHROOM_SMALL_TEAL, NIGHT_LEAF, NIGHT_LEAF, MUSHROOM_SMALL_LILAC, MUSHROOM_SMALL_LILAC]
+const NIGHT_PIECES = { wreath: artDataUri(NIGHT_WREATH), sprig: artDataUri(NIGHT_SPRIG) }
 
 function NightForestDecor() {
   const reduceMotion = useReducedMotion()
-  const sidebarRight = useSidebarRight()
-  const tabBarHeight = useTabBarHeight()
+  const background = useGameStore((s) => Boolean(s.profile?.themeBackground))
   useLandings('night_forest', NIGHT_LANDINGS)
-
-  const sway = reduceMotion ? undefined : 'decor-vine'
-  const plant = reduceMotion ? undefined : 'decor-plant'
-  const glow = reduceMotion ? 'decor-glow-still' : 'decor-glow'
+  usePieces(NIGHT_PIECES)
   return (
     <div aria-hidden data-theme-decor-layer className="pointer-events-none">
-      {/* Desktop: folhagem e cogumelos atrás da sidebar, coruja num galho e trepadeiras. */}
-      {sidebarRight !== null && (
-        <div className="hidden lg:block">
-          <div className="fixed bottom-0 z-10 flex items-end gap-1" style={{ left: sidebarRight - 6 }}>
-            <PixelArtView art={NIGHT_FERN} scale={4} className={plant} />
-            <PixelArtView art={MUSHROOM_TEAL} scale={3} className={`${glow} decor-glow-teal`} />
-            <PixelArtView art={MUSHROOM_SMALL_LILAC} scale={3} className={`${glow} decor-glow-lilac`} />
+      {/* Estrelas, Via Láctea, fogueira, faíscas e vaga-lumes presos à paisagem. */}
+      {background && <NightForestScene still={Boolean(reduceMotion)} />}
+      <NightOrnaments still={Boolean(reduceMotion)} />
+      {!reduceMotion && !background && <Fireflies />}
+    </div>
+  )
+}
+
+// Trepadeira, galho com a coruja, samambaia e cogumelos que brilham, atrás
+// do conteúdo (como na Floresta). Só os cogumelos do celular ficam por
+// cima, sentados na barra inferior.
+function NightOrnaments({ still }: { still: boolean }) {
+  const host = useAppBg()
+  const sidebarRight = useSidebarRight()
+  const tabBarHeight = useTabBarHeight()
+  if (!host) return null
+  const sway = still ? undefined : 'decor-vine'
+  const plant = still ? undefined : 'decor-plant'
+  const glow = still ? 'decor-glow-still' : 'decor-glow'
+  return (
+    <>
+      {createPortal(
+        <div aria-hidden data-night-ornaments className="pointer-events-none -z-10">
+          {sidebarRight !== null && (
+            <div className="hidden lg:block">
+              <div className="fixed top-0 -z-10" style={{ left: sidebarRight - 13 }}>
+                <PixelArtView art={NIGHT_VINE_LEFT} scale={3} className={sway} />
+              </div>
+              <div className="fixed bottom-0 -z-10 flex items-end gap-1" style={{ left: sidebarRight - 6 }}>
+                <PixelArtView art={NIGHT_FERN} scale={3} className={plant} />
+                <PixelArtView art={MUSHROOM_TEAL} scale={3} className={`${glow} decor-glow-teal`} />
+                <PixelArtView art={MUSHROOM_SMALL_LILAC} scale={3} className={`${glow} decor-glow-lilac`} />
+              </div>
+              <div className="fixed right-0 top-0 -z-10">
+                <BranchWithOwl scale={3} still={still} />
+              </div>
+              <div className="fixed bottom-0 right-4 -z-10 flex items-end gap-0.5">
+                <PixelArtView art={MUSHROOM_SMALL_TEAL} scale={3} className={`${glow} decor-glow-teal`} />
+                <PixelArtView art={MUSHROOM_LILAC} scale={3} className={`${glow} decor-glow-lilac`} />
+              </div>
+            </div>
+          )}
+          <div className="lg:hidden">
+            <div className="fixed -left-2 -z-10" style={{ top: 'env(safe-area-inset-top)' }}>
+              <PixelArtView art={NIGHT_VINE_MOBILE} scale={2} className={sway} />
+            </div>
+            <div className="fixed right-0 -z-10" style={{ top: 'env(safe-area-inset-top)' }}>
+              <BranchWithOwl scale={2} still={still} />
+            </div>
           </div>
-          <div className="fixed z-10" style={{ left: sidebarRight - 4, top: '44%' }}>
-            <Owl scale={3} still={Boolean(reduceMotion)} />
-          </div>
-          <div className="fixed top-0 z-10" style={{ left: sidebarRight - 13 }}>
-            <PixelArtView art={NIGHT_VINE_LEFT} scale={3} className={sway} />
-          </div>
-          <div className="fixed right-1 top-0 z-10">
-            <PixelArtView art={NIGHT_VINE_RIGHT} scale={3} className={sway} />
-          </div>
-        </div>
+        </div>,
+        host,
       )}
-      {/* Celular: folhagem, cogumelos e a coruja atrás da barra inferior; trepadeira no canto. */}
+      {/* Celular: cogumelos que brilham e um broto sentados na barra inferior. */}
       <div className="lg:hidden">
-        <div className="fixed left-1 z-30" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 54px)' }}>
-          <PixelArtView art={NIGHT_FERN} scale={3} className={plant} />
-        </div>
-        {/* Cogumelos e coruja ficam sentados em cima da barra (são baixinhos). */}
-        <div className="fixed left-10 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+        <div className="fixed left-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
           <PixelArtView art={MUSHROOM_SMALL_TEAL} scale={3} className={`${glow} decor-glow-teal`} />
           <PixelArtView art={NIGHT_SPROUT} scale={2} className={plant} />
         </div>
-        <div className="fixed right-1 z-30 flex items-end gap-1" style={{ bottom: tabBarHeight - 1 }}>
-          <Owl scale={2} still={Boolean(reduceMotion)} />
-          <PixelArtView art={MUSHROOM_LILAC} scale={3} className={`${glow} decor-glow-lilac`} />
-        </div>
-        <div className="fixed right-0 z-10" style={{ top: 'env(safe-area-inset-top)' }}>
-          <PixelArtView art={NIGHT_VINE_MOBILE} scale={2} className={sway} />
+        <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={MUSHROOM_SMALL_LILAC} scale={2} className={`${glow} decor-glow-lilac`} />
+          <PixelArtView art={MUSHROOM_LILAC} scale={2} className={`${glow} decor-glow-lilac`} />
         </div>
       </div>
-      {!reduceMotion && <Fireflies />}
+    </>
+  )
+}
+
+// Galho escuro no canto, com a corujinha pousada nele.
+function BranchWithOwl({ scale, still }: { scale: number; still: boolean }) {
+  return (
+    <div className="relative">
+      <PixelArtView art={NIGHT_BRANCH} scale={scale} />
+      <div className="absolute" style={{ left: 33 * scale, top: (NIGHT_BRANCH_DROP - 2) * scale }}>
+        <Owl scale={scale} still={still} />
+      </div>
     </div>
   )
 }

@@ -1,6 +1,5 @@
-// Decoração do tema game por paleta: Floresta com animações presas à
-// paisagem do fundo; Floresta à noite com cogumelos, coruja, vaga-lumes e
-// fundo próprio; com "reduzir movimento", tudo parado;
+// Decoração do tema game por paleta: Floresta e Floresta à noite com
+// animações presas à paisagem do fundo e enfeites (TEMAS.md); com "reduzir movimento", tudo parado;
 // fora das florestas, nada de decoração. Com DECOR_SHOTS=pasta, salva prints.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -55,7 +54,10 @@ try {
     const { context, page, errors } = await open({ palette: 'night_forest', viewport })
     await page.locator('[data-decor-owl]').first().waitFor({ state: 'attached' })
     assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme-decor')), 'night_forest')
-    assert.equal(await page.locator('[data-firefly]').count(), name === 'desktop' ? 6 : 4)
+    await page.locator('[data-app-bg] > [data-night-forest-scene]').waitFor({ state: 'attached' })
+    assert.equal(await page.locator('[data-firefly]').count(), 6, 'vaga-lumes nas árvores da paisagem')
+    assert.equal(await page.locator('[data-star]').count(), 26, 'estrelas piscando')
+    assert.equal(await page.locator('[data-ember]').count(), 14, 'faíscas da fogueira')
     assert.equal(await page.locator('[data-decor-owl]:visible').count(), 1, 'uma coruja na tela')
     const background = await page.locator('[data-app-bg]').evaluate((element) => getComputedStyle(element).backgroundImage)
     assert.match(background, name === 'desktop' ? /night_forest-wide\.jpg/ : /night_forest-tall\.jpg/)
@@ -64,7 +66,7 @@ try {
       await page.screenshot({ path: join(shots, `floresta-noite-${name}.png`) })
     }
     assert.deepEqual(errors, [])
-    console.log(`PASS Floresta à noite no ${name}: coruja, vaga-lumes, cogumelos e fundo`)
+    console.log(`PASS Floresta à noite no ${name}: paisagem, estrelas, fogueira, vaga-lumes e coruja`)
     await context.close()
   }
   {
@@ -72,6 +74,7 @@ try {
     await page.locator('[data-decor-owl]').first().waitFor({ state: 'attached' })
     assert.equal(await page.locator('[data-firefly]').count(), 0, 'sem vaga-lumes com reduzir movimento')
     assert.equal(await page.locator('.decor-blink').count(), 0, 'coruja parada')
+    assert.equal(await page.locator('[data-star], [data-ember], [data-shooting-star], [data-fire]').count(), 0, 'céu e fogueira parados')
     assert.deepEqual(errors, [])
     console.log('PASS Floresta à noite com reduzir movimento: tudo parado')
     await context.close()

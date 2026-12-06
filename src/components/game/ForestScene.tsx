@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { PixelArtView } from '@/components/game/ItemIcon'
 import { BIRD } from '@/lib/themeDecorArt'
+import { clamp, gaussian, useFrame, useHeaderFade, type LandscapeSize } from '@/components/game/scene'
 import { useAppBg } from '@/components/game/useAppBg'
 
 // Animações presas à paisagem do fundo da Floresta (public/themes/forest-*.jpg):
@@ -12,9 +13,7 @@ import { useAppBg } from '@/components/game/useAppBg'
 // computador (versão horizontal) e no celular (vertical). Com "reduzir
 // movimento", só o brilho do sol, parado.
 
-interface Landscape {
-  width: number
-  height: number
+interface Landscape extends LandscapeSize {
   sun: [number, number]
   // Faixa do lago e o centro do reflexo do sol nele.
   lake: { x0: number; x1: number; y0: number; y1: number; glow: number }
@@ -27,35 +26,6 @@ interface Landscape {
 const WIDE: Landscape = { width: 1376, height: 768, sun: [713, 343], lake: { x0: 430, x1: 1000, y0: 522, y1: 566, glow: 735 }, ground: [590, 720], sky: [60, 230] }
 const TALL: Landscape = { width: 800, height: 1342, sun: [432, 598], lake: { x0: 70, x1: 780, y0: 905, y1: 975, glow: 455 }, ground: [1010, 1250], sky: [120, 420] }
 
-interface Frame {
-  scale: number
-  // Converte um ponto da imagem em pixels da camada.
-  at: (x: number, y: number) => [number, number]
-  land: Landscape
-}
-
-function useFrame(host: HTMLElement): Frame | null {
-  const [size, setSize] = useState<{ width: number; height: number; wide: boolean } | null>(null)
-  useEffect(() => {
-    const wideQuery = window.matchMedia('(min-width: 1024px)')
-    const update = () => setSize({ width: host.clientWidth, height: host.clientHeight, wide: wideQuery.matches })
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(host)
-    wideQuery.addEventListener('change', update)
-    return () => {
-      observer.disconnect()
-      wideQuery.removeEventListener('change', update)
-    }
-  }, [host])
-  if (!size || !size.width || !size.height) return null
-  const land = size.wide ? WIDE : TALL
-  const scale = Math.max(size.width / land.width, size.height / land.height)
-  const offsetX = (size.width - land.width * scale) / 2
-  const offsetY = size.height - land.height * scale
-  return { scale, land, at: (x, y) => [offsetX + x * scale, offsetY + y * scale] }
-}
-
 export function ForestScene({ still }: { still: boolean }) {
   const host = useAppBg()
   useHeaderFade()
@@ -64,7 +34,7 @@ export function ForestScene({ still }: { still: boolean }) {
 }
 
 function SceneLayer({ host, still }: { host: HTMLElement; still: boolean }) {
-  const frame = useFrame(host)
+  const frame = useFrame(host, WIDE, TALL)
   // Sorteados uma vez por visita, em coordenadas da imagem (0 a 1 dentro de cada faixa).
   const [seeds] = useState(() => ({
     glints: Array.from({ length: 16 }, () => ({ x: gaussian(), y: Math.random(), width: 4 + Math.random() * 12, time: 2.2 + Math.random() * 2.4, delay: -Math.random() * 5 })),
@@ -169,63 +139,4 @@ function Birds({ top, bottom, width }: { top: number; bottom: number; width: num
       </div>
     </div>
   )
-}
-
-// Os cabeçalhos grudados ficam transparentes, mostrando a paisagem. Para a
-// lista não aparecer atrás do título ao rolar, o que vem depois de cada
-// cabeçalho ganha uma máscara que o apaga acima da borda de baixo dele.
-const HEADERS = '.bg-base.sticky'
-const FADE = 14
-
-function useHeaderFade() {
-  useEffect(() => {
-    let frame = 0
-    let masked = new Set<HTMLElement>()
-    const clear = (element: HTMLElement) => {
-      element.style.removeProperty('mask-image')
-      element.style.removeProperty('-webkit-mask-image')
-    }
-    const update = () => {
-      frame = 0
-      const next = new Set<HTMLElement>()
-      for (const header of document.querySelectorAll<HTMLElement>(HEADERS)) {
-        if (getComputedStyle(header).position !== 'sticky') continue
-        const bottom = header.getBoundingClientRect().bottom
-        for (let sibling = header.nextElementSibling; sibling; sibling = sibling.nextElementSibling) {
-          if (!(sibling instanceof HTMLElement)) continue
-          const hidden = bottom - sibling.getBoundingClientRect().top
-          if (hidden <= 0) continue
-          const mask = `linear-gradient(to bottom, transparent ${hidden}px, black ${hidden + FADE}px)`
-          sibling.style.setProperty('mask-image', mask)
-          sibling.style.setProperty('-webkit-mask-image', mask)
-          next.add(sibling)
-        }
-      }
-      for (const element of masked) if (!next.has(element)) clear(element)
-      masked = next
-    }
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update)
-    }
-    schedule()
-    document.addEventListener('scroll', schedule, { capture: true, passive: true })
-    window.addEventListener('resize', schedule)
-    const observer = new MutationObserver(schedule)
-    observer.observe(document.body, { childList: true, subtree: true })
-    return () => {
-      cancelAnimationFrame(frame)
-      document.removeEventListener('scroll', schedule, { capture: true })
-      window.removeEventListener('resize', schedule)
-      observer.disconnect()
-      masked.forEach(clear)
-    }
-  }, [])
-}
-
-function gaussian(): number {
-  return (Math.random() + Math.random() + Math.random() - 1.5) / 1.5
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value))
 }
