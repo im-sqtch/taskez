@@ -1,0 +1,88 @@
+// Decoração do tema game por paleta: Floresta à noite com cogumelos, coruja,
+// vaga-lumes e fundo próprio; com "reduzir movimento", nada de vaga-lumes;
+// fora das florestas, nada de decoração. Com DECOR_SHOTS=pasta, salva prints.
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright')
+const base = process.env.TEST_BASE_URL || 'http://localhost:5174'
+const channel = process.env.PLAYWRIGHT_CHANNEL ?? 'msedge'
+const shots = process.env.DECOR_SHOTS
+const browser = await chromium.launch({ ...(channel ? { channel } : {}), headless: true })
+
+const createdAt = '2026-11-20T12:00:00.000Z'
+const today = new Date().toISOString().slice(0, 10)
+const task = (id, title) => ({ id, workspace_id: 'workspace-1', project_id: null, title, description: null, status: 'todo', not_fulfilled: false, priority: 'medium', due_date: `${today}T00:00:00.000Z`, assignee_ids: [], subtasks: [], comments: [], links: [], created_at: createdAt, updated_at: createdAt, completed_at: null, order: 0, recurrence: null, series_id: null, deleted_at: null, deleted_by: null })
+const responses = {
+  workspace_members: [{ workspace_id: 'workspace-1', role: 'owner', workspaces: { id: 'workspace-1', name: 'Meu workspace', color: '#7c5cff', default_assignee_id: null, created_by: 'test-user', created_at: createdAt } }],
+  team_members: [{ id: 'member-1', workspace_id: 'workspace-1', name: 'Teste', role: 'Organizador', avatar_color: '#123456', avatar_url: null, status: 'online', workload: 0, linked_user_id: 'test-user', created_at: createdAt }],
+  tasks: ['Revisar proposta', 'Responder e-mails', 'Planejar a semana', 'Comprar café', 'Ligar para o banco', 'Organizar arquivos', 'Treino', 'Ler capítulo 3'].map((title, index) => task(`t${index}`, title)),
+}
+
+async function open({ palette, viewport, reducedMotion = 'no-preference', path = '/tasks' }) {
+  const context = await browser.newContext({ viewport, reducedMotion })
+  await context.route('**/src/store/authStore.ts*', (route) => route.fulfill({
+    contentType: 'application/javascript',
+    body: `import { create } from '/node_modules/.vite/deps/zustand.js';
+      const user = { id: 'test-user', name: 'Teste Silva', email: 'test@example.com', avatarColor: '#123456', usageMode: 'personal', timezone: 'UTC-3' };
+      export const useAuthStore = create((set, get) => ({ currentUserId: user.id, profile: user, authReady: true, hasHydrated: true,
+        hasSeenOnboarding: true, currentUser: () => get().profile, updateProfile: async () => {} }));`,
+  }))
+  await context.route('**/*.supabase.co/**', (route) => {
+    const request = route.request()
+    const url = request.url()
+    const json = (body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+    if (url.includes('/functions/v1/')) return json({})
+    if (url.includes('/rest/v1/game_profiles')) {
+      return json([{ enabled: true, xp: 120, sound_enabled: false, avatar: 'broto', companion_auto: false, palette, theme_effects: true, theme_background: true }])
+    }
+    const table = Object.keys(responses).find((name) => url.includes(`/rest/v1/${name}`))
+    return json(table && request.method() === 'GET' ? responses[table] : [])
+  })
+  await context.addInitScript(() => localStorage.setItem('taskez-theme', JSON.stringify({ state: { theme: 'game' }, version: 0 })))
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto(`${base}${path}`)
+  await page.getByText('Revisar proposta').first().waitFor()
+  return { context, page, errors }
+}
+
+try {
+  for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {
+    const { context, page, errors } = await open({ palette: 'night_forest', viewport })
+    await page.locator('[data-decor-owl]').first().waitFor({ state: 'attached' })
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme-decor')), 'night_forest')
+    assert.equal(await page.locator('[data-firefly]').count(), name === 'desktop' ? 6 : 4)
+    assert.equal(await page.locator('[data-decor-owl]:visible').count(), 1, 'uma coruja na tela')
+    const background = await page.locator('[data-app-bg]').evaluate((element) => getComputedStyle(element).backgroundImage)
+    assert.match(background, /night_forest\.svg/)
+    if (shots) {
+      await page.waitForTimeout(1500)
+      await page.screenshot({ path: join(shots, `floresta-noite-${name}.png`) })
+    }
+    assert.deepEqual(errors, [])
+    console.log(`PASS Floresta à noite no ${name}: coruja, vaga-lumes, cogumelos e fundo`)
+    await context.close()
+  }
+  {
+    const { context, page, errors } = await open({ palette: 'night_forest', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await page.locator('[data-decor-owl]').first().waitFor({ state: 'attached' })
+    assert.equal(await page.locator('[data-firefly]').count(), 0, 'sem vaga-lumes com reduzir movimento')
+    assert.equal(await page.locator('.decor-blink').count(), 0, 'coruja parada')
+    assert.deepEqual(errors, [])
+    console.log('PASS Floresta à noite com reduzir movimento: tudo parado')
+    await context.close()
+  }
+  {
+    const { context, page, errors } = await open({ palette: 'ocean', viewport: { width: 1366, height: 820 } })
+    await page.waitForTimeout(500)
+    assert.equal(await page.locator('[data-theme-decor-layer]').count(), 0)
+    assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-theme-decor')), false)
+    assert.deepEqual(errors, [])
+    console.log('PASS outras paletas continuam sem decoração')
+    await context.close()
+  }
+} finally {
+  await browser.close()
+}
