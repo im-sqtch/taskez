@@ -462,8 +462,8 @@ button {
 
 /* Fundo ilustrado (opção nas configurações): paisagem no lugar dos
    quadradinhos, só no fundo do app (data-app-bg). Os cabeçalhos grudados
-   ficam lisos, da cor da base (na Floresta, transparentes; veja abaixo). Por enquanto, só a Floresta e a
-   Floresta à noite têm o seu. */
+   ficam lisos, da cor da base (na Floresta, transparentes; veja abaixo).
+   Por enquanto, só a Floresta e a Floresta à noite têm o seu (TEMAS.md). */
 [data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest']) .bg-base {
   background-image: none;
 }
@@ -482,7 +482,12 @@ button {
   }
 }
 [data-theme='game'][data-theme-bg='on'][data-game-palette='night_forest'] [data-app-bg].bg-base {
-  background-image: url('/themes/night_forest.svg');
+  background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/night_forest-tall.jpg');
+}
+@media (min-width: 1024px) {
+  [data-theme='game'][data-theme-bg='on'][data-game-palette='night_forest'] [data-app-bg].bg-base {
+    background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/night_forest-wide.jpg');
+  }
 }
 /* Na Floresta, os cabeçalhos grudados deixam ver a paisagem. O que rola
    por baixo deles some (máscara aplicada pelo ForestScene). */
@@ -761,23 +766,24 @@ button {
 }
 
 [data-theme='game'][data-game-palette='night_forest'] {
+  /* Azul-noite do céu da paisagem, com o lilás da Via Láctea. */
   color-scheme: dark;
-  --color-base: #0f1712;
-  --color-base-alt: #131d17;
-  --color-surface: #1a271f;
-  --color-surface-alt: #213128;
-  --color-surface-hover: #2b3d32;
-  --color-border: #050806;
-  --color-border-soft: #2c3d33;
+  --color-base: #0e1024;
+  --color-base-alt: #12152c;
+  --color-surface: #191d38;
+  --color-surface-alt: #212645;
+  --color-surface-hover: #2b3055;
+  --color-border: #05060f;
+  --color-border-soft: #2c3156;
 
-  --color-text: #e6f0e3;
-  --color-text-muted: #b3c4b0;
-  --color-text-faint: #8fa38c;
+  --color-text: #eceafa;
+  --color-text-muted: #bcb9dc;
+  --color-text-faint: #9591bd;
 
-  --color-accent: #3f9a5f;
-  --color-accent-hover: #4fae70;
-  --color-accent-soft: rgba(63, 154, 95, 0.2);
-  --color-accent-deep: #2a6b41;
+  --color-accent: #8e6fe0;
+  --color-accent-hover: #a084ec;
+  --color-accent-soft: rgba(142, 111, 224, 0.22);
+  --color-accent-deep: #6447b8;
 
   --color-success: #5fc08a;
   --color-success-soft: rgba(95, 192, 138, 0.16);

@@ -58,7 +58,7 @@ try {
     assert.equal(await page.locator('[data-firefly]').count(), name === 'desktop' ? 6 : 4)
     assert.equal(await page.locator('[data-decor-owl]:visible').count(), 1, 'uma coruja na tela')
     const background = await page.locator('[data-app-bg]').evaluate((element) => getComputedStyle(element).backgroundImage)
-    assert.match(background, /night_forest\.svg/)
+    assert.match(background, name === 'desktop' ? /night_forest-wide\.jpg/ : /night_forest-tall\.jpg/)
     if (shots) {
       await page.waitForTimeout(1500)
       await page.screenshot({ path: join(shots, `floresta-noite-${name}.png`) })
