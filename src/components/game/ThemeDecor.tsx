@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { DungeonScene } from '@/components/game/DungeonScene'
 import { ForestScene } from '@/components/game/ForestScene'
+import { OceanScene } from '@/components/game/OceanScene'
 import { NightForestScene } from '@/components/game/NightForestScene'
 import { useAppBg } from '@/components/game/useAppBg'
 import { PixelArtView } from '@/components/game/ItemIcon'
@@ -41,8 +42,17 @@ import {
   NIGHT_VINE,
   OWL,
   NIGHT_WREATH,
+  OCEAN_SPRIG,
+  OCEAN_VINE,
+  OCEAN_WREATH,
   OWL_BLINK,
+  PALM_CORNER,
   RUBBLE,
+  SHELL,
+  SHELL_SMALL,
+  SHORE_ROCKS,
+  STARFISH,
+  STARFISH_SMALL,
   vineArt,
 } from '@/lib/themeDecorArt'
 import type { PixelArt } from '@/lib/gameItemArt'
@@ -63,6 +73,7 @@ export function ThemeDecor() {
   if (palette === 'forest') return <ForestDecor />
   if (palette === 'night_forest') return <NightForestDecor />
   if (palette === 'dungeon') return <DungeonDecor />
+  if (palette === 'ocean') return <OceanDecor />
   return null
 }
 
@@ -348,6 +359,86 @@ function DungeonOrnaments({ still }: { still: boolean }) {
         <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
           <PixelArtView art={CRYSTAL_SMALL_PURPLE} scale={2} className={purple} />
           <PixelArtView art={CRYSTAL_BLUE} scale={2} className={blue} />
+        </div>
+      </div>
+    </>
+  )
+}
+
+// Oceano: conchinhas e estrelas-do-mar pousadas nos cards, uma concha em pé
+// num card a cada oito e uma estrela-do-mar no pé da sidebar.
+const OCEAN_LANDINGS = [SHELL_SMALL, STARFISH_SMALL, SHELL_SMALL, SHELL, STARFISH_SMALL]
+const OCEAN_PIECES = { wreath: artDataUri(OCEAN_WREATH), sprig: artDataUri(OCEAN_SPRIG) }
+const OCEAN_VINE_LEFT = vineArt(46, 4, OCEAN_VINE)
+const OCEAN_VINE_MOBILE = vineArt(30, 3, OCEAN_VINE)
+
+function OceanDecor() {
+  const reduceMotion = useReducedMotion()
+  const background = useGameStore((s) => Boolean(s.profile?.themeBackground))
+  useLandings('ocean', OCEAN_LANDINGS)
+  usePieces(OCEAN_PIECES)
+  return (
+    <div aria-hidden data-theme-decor-layer className="pointer-events-none">
+      {/* Lua, reflexo, espuma, areia, estrelas e brilhos presos à paisagem. */}
+      {background && <OceanScene still={Boolean(reduceMotion)} />}
+      <OceanOrnaments still={Boolean(reduceMotion)} />
+    </div>
+  )
+}
+
+// Cipó da mata, folhas de coqueiro no canto, pedras, conchas e
+// estrela-do-mar no chão, atrás do conteúdo. Só as conchas do celular ficam
+// por cima, na barra inferior.
+function OceanOrnaments({ still }: { still: boolean }) {
+  const host = useAppBg()
+  const sidebarRight = useSidebarRight()
+  const tabBarHeight = useTabBarHeight()
+  if (!host) return null
+  const sway = still ? undefined : 'decor-vine'
+  const plant = still ? undefined : 'decor-plant'
+  return (
+    <>
+      {createPortal(
+        <div aria-hidden data-ocean-ornaments className="pointer-events-none -z-10">
+          {sidebarRight !== null && (
+            <div className="hidden lg:block">
+              <div className="fixed top-0 -z-10" style={{ left: sidebarRight - 13 }}>
+                <PixelArtView art={OCEAN_VINE_LEFT} scale={3} className={sway} />
+              </div>
+              <div className="fixed bottom-0 -z-10 flex items-end gap-1" style={{ left: sidebarRight + 4 }}>
+                <PixelArtView art={SHORE_ROCKS} scale={3} />
+                <PixelArtView art={SHELL} scale={3} />
+                <PixelArtView art={STARFISH_SMALL} scale={3} />
+              </div>
+              <div className="fixed right-0 top-0 -z-10">
+                <PixelArtView art={PALM_CORNER} scale={4} className={plant} />
+              </div>
+              <div className="fixed bottom-0 right-4 -z-10 flex items-end gap-1">
+                <PixelArtView art={STARFISH} scale={3} />
+                <PixelArtView art={SHORE_ROCKS} scale={3} />
+              </div>
+            </div>
+          )}
+          <div className="lg:hidden">
+            <div className="fixed -left-2 -z-10" style={{ top: 'env(safe-area-inset-top)' }}>
+              <PixelArtView art={OCEAN_VINE_MOBILE} scale={2} className={sway} />
+            </div>
+            <div className="fixed right-0 -z-10" style={{ top: 'env(safe-area-inset-top)' }}>
+              <PixelArtView art={PALM_CORNER} scale={2} className={plant} />
+            </div>
+          </div>
+        </div>,
+        host,
+      )}
+      {/* Celular: concha e estrela-do-mar em cima da barra inferior. */}
+      <div className="lg:hidden">
+        <div className="fixed left-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={SHELL_SMALL} scale={3} />
+          <PixelArtView art={STARFISH_SMALL} scale={2} />
+        </div>
+        <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={STARFISH_SMALL} scale={2} />
+          <PixelArtView art={SHELL_SMALL} scale={3} />
         </div>
       </div>
     </>

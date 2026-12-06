@@ -227,7 +227,7 @@ button {
 
 /* Floresta: animações presas à paisagem do fundo (ForestScene). A camada
    fica dentro do [data-app-bg], atrás do conteúdo. */
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon']) [data-app-bg] {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean']) [data-app-bg] {
   position: relative;
   isolation: isolate;
 }
@@ -486,6 +486,22 @@ button {
 .decor-crystal-blue { --crystal: rgb(95 216 232 / 0.55); }
 .decor-crystal-purple { --crystal: rgb(192 138 232 / 0.5); }
 
+/* Oceano: lua azulada, reflexo frio no mar, brilhos ciano na areia e na mata. */
+.decor-moon {
+  background: radial-gradient(circle, rgb(220 240 255 / 0.6) 0%, rgb(150 210 255 / 0.28) 22%, rgb(110 180 255 / 0.1) 45%, transparent 68%);
+}
+.decor-glint-cool {
+  background: rgb(225 245 255);
+  box-shadow: 0 0 6px 1px rgb(160 220 255 / 0.55);
+}
+.decor-twinkle-sea {
+  filter: drop-shadow(0 0 3px rgb(127 232 245 / 0.9));
+}
+.decor-firefly.decor-firefly-sea {
+  background: #9ff0fa;
+  box-shadow: 0 0 6px 2px rgb(52 182 232 / 0.6);
+}
+
 @keyframes decor-firefly-path {
   0% { transform: translate(0, 0); }
   50% { transform: translate(var(--fx), var(--fy)); }
@@ -601,11 +617,11 @@ button {
 /* Fundo ilustrado (opção nas configurações): paisagem no lugar dos
    quadradinhos, só no fundo do app (data-app-bg). Os cabeçalhos grudados
    ficam lisos, da cor da base (na Floresta, transparentes; veja abaixo).
-   Por enquanto, só a Floresta, a Floresta à noite e a Masmorra têm o seu (TEMAS.md). */
-[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon']) .bg-base {
+   Por enquanto, só a Floresta, a Floresta à noite, a Masmorra e o Oceano têm o seu (TEMAS.md). */
+[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean']) .bg-base {
   background-image: none;
 }
-[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon']) [data-app-bg].bg-base {
+[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean']) [data-app-bg].bg-base {
   /* Um véu da cor da base por cima da paisagem, para o texto ficar legível. */
   --bg-veil: color-mix(in srgb, var(--color-base) 30%, transparent);
   background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/forest-tall.jpg');
@@ -635,9 +651,17 @@ button {
     background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/dungeon-wide.jpg');
   }
 }
+[data-theme='game'][data-theme-bg='on'][data-game-palette='ocean'] [data-app-bg].bg-base {
+  background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/ocean-tall.jpg');
+}
+@media (min-width: 1024px) {
+  [data-theme='game'][data-theme-bg='on'][data-game-palette='ocean'] [data-app-bg].bg-base {
+    background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/ocean-wide.jpg');
+  }
+}
 /* Nas paletas com paisagem, os cabeçalhos grudados deixam ver a paisagem. O que rola
    por baixo deles some (máscara aplicada pelo ForestScene). */
-[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon']) .bg-base.sticky {
+[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean']) .bg-base.sticky {
   background-color: transparent;
 }
 
@@ -672,7 +696,7 @@ button {
 }
 /* Floresta à noite: cogumelos em pé na borda dos cards, com brilho. */
 [data-theme='game'][data-theme-decor='night_forest'] .ui-card:nth-of-type(4n + 2)::after,
-[data-theme='game']:is([data-theme-decor='night_forest'], [data-theme-decor='dungeon']) .ui-card:nth-of-type(8n + 6)::after {
+[data-theme='game']:is([data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean']) .ui-card:nth-of-type(8n + 6)::after {
   top: -13px;
   transform: none;
   filter: drop-shadow(0 0 3px rgb(127 227 212 / 0.55));
@@ -723,7 +747,7 @@ button {
   transform: rotate(-8deg);
   pointer-events: none;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon']) [data-avatar-hero]::before {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean']) [data-avatar-hero]::before {
   content: '';
   position: absolute;
   inset: -20px;
@@ -732,10 +756,10 @@ button {
   image-rendering: pixelated;
   pointer-events: none;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon']) [data-tab-bar] div:has(> [data-create-button]) {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean']) [data-tab-bar] div:has(> [data-create-button]) {
   position: relative;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon']) [data-tab-bar] div:has(> [data-create-button])::before {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean']) [data-tab-bar] div:has(> [data-create-button])::before {
   content: '';
   position: absolute;
   left: 50%;
@@ -747,10 +771,10 @@ button {
   background: var(--decor-sprig) center / contain no-repeat;
   pointer-events: none;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon']) [data-sidebar] [data-create-button] {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean']) [data-sidebar] [data-create-button] {
   position: relative;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon']) [data-sidebar] [data-create-button]::before {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean']) [data-sidebar] [data-create-button]::before {
   content: '';
   position: absolute;
   right: -10px;
@@ -876,17 +900,32 @@ button {
 }
 
 [data-theme='game'][data-game-palette='ocean'] {
-  --color-base: #dde8eb;
-  --color-base-alt: #edf4f5;
-  --color-surface: #fbfdfd;
-  --color-surface-alt: #eaf2f3;
-  --color-surface-hover: #d6e3e6;
-  --color-border-soft: #c2d4d8;
+  /* Azul da praia à noite, com o ciano das ondas que brilham. */
+  color-scheme: dark;
+  --color-base: #0a1230;
+  --color-base-alt: #0d163a;
+  --color-surface: #131e48;
+  --color-surface-alt: #1a2754;
+  --color-surface-hover: #233163;
+  --color-border: #030716;
+  --color-border-soft: #26356a;
 
-  --color-accent: #1e6fa8;
-  --color-accent-hover: #2a83c4;
-  --color-accent-soft: rgba(30, 111, 168, 0.14);
-  --color-accent-deep: #134c75;
+  --color-text: #e8f1fb;
+  --color-text-muted: #b2c4e2;
+  --color-text-faint: #8a9ec4;
+
+  --color-accent: #1d8fc4;
+  --color-accent-hover: #29a3da;
+  /* Quase opaco, para as etiquetas não sumirem sobre o mar. */
+  --color-accent-soft: rgba(16, 52, 98, 0.9);
+  --color-accent-deep: #146b96;
+
+  --color-success: #5fc08a;
+  --color-success-soft: rgba(95, 192, 138, 0.16);
+  --color-warning: #f0a53a;
+  --color-warning-soft: rgba(240, 165, 58, 0.16);
+  --color-danger: #ff6b7a;
+  --color-danger-soft: rgba(255, 107, 122, 0.15);
 }
 
 [data-theme='game'][data-game-palette='moonlight'] {
