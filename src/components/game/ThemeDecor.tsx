@@ -14,12 +14,15 @@ import {
   NIGHT_VINE,
   OWL,
   OWL_BLINK,
+  BUTTERFLIES,
+  LAVENDER,
+  MUSHROOMS_RED,
   PLANT_FERN,
-  PLANT_PURPLE,
   PLANT_SPROUT,
   vineArt,
 } from '@/lib/themeDecorArt'
 import type { PixelArt } from '@/lib/gameItemArt'
+import { cn } from '@/lib/utils'
 import { useGameStore } from '@/store/gameStore'
 import { useThemeStore } from '@/store/themeStore'
 
@@ -62,6 +65,7 @@ const FOREST_LANDINGS = [2, 3, 4, 0, 1].map(leafArt)
 function ForestDecor() {
   const reduceMotion = useReducedMotion()
   const sidebarRight = useSidebarRight()
+  const tabBarHeight = useTabBarHeight()
 
   // Folhas pousadas nos cards e na sidebar (ver index.css).
   useLandings('forest', FOREST_LANDINGS)
@@ -70,14 +74,19 @@ function ForestDecor() {
   const plant = reduceMotion ? undefined : 'decor-plant'
   return (
     <div aria-hidden data-theme-decor-layer className="pointer-events-none">
-      {/* Desktop: plantas atrás da sidebar e trepadeiras nas duas bordas. */}
+      {/* Desktop: samambaia, lavanda e cogumelos atrás da sidebar; trepadeiras nas duas bordas. */}
       {sidebarRight !== null && (
         <div className="hidden lg:block">
-          <div className="fixed bottom-0 z-10 flex items-end gap-1" style={{ left: sidebarRight - 6 }}>
-            <PixelArtView art={PLANT_FERN} scale={4} className={plant} />
-            <PixelArtView art={PLANT_PURPLE} scale={3} className={plant} />
+          {/* Estreitas, para não cobrir o conteúdo: quase tudo na margem. */}
+          <div className="fixed bottom-0 z-10 flex items-end" style={{ left: sidebarRight - 22 }}>
+            <PixelArtView art={PLANT_FERN} scale={2} className={plant} />
+            <PixelArtView art={LAVENDER} scale={2} className={cn(plant, '-ml-6')} />
           </div>
-          <div className="fixed top-0 z-10" style={{ left: sidebarRight - 13 }}>
+          {/* Cogumelos no pé da sidebar, ao lado do montinho de folhas. */}
+          <div className="fixed bottom-1.5 z-30" style={{ left: sidebarRight - 98 }}>
+            <PixelArtView art={MUSHROOMS_RED} scale={2} />
+          </div>
+          <div className="fixed top-0 z-10" style={{ left: sidebarRight - 16 }}>
             <PixelArtView art={VINE_LEFT} scale={3} className={sway} />
           </div>
           <div className="fixed right-1 top-0 z-10">
@@ -85,20 +94,56 @@ function ForestDecor() {
           </div>
         </div>
       )}
-      {/* Celular: plantas saindo de trás da barra inferior e uma trepadeira no canto. */}
+      {/* Celular: samambaia saindo de trás da barra; cogumelos e lavanda sentados nela; trepadeira no canto. */}
       <div className="lg:hidden">
-        <div className="fixed left-1 z-30 flex items-end" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 54px)' }}>
-          <PixelArtView art={PLANT_FERN} scale={3} className={plant} />
+        <div className="fixed -left-2 z-30" style={{ bottom: tabBarHeight - 6 }}>
+          <PixelArtView art={PLANT_FERN} scale={2} className={plant} />
+        </div>
+        <div className="fixed left-11 z-30 flex items-end gap-1" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={MUSHROOMS_RED} scale={2} />
           <PixelArtView art={PLANT_SPROUT} scale={2} className={plant} />
         </div>
-        <div className="fixed right-1 z-30 flex items-end" style={{ bottom: 'calc(env(safe-area-inset-bottom) + 54px)' }}>
-          <PixelArtView art={PLANT_PURPLE} scale={3} className={plant} />
+        <div className="fixed right-0 z-30" style={{ bottom: tabBarHeight - 6 }}>
+          <PixelArtView art={LAVENDER} scale={2} className={plant} />
         </div>
         <div className="fixed right-0 z-10" style={{ top: 'env(safe-area-inset-top)' }}>
           <PixelArtView art={VINE_MOBILE} scale={2} className={sway} />
         </div>
       </div>
       {!reduceMotion && <FallingLeaves />}
+      {!reduceMotion && <Butterflies />}
+    </div>
+  )
+}
+
+// Uma borboleta atravessa a tela de vez em quando (a cada 25 a 50 s), batendo
+// as asas e subindo e descendo. Com a aba escondida, não sai nenhuma.
+function Butterflies() {
+  const [flight, setFlight] = useState<{ id: number; y: number; fromLeft: boolean; kind: number; duration: number } | null>(null)
+  useEffect(() => {
+    let timer = 0
+    let next = 1
+    const spawn = () => {
+      if (!document.hidden) setFlight({ id: next++, y: 18 + Math.random() * 50, fromLeft: Math.random() < 0.5, kind: Math.floor(Math.random() * BUTTERFLIES.length), duration: 16 + Math.random() * 8 })
+      timer = window.setTimeout(spawn, 25000 + Math.random() * 25000)
+    }
+    timer = window.setTimeout(spawn, 6000)
+    return () => window.clearTimeout(timer)
+  }, [])
+  if (!flight) return null
+  return (
+    <div
+      key={flight.id}
+      data-butterfly
+      className="decor-butterfly fixed left-0 z-30"
+      style={{ top: `${flight.y}vh`, '--fly': `${flight.duration}s`, '--from': flight.fromLeft ? '-40px' : '100vw', '--to': flight.fromLeft ? '100vw' : '-40px' } as React.CSSProperties}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget) setFlight(null)
+      }}
+    >
+      <div className="decor-butterfly-bob" style={{ transform: flight.fromLeft ? undefined : 'scaleX(-1)' }}>
+        <PixelArtView art={BUTTERFLIES[flight.kind]!} scale={3} animate />
+      </div>
     </div>
   )
 }
@@ -301,7 +346,9 @@ function FallingLeaves() {
           }}
         >
           <div className="decor-sway" style={{ '--drift': `${item.drift}px` } as React.CSSProperties}>
-            <PixelArtView art={leafArt(item.leaf)} scale={item.scale} />
+            <div className="decor-flutter" style={{ '--flutter': `${1.4 + (item.id % 3) * 0.5}s` } as React.CSSProperties}>
+              <PixelArtView art={leafArt(item.leaf)} scale={item.scale} />
+            </div>
           </div>
         </div>
       ))}

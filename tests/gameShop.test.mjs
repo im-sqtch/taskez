@@ -80,8 +80,8 @@ test('todo pacote de som da loja tem timbre', () => {
 })
 
 test('decoração do tema: plantas, trepadeiras e folhas são grades retangulares com cores', async () => {
-  const { PLANT_FERN, PLANT_PURPLE, PLANT_SPROUT, leafArt, vineArt, leafDataUri } = await import('../src/lib/themeDecorArt.ts')
-  const arts = [PLANT_FERN, PLANT_PURPLE, PLANT_SPROUT, vineArt(46, 1), vineArt(34, 4), vineArt(26, 2), ...[0, 1, 2, 3, 4].map(leafArt)]
+  const { PLANT_FERN, LAVENDER, MUSHROOMS_RED, PLANT_SPROUT, BUTTERFLIES, leafArt, vineArt, leafDataUri } = await import('../src/lib/themeDecorArt.ts')
+  const arts = [PLANT_FERN, LAVENDER, MUSHROOMS_RED, PLANT_SPROUT, ...BUTTERFLIES, ...BUTTERFLIES.flatMap((art) => art.frames.map((rows) => ({ ...art, rows }))), vineArt(46, 1), vineArt(34, 4), vineArt(26, 2), ...[0, 1, 2, 3, 4].map(leafArt)]
   for (const art of arts) {
     const width = art.rows[0].length
     for (const row of art.rows) {

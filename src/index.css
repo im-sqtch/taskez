@@ -214,6 +214,39 @@ button {
   animation: decor-plant 5s ease-in-out infinite;
 }
 
+/* Folha girando no ar enquanto cai (vira de lado e volta). */
+@keyframes decor-flutter {
+  0%,
+  100% { transform: scaleX(1); }
+  50% { transform: scaleX(-0.35); }
+}
+
+.decor-flutter {
+  animation: decor-flutter var(--flutter, 1.8s) ease-in-out infinite;
+}
+
+/* Borboleta atravessando a tela, subindo e descendo. */
+@keyframes decor-butterfly {
+  from { transform: translateX(var(--from)); }
+  to { transform: translateX(var(--to)); }
+}
+
+.decor-butterfly {
+  animation: decor-butterfly var(--fly, 18s) linear forwards;
+}
+
+@keyframes decor-butterfly-bob {
+  0%,
+  100% { translate: 0 0; }
+  25% { translate: 0 -18px; }
+  50% { translate: 0 6px; }
+  75% { translate: 0 -10px; }
+}
+
+.decor-butterfly-bob {
+  animation: decor-butterfly-bob 5s ease-in-out infinite;
+}
+
 /* Floresta à noite: cogumelos que brilham, coruja que pisca e vaga-lumes. */
 .decor-glow-teal { --glow: rgb(127 227 212 / 0.6); }
 .decor-glow-lilac { --glow: rgb(196 154 240 / 0.55); }
@@ -275,6 +308,9 @@ button {
   .decor-sway,
   .decor-vine,
   .decor-plant,
+  .decor-flutter,
+  .decor-butterfly,
+  .decor-butterfly-bob,
   .decor-glow,
   .decor-blink,
   .decor-firefly-path,
@@ -349,10 +385,21 @@ button {
   background-image: none;
 }
 [data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest']) [data-app-bg].bg-base {
-  background-image: url('/themes/forest.svg');
+  background-image: url('/themes/forest-tall.png');
   background-size: cover;
   background-position: center bottom;
   background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+/* O pixelado vale só para o fundo: o resto do app volta ao normal. */
+[data-theme='game'][data-theme-bg='on'] [data-app-bg] > * {
+  image-rendering: auto;
+}
+/* Gerado por scripts/themes/build.mjs: versão horizontal no computador. */
+@media (min-width: 1024px) {
+  [data-theme='game'][data-theme-bg='on'][data-game-palette='forest'] [data-app-bg].bg-base {
+    background-image: url('/themes/forest-wide.png');
+  }
 }
 [data-theme='game'][data-theme-bg='on'][data-game-palette='night_forest'] [data-app-bg].bg-base {
   background-image: url('/themes/night_forest.svg');

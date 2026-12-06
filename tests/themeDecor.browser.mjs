@@ -44,7 +44,8 @@ async function open({ palette, viewport, reducedMotion = 'no-preference', path =
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(`${base}${path}`)
-  await page.getByText('Revisar proposta').first().waitFor()
+  if (path === '/tasks') await page.getByText('Revisar proposta').first().waitFor()
+  else await page.waitForLoadState('networkidle')
   return { context, page, errors }
 }
 
@@ -82,6 +83,20 @@ try {
     assert.deepEqual(errors, [])
     console.log('PASS outras paletas continuam sem decoração')
     await context.close()
+  }
+  // Só para conferência visual (DECOR_SHOTS=pasta DECOR_PALETTES=forest,ocean):
+  // prints de cada paleta no computador e no celular.
+  if (shots) {
+    for (const palette of (process.env.DECOR_PALETTES || 'forest').split(',')) {
+      for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {
+        for (const path of ['/tasks', '/dashboard']) {
+          const { context, page } = await open({ palette, viewport, path })
+          await page.waitForTimeout(Number(process.env.DECOR_WAIT || 2500))
+          await page.screenshot({ path: join(shots, `${palette}-${name}${path.replace('/', '-')}.png`) })
+          await context.close()
+        }
+      }
+    }
   }
 } finally {
   await browser.close()
