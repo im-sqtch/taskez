@@ -76,6 +76,7 @@ function useAppBg(): HTMLElement | null {
 
 export function ForestScene({ still }: { still: boolean }) {
   const host = useAppBg()
+  useHeaderFade()
   if (!host) return null
   return createPortal(<SceneLayer host={host} still={still} />, host)
 }
@@ -186,6 +187,57 @@ function Birds({ top, bottom, width }: { top: number; bottom: number; width: num
       </div>
     </div>
   )
+}
+
+// Os cabeçalhos grudados ficam transparentes, mostrando a paisagem. Para a
+// lista não aparecer atrás do título ao rolar, o que vem depois de cada
+// cabeçalho ganha uma máscara que o apaga acima da borda de baixo dele.
+const HEADERS = '.bg-base.sticky'
+const FADE = 14
+
+function useHeaderFade() {
+  useEffect(() => {
+    let frame = 0
+    let masked = new Set<HTMLElement>()
+    const clear = (element: HTMLElement) => {
+      element.style.removeProperty('mask-image')
+      element.style.removeProperty('-webkit-mask-image')
+    }
+    const update = () => {
+      frame = 0
+      const next = new Set<HTMLElement>()
+      for (const header of document.querySelectorAll<HTMLElement>(HEADERS)) {
+        if (getComputedStyle(header).position !== 'sticky') continue
+        const bottom = header.getBoundingClientRect().bottom
+        for (let sibling = header.nextElementSibling; sibling; sibling = sibling.nextElementSibling) {
+          if (!(sibling instanceof HTMLElement)) continue
+          const hidden = bottom - sibling.getBoundingClientRect().top
+          if (hidden <= 0) continue
+          const mask = `linear-gradient(to bottom, transparent ${hidden}px, black ${hidden + FADE}px)`
+          sibling.style.setProperty('mask-image', mask)
+          sibling.style.setProperty('-webkit-mask-image', mask)
+          next.add(sibling)
+        }
+      }
+      for (const element of masked) if (!next.has(element)) clear(element)
+      masked = next
+    }
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    schedule()
+    document.addEventListener('scroll', schedule, { capture: true, passive: true })
+    window.addEventListener('resize', schedule)
+    const observer = new MutationObserver(schedule)
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener('scroll', schedule, { capture: true })
+      window.removeEventListener('resize', schedule)
+      observer.disconnect()
+      masked.forEach(clear)
+    }
+  }, [])
 }
 
 function gaussian(): number {

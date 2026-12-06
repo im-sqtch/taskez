@@ -484,26 +484,10 @@ button {
 [data-theme='game'][data-theme-bg='on'][data-game-palette='night_forest'] [data-app-bg].bg-base {
   background-image: url('/themes/night_forest.svg');
 }
-/* Na Floresta, os cabeçalhos grudados deixam ver a paisagem. Ao rolar, ganham
-   um vidro fosco, para a lista não aparecer nítida atrás do título. Sem
-   suporte a animação por rolagem, o vidro fica sempre ligado. */
+/* Na Floresta, os cabeçalhos grudados deixam ver a paisagem. O que rola
+   por baixo deles some (máscara aplicada pelo ForestScene). */
 [data-theme='game'][data-theme-bg='on'][data-game-palette='forest'] .bg-base.sticky {
   background-color: transparent;
-  animation: header-glass linear both;
-  animation-timeline: scroll(nearest);
-  animation-range: 0 32px;
-}
-@keyframes header-glass {
-  from {
-    background-color: transparent;
-    -webkit-backdrop-filter: blur(0);
-    backdrop-filter: blur(0);
-  }
-  to {
-    background-color: color-mix(in srgb, var(--color-base) 40%, transparent);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-  }
 }
 
 /* Folhas pousadas em alguns cards, em linhas de tarefa e no pé da sidebar
