@@ -91,7 +91,7 @@ export function StreakFlame({ scale = 1, muted }: { scale?: number; muted?: bool
 
 // Amostra das cores de cada paleta do tema game.
 const PALETTE_SWATCH: Record<string, string[]> = {
-  dungeon: ['#15171f', '#232736', '#c8553d', '#f3ead4'],
+  dungeon: ['#16140f', '#24211a', '#5f8a34', '#f1ead6'],
   ocean: ['#dde8eb', '#fbfdfd', '#1e6fa8', '#001929'],
   moonlight: ['#11141d', '#1d2231', '#5f78e0', '#e9edf8'],
   night_forest: ['#0e1024', '#191d38', '#8e6fe0', '#eceafa'],

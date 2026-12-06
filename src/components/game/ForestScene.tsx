@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { PixelArtView } from '@/components/game/ItemIcon'
+import { Crossers } from '@/components/game/Crossers'
 import { BIRD } from '@/lib/themeDecorArt'
 import { clamp, gaussian, useFrame, useHeaderFade, type LandscapeSize } from '@/components/game/scene'
 import { useAppBg } from '@/components/game/useAppBg'
@@ -97,46 +97,9 @@ function SceneLayer({ host, still }: { host: HTMLElement; still: boolean }) {
               </div>
             )
           })}
-          <Birds top={at(0, land.sky[0])[1]} bottom={at(0, land.sky[1])[1]} width={host.clientWidth} />
+          <Crossers art={BIRD} marker="bird" top={at(0, land.sky[0])[1]} bottom={at(0, land.sky[1])[1]} width={host.clientWidth} />
         </>
       )}
-    </div>
-  )
-}
-
-// Um bando de 2 ou 3 passarinhos cruza o céu a cada 25 a 45 s. Com a aba
-// escondida, não sai nenhum.
-function Birds({ top, bottom, width }: { top: number; bottom: number; width: number }) {
-  const [flock, setFlock] = useState<{ id: number; y: number; fromLeft: boolean; count: number; duration: number } | null>(null)
-  useEffect(() => {
-    let timer = 0
-    let next = 1
-    const spawn = () => {
-      if (!document.hidden) setFlock({ id: next++, y: Math.random(), fromLeft: Math.random() < 0.5, count: 2 + Math.round(Math.random()), duration: 24 + Math.random() * 10 })
-      timer = window.setTimeout(spawn, 25000 + Math.random() * 20000)
-    }
-    timer = window.setTimeout(spawn, 4000)
-    return () => window.clearTimeout(timer)
-  }, [])
-  if (!flock) return null
-  const birds = Array.from({ length: flock.count }, (_, index) => ({ dx: index * 26 + (index % 2) * 6, dy: index * 11 - (index > 1 ? 18 : 0) }))
-  return (
-    <div
-      key={flock.id}
-      data-bird
-      className="decor-bird absolute left-0"
-      style={{ top: top + flock.y * Math.max(0, bottom - top), '--fly': `${flock.duration}s`, '--from': flock.fromLeft ? '-90px' : `${width + 90}px`, '--to': flock.fromLeft ? `${width + 90}px` : '-90px' } as React.CSSProperties}
-      onAnimationEnd={(event) => {
-        if (event.target === event.currentTarget) setFlock(null)
-      }}
-    >
-      <div className="decor-bird-bob relative" style={{ transform: flock.fromLeft ? undefined : 'scaleX(-1)' }}>
-        {birds.map((bird, index) => (
-          <div key={index} className="absolute" style={{ left: -bird.dx, top: bird.dy }}>
-            <PixelArtView art={BIRD} scale={index === 0 ? 3 : 2} animate />
-          </div>
-        ))}
-      </div>
     </div>
   )
 }

@@ -227,7 +227,7 @@ button {
 
 /* Floresta: animações presas à paisagem do fundo (ForestScene). A camada
    fica dentro do [data-app-bg], atrás do conteúdo. */
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest']) [data-app-bg] {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon']) [data-app-bg] {
   position: relative;
   isolation: isolate;
 }
@@ -457,6 +457,35 @@ button {
   animation: decor-shooting 1.3s ease-out forwards;
 }
 
+/* Masmorra: feixe de luz do teto e cristais que pulsam. */
+@keyframes decor-beam {
+  0%,
+  100% { opacity: 0.3; }
+  50% { opacity: 0.55; }
+}
+
+.decor-beam {
+  background: linear-gradient(to bottom, rgb(255 236 180 / 0.26), rgb(255 226 160 / 0.14) 60%, rgb(255 220 150 / 0.04));
+  mask-image: linear-gradient(to right, transparent, black 30%, black 70%, transparent);
+  mix-blend-mode: screen;
+  animation: decor-beam 8s ease-in-out infinite;
+}
+
+@keyframes decor-crystal {
+  0%,
+  100% { opacity: 0.25; transform: scale(0.85); }
+  50% { opacity: 0.85; transform: scale(1.05); }
+}
+
+.decor-crystal {
+  background: radial-gradient(circle, var(--crystal) 0%, transparent 65%);
+  mix-blend-mode: screen;
+  animation: decor-crystal var(--pulse, 4s) ease-in-out infinite;
+}
+
+.decor-crystal-blue { --crystal: rgb(95 216 232 / 0.55); }
+.decor-crystal-purple { --crystal: rgb(192 138 232 / 0.5); }
+
 @keyframes decor-firefly-path {
   0% { transform: translate(0, 0); }
   50% { transform: translate(var(--fx), var(--fy)); }
@@ -504,7 +533,9 @@ button {
   .decor-milky,
   .decor-twinkle,
   .decor-ember,
-  .decor-shooting {
+  .decor-shooting,
+  .decor-beam,
+  .decor-crystal {
     animation: none;
   }
 
@@ -570,11 +601,11 @@ button {
 /* Fundo ilustrado (opção nas configurações): paisagem no lugar dos
    quadradinhos, só no fundo do app (data-app-bg). Os cabeçalhos grudados
    ficam lisos, da cor da base (na Floresta, transparentes; veja abaixo).
-   Por enquanto, só a Floresta e a Floresta à noite têm o seu (TEMAS.md). */
-[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest']) .bg-base {
+   Por enquanto, só a Floresta, a Floresta à noite e a Masmorra têm o seu (TEMAS.md). */
+[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon']) .bg-base {
   background-image: none;
 }
-[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest']) [data-app-bg].bg-base {
+[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon']) [data-app-bg].bg-base {
   /* Um véu da cor da base por cima da paisagem, para o texto ficar legível. */
   --bg-veil: color-mix(in srgb, var(--color-base) 30%, transparent);
   background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/forest-tall.jpg');
@@ -596,9 +627,17 @@ button {
     background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/night_forest-wide.jpg');
   }
 }
+[data-theme='game'][data-theme-bg='on'][data-game-palette='dungeon'] [data-app-bg].bg-base {
+  background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/dungeon-tall.jpg');
+}
+@media (min-width: 1024px) {
+  [data-theme='game'][data-theme-bg='on'][data-game-palette='dungeon'] [data-app-bg].bg-base {
+    background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/dungeon-wide.jpg');
+  }
+}
 /* Nas paletas com paisagem, os cabeçalhos grudados deixam ver a paisagem. O que rola
    por baixo deles some (máscara aplicada pelo ForestScene). */
-[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest']) .bg-base.sticky {
+[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon']) .bg-base.sticky {
   background-color: transparent;
 }
 
@@ -633,12 +672,12 @@ button {
 }
 /* Floresta à noite: cogumelos em pé na borda dos cards, com brilho. */
 [data-theme='game'][data-theme-decor='night_forest'] .ui-card:nth-of-type(4n + 2)::after,
-[data-theme='game'][data-theme-decor='night_forest'] .ui-card:nth-of-type(8n + 6)::after {
+[data-theme='game']:is([data-theme-decor='night_forest'], [data-theme-decor='dungeon']) .ui-card:nth-of-type(8n + 6)::after {
   top: -13px;
   transform: none;
   filter: drop-shadow(0 0 3px rgb(127 227 212 / 0.55));
 }
-[data-theme='game'][data-theme-decor='night_forest'] .ui-card:nth-of-type(8n + 6)::after {
+[data-theme='game']:is([data-theme-decor='night_forest'], [data-theme-decor='dungeon']) .ui-card:nth-of-type(8n + 6)::after {
   filter: drop-shadow(0 0 3px rgb(196 154 240 / 0.5));
 }
 /* Coroa e raminhos da noite com um brilho verde-água. */
@@ -684,7 +723,7 @@ button {
   transform: rotate(-8deg);
   pointer-events: none;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest']) [data-avatar-hero]::before {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon']) [data-avatar-hero]::before {
   content: '';
   position: absolute;
   inset: -20px;
@@ -693,10 +732,10 @@ button {
   image-rendering: pixelated;
   pointer-events: none;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest']) [data-tab-bar] div:has(> [data-create-button]) {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon']) [data-tab-bar] div:has(> [data-create-button]) {
   position: relative;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest']) [data-tab-bar] div:has(> [data-create-button])::before {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon']) [data-tab-bar] div:has(> [data-create-button])::before {
   content: '';
   position: absolute;
   left: 50%;
@@ -708,10 +747,10 @@ button {
   background: var(--decor-sprig) center / contain no-repeat;
   pointer-events: none;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest']) [data-sidebar] [data-create-button] {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon']) [data-sidebar] [data-create-button] {
   position: relative;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest']) [data-sidebar] [data-create-button]::before {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon']) [data-sidebar] [data-create-button]::before {
   content: '';
   position: absolute;
   right: -10px;
@@ -807,23 +846,24 @@ button {
 
 /* Paletas do tema game compradas na loja. */
 [data-theme='game'][data-game-palette='dungeon'] {
+  /* Pedra antiga das ruínas, com o verde-musgo das trepadeiras. */
   color-scheme: dark;
-  --color-base: #15171f;
-  --color-base-alt: #1b1e29;
-  --color-surface: #232736;
-  --color-surface-alt: #2b3043;
-  --color-surface-hover: #363c52;
-  --color-border: #07080c;
-  --color-border-soft: #363c50;
+  --color-base: #16140f;
+  --color-base-alt: #1b1913;
+  --color-surface: #24211a;
+  --color-surface-alt: #2d2a21;
+  --color-surface-hover: #38342a;
+  --color-border: #070604;
+  --color-border-soft: #3a362b;
 
-  --color-text: #f3ead4;
-  --color-text-muted: #c6bca4;
-  --color-text-faint: #a1988a;
+  --color-text: #f1ead6;
+  --color-text-muted: #c9c0a6;
+  --color-text-faint: #a39a82;
 
-  --color-accent: #c8553d;
-  --color-accent-hover: #d96a50;
-  --color-accent-soft: rgba(200, 85, 61, 0.2);
-  --color-accent-deep: #8a3524;
+  --color-accent: #5f8a34;
+  --color-accent-hover: #6f9c40;
+  --color-accent-soft: rgba(111, 156, 64, 0.22);
+  --color-accent-deep: #43632a;
 
   --color-success: #5fc08a;
   --color-success-soft: rgba(95, 192, 138, 0.16);

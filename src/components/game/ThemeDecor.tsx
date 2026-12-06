@@ -1,6 +1,7 @@
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { DungeonScene } from '@/components/game/DungeonScene'
 import { ForestScene } from '@/components/game/ForestScene'
 import { NightForestScene } from '@/components/game/NightForestScene'
 import { useAppBg } from '@/components/game/useAppBg'
@@ -12,6 +13,16 @@ import {
   AUTUMN_SPRIG,
   AUTUMN_VINE,
   AUTUMN_WREATH,
+  COBWEB,
+  CRYSTAL_BLUE,
+  CRYSTAL_PURPLE,
+  CRYSTAL_SMALL_BLUE,
+  CRYSTAL_SMALL_PURPLE,
+  DUNGEON_FLOWER,
+  DUNGEON_IVY_LEAF,
+  DUNGEON_SPRIG,
+  DUNGEON_VINE,
+  DUNGEON_WREATH,
   leafArt,
   MUSHROOM_BROWN,
   MUSHROOM_RED,
@@ -31,6 +42,7 @@ import {
   OWL,
   NIGHT_WREATH,
   OWL_BLINK,
+  RUBBLE,
   vineArt,
 } from '@/lib/themeDecorArt'
 import type { PixelArt } from '@/lib/gameItemArt'
@@ -50,6 +62,7 @@ export function ThemeDecor() {
   if (theme !== 'game') return null
   if (palette === 'forest') return <ForestDecor />
   if (palette === 'night_forest') return <NightForestDecor />
+  if (palette === 'dungeon') return <DungeonDecor />
   return null
 }
 
@@ -257,6 +270,87 @@ function BranchWithOwl({ scale, still }: { scale: number; still: boolean }) {
         <Owl scale={scale} still={still} />
       </div>
     </div>
+  )
+}
+
+// Masmorra: hera e cristal pousados nos cards, cristal em pé num card a cada
+// oito e florzinha no pé da sidebar.
+const DUNGEON_LANDINGS = [DUNGEON_IVY_LEAF, CRYSTAL_SMALL_BLUE, DUNGEON_IVY_LEAF, CRYSTAL_SMALL_PURPLE, DUNGEON_FLOWER]
+const DUNGEON_PIECES = { wreath: artDataUri(DUNGEON_WREATH), sprig: artDataUri(DUNGEON_SPRIG) }
+const DUNGEON_VINE_LEFT = vineArt(46, 3, DUNGEON_VINE)
+const DUNGEON_VINE_MOBILE = vineArt(30, 1, DUNGEON_VINE)
+
+function DungeonDecor() {
+  const reduceMotion = useReducedMotion()
+  const background = useGameStore((s) => Boolean(s.profile?.themeBackground))
+  useLandings('dungeon', DUNGEON_LANDINGS)
+  usePieces(DUNGEON_PIECES)
+  return (
+    <div aria-hidden data-theme-decor-layer className="pointer-events-none">
+      {/* Luz do teto, poeira, cristais, fonte e morcegos presos à paisagem. */}
+      {background && <DungeonScene still={Boolean(reduceMotion)} />}
+      <DungeonOrnaments still={Boolean(reduceMotion)} />
+    </div>
+  )
+}
+
+// Hera com florzinhas, teia no canto, pedras e cristais que brilham, atrás
+// do conteúdo. Só os cristais do celular ficam por cima, na barra inferior.
+function DungeonOrnaments({ still }: { still: boolean }) {
+  const host = useAppBg()
+  const sidebarRight = useSidebarRight()
+  const tabBarHeight = useTabBarHeight()
+  if (!host) return null
+  const sway = still ? undefined : 'decor-vine'
+  const glow = still ? 'decor-glow-still' : 'decor-glow'
+  const blue = `${glow} decor-glow-teal`
+  const purple = `${glow} decor-glow-lilac`
+  return (
+    <>
+      {createPortal(
+        <div aria-hidden data-dungeon-ornaments className="pointer-events-none -z-10">
+          {sidebarRight !== null && (
+            <div className="hidden lg:block">
+              <div className="fixed top-0 -z-10" style={{ left: sidebarRight - 13 }}>
+                <PixelArtView art={DUNGEON_VINE_LEFT} scale={3} className={sway} />
+              </div>
+              <div className="fixed bottom-0 -z-10 flex items-end gap-1" style={{ left: sidebarRight + 4 }}>
+                <PixelArtView art={RUBBLE} scale={3} />
+                <PixelArtView art={CRYSTAL_BLUE} scale={3} className={blue} />
+                <PixelArtView art={CRYSTAL_SMALL_PURPLE} scale={3} className={purple} />
+              </div>
+              <div className="fixed right-0 top-0 -z-10 opacity-80">
+                <PixelArtView art={COBWEB} scale={4} />
+              </div>
+              <div className="fixed bottom-0 right-4 -z-10 flex items-end gap-1">
+                <PixelArtView art={CRYSTAL_PURPLE} scale={3} className={purple} />
+                <PixelArtView art={RUBBLE} scale={3} />
+              </div>
+            </div>
+          )}
+          <div className="lg:hidden">
+            <div className="fixed -left-2 -z-10" style={{ top: 'env(safe-area-inset-top)' }}>
+              <PixelArtView art={DUNGEON_VINE_MOBILE} scale={2} className={sway} />
+            </div>
+            <div className="fixed right-0 -z-10 opacity-70" style={{ top: 'env(safe-area-inset-top)' }}>
+              <PixelArtView art={COBWEB} scale={2} />
+            </div>
+          </div>
+        </div>,
+        host,
+      )}
+      {/* Celular: cristais sentados em cima da barra inferior. */}
+      <div className="lg:hidden">
+        <div className="fixed left-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={CRYSTAL_SMALL_BLUE} scale={3} className={blue} />
+          <PixelArtView art={CRYSTAL_SMALL_PURPLE} scale={2} className={purple} />
+        </div>
+        <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={CRYSTAL_SMALL_PURPLE} scale={2} className={purple} />
+          <PixelArtView art={CRYSTAL_BLUE} scale={2} className={blue} />
+        </div>
+      </div>
+    </>
   )
 }
 
