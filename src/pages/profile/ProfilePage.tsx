@@ -98,7 +98,9 @@ export function ProfilePage() {
       </header>
 
       <div className="flex flex-col items-center gap-3 px-5 text-center">
-        <Avatar name={user.name} color={user.avatarColor} src={user.avatarUrl} size="xl" />
+        <div data-avatar-hero className="relative">
+          <Avatar name={user.name} color={user.avatarColor} src={user.avatarUrl} size="xl" />
+        </div>
         <div>
           <p className="text-lg font-bold text-text">{user.name}</p>
           <p className="text-sm text-text-faint">{user.email}</p>

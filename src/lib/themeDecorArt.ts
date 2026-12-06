@@ -222,3 +222,115 @@ export const OWL_BLINK: PixelArt = {
   rows: OWL_ROWS.map((row, index) => (index === 4 ? 'bfBBffBBfb' : index === 5 ? 'bffffffffb' : row)),
   palette: OWL_PALETTE,
 }
+
+// ── Floresta (enfeites de outono) ────────────────────────────────────────
+// Trepadeira, galho, cogumelos, coroa de folhas atrás do avatar e raminhos
+// atrás dos botões de criar, nas cores mornas do pôr do sol do fundo.
+
+const AUTUMN_GREEN = { g: '#7fa84f', G: '#4f7a3a', l: '#b5d27a' }
+const BARK = { s: '#6b4a2e', S: '#4a3220' }
+
+export const AUTUMN_VINE: VinePalette = { ...AUTUMN_GREEN, p: '#e48a3c', P: '#b0552a', s: BARK.s, w: '#fbf1e3', y: '#f2c35a' }
+export const AUTUMN_FERN: PixelArt = fernArt({ g: '#8fae55', G: '#5d7f3c', l: '#c4d98a', s: BARK.s, S: BARK.S })
+
+const AMANITA = { c: '#d9472f', C: '#a8321f', w: '#fbf1e3', S: '#efe3cf', t: '#c9b89c' }
+const BOLETE = { c: '#b5733f', C: '#7f4f2a', w: '#d9a46a', S: '#efe3cf', t: '#c9b89c' }
+export const MUSHROOM_RED: PixelArt = { rows: MUSHROOM_BIG_ROWS, palette: AMANITA }
+export const MUSHROOM_SMALL_RED: PixelArt = { rows: MUSHROOM_SMALL_ROWS, palette: AMANITA }
+export const MUSHROOM_BROWN: PixelArt = { rows: MUSHROOM_BIG_ROWS, palette: BOLETE }
+export const MUSHROOM_SMALL_BROWN: PixelArt = { rows: MUSHROOM_SMALL_ROWS, palette: BOLETE }
+
+// Junta desenhos numa grade só (cada um com a sua paleta), para montar
+// raminhos e coroas a partir das folhas soltas.
+interface Part {
+  art: PixelArt
+  x: number
+  y: number
+  flip?: boolean
+}
+const KEYS = 'abcdefghijkmnopqrsuvxzABCDEFGHIJKMNOPQRSUVXZ0123456789'
+function compose(width: number, height: number, parts: Part[], base?: PixelArt): PixelArt {
+  const art = grid(width, height)
+  const palette: Record<string, string> = {}
+  const keyFor = new Map<string, string>()
+  const put = (source: PixelArt, x0: number, y0: number, flip = false) => {
+    source.rows.forEach((row, y) => {
+      const chars = flip ? [...row].reverse() : [...row]
+      chars.forEach((char, x) => {
+        if (char === '.') return
+        const color = source.palette[char]!
+        let key = keyFor.get(color)
+        if (!key) {
+          key = KEYS[keyFor.size]!
+          keyFor.set(color, key)
+          palette[key] = color
+        }
+        art.set(x0 + x, y0 + y, key)
+      })
+    })
+  }
+  if (base) put(base, 0, 0)
+  for (const part of parts) put(part.art, part.x, part.y, part.flip)
+  return { rows: art.rows(), palette }
+}
+
+// Galho seco que entra pelo canto de cima à direita, com folhas de outono
+// nas pontas.
+function branchArt(): PixelArt {
+  const width = 46
+  const height = 26
+  const art = grid(width, height)
+  // Galho principal: da borda direita para a esquerda, descendo de leve.
+  for (let x = width - 1; x >= 6; x--) {
+    const t = (width - 1 - x) / (width - 7)
+    const y = 9 + t * t * 9
+    art.set(x, y, 's')
+    if (t < 0.55) art.set(x, y + 1, 'S')
+  }
+  // Galhinhos, com as pontas em (23, 18), (13, 9) e (19, 21).
+  for (const [x0, y0, dx, dy, length] of [[30, 11, -1, 1, 7], [18, 14, -1, -1, 5], [24, 13, -0.6, 1, 8]] as const) {
+    for (let k = 1; k <= length; k++) art.set(x0 + dx * k, y0 + dy * k, 's')
+  }
+  const wood: PixelArt = { rows: art.rows(), palette: BARK }
+  // Folhas presas pelo talo nas pontas (o de bordo sai do meio, embaixo; o da
+  // folha comum, do canto).
+  return compose(width, height, [
+    { art: leafArt(2), x: 2, y: 10 },
+    { art: leafArt(0), x: 15, y: 10, flip: true },
+    { art: leafArt(4), x: 9, y: 1 },
+    { art: leafArt(3), x: 15, y: 13 },
+    { art: leafArt(4), x: 34, y: 1 },
+  ], wood)
+}
+export const AUTUMN_BRANCH: PixelArt = branchArt()
+
+// Coroa de folhas atrás da foto do perfil: dois ramos que sobem dos lados,
+// abertos em cima.
+function wreathArt(): PixelArt {
+  const size = 44
+  const center = size / 2
+  const radius = 18
+  const parts: Part[] = []
+  const kinds = [0, 2, 4, 3, 0, 4, 2]
+  let index = 0
+  // Do alto de cada lado (60°) até embaixo, no meio (180°).
+  for (let angle = 60; angle <= 180; angle += 20) {
+    const rad = (angle * Math.PI) / 180
+    for (const side of [1, -1]) {
+      const x = center + side * Math.sin(rad) * radius - 4.5
+      const y = center - Math.cos(rad) * radius - 4.5
+      parts.push({ art: leafArt(kinds[index % kinds.length]!), x: Math.round(x), y: Math.round(y), flip: side < 0 })
+    }
+    index++
+  }
+  return compose(size, size, parts)
+}
+export const AUTUMN_WREATH: PixelArt = wreathArt()
+
+// Raminho de folhas que aparece atrás dos dois lados do botão de criar.
+export const AUTUMN_SPRIG: PixelArt = compose(30, 12, [
+  { art: leafArt(2), x: 0, y: 2, flip: true },
+  { art: leafArt(0), x: 6, y: 0, flip: true },
+  { art: leafArt(4), x: 15, y: 0 },
+  { art: leafArt(3), x: 21, y: 2 },
+])
