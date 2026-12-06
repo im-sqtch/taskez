@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react'
+import { LoaderCircle, Mic, Square, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Card } from '@/components/ui/Card'
 import { MessageComposer } from '@/components/ui/MessageComposer'
@@ -6,6 +6,7 @@ import { dateKey } from '@/lib/calendar'
 import { COMPANIONS } from '@/lib/companionSprites'
 import { levelForXp, levelName } from '@/lib/game'
 import { supabase } from '@/lib/supabase'
+import { canRecordAudio, MAX_RECORDING_SECONDS, useAudioRecorder, type RecordedAudio, type RecorderError } from '@/lib/useAudioRecorder'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { confirmAction } from '@/store/confirmStore'
@@ -14,6 +15,8 @@ import { useGameStore } from '@/store/gameStore'
 // Conversa livre com o companheiro (IA, Edge Function companion-chat). Ele vê
 // as tarefas e responde na personalidade dele. A conversa fica salva na conta
 // (game_companion_chat). Só aparece para contas com a conversa liberada.
+// O microfone grava um áudio que a mesma função transcreve (Gemini); o texto
+// entra no campo para a pessoa revisar antes de enviar.
 
 interface ChatMessage {
   id: string
@@ -23,6 +26,8 @@ interface ChatMessage {
 
 const SUGGESTIONS = ['O que faço agora?', 'Como está meu dia?', 'Me ajuda a priorizar a semana']
 
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+
 export function CompanionChat() {
   const userId = useAuthStore((s) => s.currentUserId)
   const firstName = useAuthStore((s) => s.currentUser()?.name.split(' ')[0] ?? '')
@@ -31,8 +36,37 @@ export function CompanionChat() {
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const [transcribing, setTranscribing] = useState(false)
+  const [canRecord] = useState(canRecordAudio)
   const list = useRef<HTMLDivElement>(null)
   const name = COMPANIONS[profile?.avatar ?? 'broto'].name
+  const recorder = useAudioRecorder(transcribe, recorderFailed)
+
+  async function transcribe({ audio, mimeType }: RecordedAudio) {
+    setTranscribing(true)
+    const { data, error: invokeError } = await supabase.functions.invoke('companion-chat', { body: { audio, mimeType } })
+    setTranscribing(false)
+    if (invokeError || typeof data?.text !== 'string') {
+      setError('Não deu para transcrever o áudio agora. Tente de novo em instantes.')
+      return
+    }
+    const heard = data.text.trim()
+    if (!heard) {
+      setError('Não deu para entender o áudio. Tente falar mais perto do microfone.')
+      return
+    }
+    setDraft((current) => (current.trim() ? `${current.trimEnd()} ${heard}` : heard))
+  }
+
+  function recorderFailed(reason: RecorderError) {
+    setError(reason === 'denied' ? 'Libere o microfone nas permissões do navegador para mandar áudio.' : 'Não deu para usar o microfone neste aparelho.')
+  }
+
+  function toggleRecording() {
+    if (recorder.recording) return recorder.stop()
+    setError('')
+    void recorder.start()
+  }
 
   useEffect(() => {
     if (!userId) return
@@ -152,12 +186,48 @@ export function CompanionChat() {
         ))}
         {pending && <p className="self-start text-xs text-text-faint">{name} está pensando…</p>}
       </div>
+      {(recorder.recording || transcribing) && (
+        <p className="flex items-center gap-2 text-xs text-text-muted" aria-live="polite">
+          {recorder.recording ? (
+            <>
+              <span className="h-2 w-2 rounded-full bg-danger motion-safe:animate-pulse" aria-hidden />
+              Gravando {clock(recorder.seconds)} de {clock(MAX_RECORDING_SECONDS)} · toque no quadrado para parar
+            </>
+          ) : (
+            'Transcrevendo o áudio…'
+          )}
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-xs text-danger">
           {error}
         </p>
       )}
-      <MessageComposer value={draft} onChange={setDraft} onSubmit={() => void send()} placeholder={`Fale com ${name}…`} />
+      <MessageComposer
+        value={draft}
+        onChange={setDraft}
+        onSubmit={() => void send()}
+        placeholder={`Fale com ${name}…`}
+        disabled={recorder.recording || transcribing}
+        actions={
+          canRecord && (
+            <button
+              type="button"
+              onClick={toggleRecording}
+              disabled={transcribing}
+              aria-label={recorder.recording ? 'Parar gravação' : 'Gravar áudio'}
+              title={recorder.recording ? 'Parar gravação' : 'Gravar áudio'}
+              data-voice-button
+              className={cn(
+                'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60',
+                recorder.recording ? 'bg-danger text-white' : 'bg-surface-alt text-text-muted hover:text-accent',
+              )}
+            >
+              {transcribing ? <LoaderCircle size={16} className="motion-safe:animate-spin" /> : recorder.recording ? <Square size={14} fill="currentColor" /> : <Mic size={16} />}
+            </button>
+          )
+        }
+      />
     </Card>
   )
 }
