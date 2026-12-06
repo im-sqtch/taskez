@@ -1,5 +1,5 @@
 import { Send } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { MentionDropdown } from '@/components/ui/MentionDropdown'
 import { useMentionAutocomplete } from '@/components/ui/useMentionAutocomplete'
 import { hasTouchKeyboard, isSubmitEnter } from '@/lib/keyboard'
@@ -19,9 +19,12 @@ interface MessageComposerProps {
   sendLabel?: string
   // Quando informado, "@" abre o autocomplete de menções do workspace.
   workspaceId?: string
+  // Botões extras antes do enviar (ex.: microfone no chat do companheiro).
+  actions?: ReactNode
+  disabled?: boolean
 }
 
-export function MessageComposer({ value, onChange, onSubmit, placeholder, sendLabel = 'Enviar', workspaceId }: MessageComposerProps) {
+export function MessageComposer({ value, onChange, onSubmit, placeholder, sendLabel = 'Enviar', workspaceId, actions, disabled }: MessageComposerProps) {
   const ref = useRef<HTMLTextAreaElement>(null)
   const [touchKeyboard] = useState(hasTouchKeyboard)
   const mentions = useMentionAutocomplete({ value, onChange, workspaceId, textareaRef: ref })
@@ -57,15 +60,18 @@ export function MessageComposer({ value, onChange, onSubmit, placeholder, sendLa
         onBlur={mentions.close}
         enterKeyHint={touchKeyboard ? 'enter' : 'send'}
         placeholder={placeholder}
+        disabled={disabled}
         className={cn(
           'min-h-11 min-w-0 flex-1 resize-none overflow-y-auto rounded-xl border border-border bg-surface px-3.5 py-[10px]',
-          'text-sm leading-[22px] text-text placeholder:text-text-faint outline-none focus:border-accent',
+          'text-sm leading-[22px] text-text placeholder:text-text-faint outline-none focus:border-accent disabled:opacity-60',
         )}
       />
+      {actions}
       <button
         onClick={onSubmit}
         aria-label={sendLabel}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-white"
+        disabled={disabled}
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-white disabled:opacity-60"
       >
         <Send size={16} />
       </button>

@@ -180,6 +180,75 @@ try {
     console.log('PASS conversa livre: pergunta, erro com nova tentativa e resposta')
     await context.close()
   }
+  {
+    // Áudio no chat: grava de verdade (microfone falso do Chromium, um bipe),
+    // converte para WAV, a função transcreve e o texto entra no campo para
+    // revisar; nada é enviado sozinho.
+    const micBrowser = await chromium.launch({ ...(channel ? { channel } : {}), headless: true, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })
+    const context = await micBrowser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', permissions: ['microphone'] })
+    await context.addInitScript(() => {
+      // Conta quantas trilhas do microfone foram soltas.
+      window.__stoppedTracks = []
+      const getUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+      navigator.mediaDevices.getUserMedia = async (constraints) => {
+        const stream = await getUserMedia(constraints)
+        for (const track of stream.getTracks()) {
+          const stop = track.stop.bind(track)
+          track.stop = () => {
+            window.__stoppedTracks.push(true)
+            stop()
+          }
+        }
+        return stream
+      }
+    })
+    await context.route('**/src/store/authStore.ts*', (route) => route.fulfill({
+      contentType: 'application/javascript',
+      body: `import { create } from '/node_modules/.vite/deps/zustand.js';
+        const user = { id: 'test-user', name: 'Teste Silva', email: 'test@example.com', avatarColor: '#123456', usageMode: 'personal', timezone: 'UTC-3' };
+        export const useAuthStore = create((set, get) => ({ currentUserId: user.id, profile: user, authReady: true, hasHydrated: true,
+          hasSeenOnboarding: true, currentUser: () => get().profile, updateProfile: async () => {} }));`,
+    }))
+    const sent = []
+    await context.route('**/*.supabase.co/**', (route) => {
+      const request = route.request()
+      const url = request.url()
+      const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
+      if (url.includes('/functions/v1/companion-chat')) {
+        const body = request.postDataJSON()
+        sent.push(body)
+        if (body.audio) return json({ text: 'Qual tarefa eu faço primeiro?' })
+        return json({ reply: 'A proposta.', messages: [] })
+      }
+      if (url.includes('/rest/v1/game_profiles')) return json([{ enabled: true, ai_chat: true, xp: 40, sound_enabled: false, avatar: 'broto', companion_auto: false }])
+      const table = Object.keys(responses).find((name) => url.includes(`/rest/v1/${name}`))
+      return json(table && request.method() === 'GET' ? responses[table] : [])
+    })
+    const page = await context.newPage()
+    const errors = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(`${base}/companion`)
+    const chat = page.locator('[data-companion-chat]')
+    await chat.getByText('Conversar com Broto').waitFor()
+    await chat.getByRole('textbox').fill('Oi!')
+    await chat.getByRole('button', { name: 'Gravar áudio' }).click()
+    await chat.getByText('Gravando 0:01', { exact: false }).waitFor()
+    assert.ok(await chat.getByRole('textbox').isDisabled(), 'campo travado durante a gravação')
+    await chat.getByRole('button', { name: 'Parar gravação' }).click()
+    await page.waitForFunction(() => document.querySelector('[data-companion-chat] textarea')?.value === 'Oi! Qual tarefa eu faço primeiro?')
+    assert.equal(sent.length, 1, 'só transcreveu, não enviou a mensagem')
+    assert.equal(sent[0].mimeType, 'audio/wav')
+    const wav = Buffer.from(sent[0].audio, 'base64')
+    assert.equal(wav.toString('ascii', 0, 4), 'RIFF')
+    assert.equal(wav.readUInt32LE(24), 16000, 'WAV de 16 kHz')
+    assert.ok(wav.length > 16000, 'pelo menos ~0,5 s de áudio')
+    assert.equal(await page.evaluate(() => window.__stoppedTracks.length), 1, 'microfone liberado')
+    assert.equal(await chat.locator('[data-chat-role]').count(), 0)
+    assert.deepEqual(errors, [])
+    console.log('PASS áudio no chat: grava, transcreve e o texto vai para o campo')
+    await context.close()
+    await micBrowser.close()
+  }
 } finally {
   await browser.close()
 }

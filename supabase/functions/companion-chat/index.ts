@@ -2,8 +2,11 @@
 // game_profiles.ai_chat: as tarefas do usuário vão para o Gemini (plano
 // grátis), o que o dono aceitou. Guarda a conversa em game_companion_chat.
 // Chamada pelo próprio usuário com supabase.functions.invoke() (JWT da sessão).
+// Com { audio, mimeType } no corpo, só transcreve o áudio gravado e devolve
+// { text }, sem salvar nada: o usuário revisa e envia como mensagem normal.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { companionReply, MAX_MESSAGE, type ChatStatus, type ChatTask, type ChatTurn } from './chat.ts'
+import { audioMimeType, transcribeAudio, validAudio } from './transcribe.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!
@@ -34,9 +37,11 @@ Deno.serve(async (req) => {
   const userId = userData.user.id
 
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
+  const transcribing = body.audio !== undefined
   const message = text(body.message, MAX_MESSAGE)
   const today = text(body.today, 10)
-  if (!message || !/^\d{4}-\d{2}-\d{2}$/.test(today)) return json({ error: 'invalid' }, 400)
+  const mimeType = audioMimeType(body.mimeType)
+  if (transcribing ? !validAudio(body.audio) || !mimeType : !message || !/^\d{4}-\d{2}-\d{2}$/.test(today)) return json({ error: 'invalid' }, 400)
 
   const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
   const { data: profile } = await admin
@@ -49,6 +54,15 @@ Deno.serve(async (req) => {
   const since = new Date(Date.now() - 86_400_000).toISOString()
   const { count } = await admin.from('game_companion_chat').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('role', 'user').gte('created_at', since)
   if ((count ?? 0) >= MAX_PER_DAY) return json({ error: 'limit' }, 429)
+
+  if (transcribing) {
+    try {
+      return json({ text: await transcribeAudio(GEMINI_API_KEY, body.audio as string, mimeType!) })
+    } catch (error) {
+      console.error('companion-chat transcribe', error instanceof Error ? error.message : error)
+      return json({ error: 'ai' }, 502)
+    }
+  }
 
   // Tarefas de todos os workspaces da pessoa: pendentes e as concluídas na última semana.
   const { data: memberships } = await admin.from('workspace_members').select('workspace_id').eq('user_id', userId)
