@@ -1,6 +1,6 @@
-// Decoração do tema game por paleta: Floresta e Floresta à noite com
+// Decoração do tema game por paleta: Floresta, Floresta à noite e Masmorra com
 // animações presas à paisagem do fundo e enfeites (TEMAS.md); com "reduzir movimento", tudo parado;
-// fora das florestas, nada de decoração. Com DECOR_SHOTS=pasta, salva prints.
+// nas demais paletas, nada de decoração. Com DECOR_SHOTS=pasta, salva prints.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
@@ -77,6 +77,30 @@ try {
     assert.equal(await page.locator('[data-star], [data-ember], [data-shooting-star], [data-fire]').count(), 0, 'céu e fogueira parados')
     assert.deepEqual(errors, [])
     console.log('PASS Floresta à noite com reduzir movimento: tudo parado')
+    await context.close()
+  }
+  for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {
+    const { context, page, errors } = await open({ palette: 'dungeon', viewport })
+    const scene = page.locator('[data-app-bg] > [data-dungeon-scene]')
+    await scene.waitFor({ state: 'attached' })
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme-decor')), 'dungeon')
+    assert.equal(await page.locator('[data-crystal]').count(), name === 'desktop' ? 8 : 6, 'cristais brilhando na paisagem')
+    assert.equal(await page.locator('[data-mote]').count(), 18, 'poeira no feixe de luz')
+    assert.equal(await page.locator('[data-glint]').count(), 8, 'brilhos na fonte')
+    assert.equal(await page.locator('[data-dungeon-ornaments]').count(), 1, 'teia, hera e cristais')
+    const background = await page.locator('[data-app-bg]').evaluate((element) => getComputedStyle(element).backgroundImage)
+    assert.match(background, name === 'desktop' ? /dungeon-wide\.jpg/ : /dungeon-tall\.jpg/)
+    assert.equal(await scene.evaluate((element) => getComputedStyle(element).pointerEvents), 'none')
+    assert.deepEqual(errors, [])
+    console.log(`PASS Masmorra no ${name}: paisagem, feixe de luz, cristais e enfeites`)
+    await context.close()
+  }
+  {
+    const { context, page, errors } = await open({ palette: 'dungeon', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await page.locator('[data-dungeon-scene]').waitFor({ state: 'attached' })
+    assert.equal(await page.locator('[data-crystal], [data-mote], [data-glint], [data-bat], .decor-beam, .decor-vine, .decor-glow').count(), 0, 'masmorra parada')
+    assert.deepEqual(errors, [])
+    console.log('PASS Masmorra com reduzir movimento: só a luz do teto, parada')
     await context.close()
   }
   for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {

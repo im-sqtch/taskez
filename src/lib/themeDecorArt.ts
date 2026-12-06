@@ -346,3 +346,91 @@ export const NIGHT_BRANCH_DROP = 12
 export const NIGHT_BRANCH: PixelArt = branchArt([NIGHT_LEAF, NIGHT_LEAF_TEAL, NIGHT_LEAF, NIGHT_LEAF_LILAC], NIGHT_BRANCH_DROP, NIGHT_BARK)
 export const NIGHT_WREATH: PixelArt = wreathArt([NIGHT_LEAF, NIGHT_LEAF_TEAL, NIGHT_LEAF, NIGHT_LEAF_LILAC])
 export const NIGHT_SPRIG: PixelArt = sprigArt([NIGHT_LEAF, NIGHT_LEAF_TEAL, NIGHT_LEAF_LILAC, NIGHT_LEAF])
+
+// ── Masmorra (ruínas com musgo e cristais) ───────────────────────────────
+
+const MOSS = { g: '#7a9a3c', G: '#4f6b2a', l: '#a9c45e' }
+const STONE = { s: '#6f6655', S: '#4d4639', t: '#8f8670' }
+const CRYSTAL_CYAN = { c: '#5fd8e8', C: '#2b9fb8', w: '#d8fbff' }
+const CRYSTAL_LILAC = { c: '#c08ae8', C: '#8a55c0', w: '#f1e0ff' }
+
+export const DUNGEON_VINE: VinePalette = { ...MOSS, p: '#e07ab0', P: '#a8487e', s: '#4a5a2a', w: '#f6c6dc', y: '#f2d45c' }
+const IVY_LEAF: PixelArt = { rows: LEAF_ROWS, palette: { L: MOSS.g, l: MOSS.l, D: MOSS.G } }
+const IVY_LEAF_DARK: PixelArt = { rows: LEAF_ROWS, palette: { L: MOSS.G, l: MOSS.g, D: '#34481c' } }
+const PINK_FLOWER: PixelArt = { rows: ['.p.', 'pyp', '.p.'], palette: { p: '#e07ab0', y: '#f2d45c' } }
+
+const CRYSTAL_ROWS = [
+  '..c......',
+  '.cwc...c.',
+  '.cwC..cwc',
+  '.cwC..cwC',
+  '.cwCc.cwC',
+  'ccwCwccwC',
+  'cCwCwCcwC',
+  'tSSSSSSSt',
+]
+const CRYSTAL_SMALL_ROWS = ['.c...', 'cwc.c', 'cwCcw', 'cwCcC', 'tSSSt']
+export const CRYSTAL_BLUE: PixelArt = { rows: CRYSTAL_ROWS, palette: { ...CRYSTAL_CYAN, ...STONE } }
+export const CRYSTAL_PURPLE: PixelArt = { rows: CRYSTAL_ROWS, palette: { ...CRYSTAL_LILAC, ...STONE } }
+export const CRYSTAL_SMALL_BLUE: PixelArt = { rows: CRYSTAL_SMALL_ROWS, palette: { ...CRYSTAL_CYAN, ...STONE } }
+export const CRYSTAL_SMALL_PURPLE: PixelArt = { rows: CRYSTAL_SMALL_ROWS, palette: { ...CRYSTAL_LILAC, ...STONE } }
+
+// Pedras soltas no chão, com um tufo de musgo.
+export const RUBBLE: PixelArt = {
+  rows: ['......gg.....', '..tt.glg.....', '.tsst.g..tt..', 'tssSs...tssS.', 'sssSSs.tssSSs', 'SSSSSS.SSSSSS'],
+  palette: { ...STONE, ...MOSS },
+}
+
+// Teia de aranha presa no canto de cima à direita: fios saindo do canto e
+// anéis ligando os fios.
+function cobwebArt(): PixelArt {
+  const size = 26
+  const art = grid(size, size)
+  const corner: [number, number] = [size - 1, 0]
+  const angles = [180, 198, 216, 234, 252, 270].map((deg) => (deg * Math.PI) / 180)
+  const point = (angle: number, radius: number): [number, number] => [corner[0] + Math.cos(angle) * radius, corner[1] - Math.sin(angle) * radius]
+  const line = (from: [number, number], to: [number, number], char: string) => {
+    const steps = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) * 2)
+    for (let k = 0; k <= steps; k++) art.set(from[0] + ((to[0] - from[0]) * k) / steps, from[1] + ((to[1] - from[1]) * k) / steps, char)
+  }
+  for (const angle of angles) line(corner, point(angle, size), 'w')
+  for (const radius of [6, 11, 16, 21]) {
+    for (let index = 0; index < angles.length - 1; index++) {
+      // O anel cede um pouco no meio de cada vão, como fio solto.
+      const a = point(angles[index]!, radius)
+      const b = point(angles[index + 1]!, radius)
+      const mid: [number, number] = [(a[0] + b[0]) / 2 + 0.8, (a[1] + b[1]) / 2 + 0.8]
+      line(a, mid, 'W')
+      line(mid, b, 'W')
+    }
+  }
+  return { rows: art.rows(), palette: { w: '#d9d3c3', W: '#b3ad9d' } }
+}
+export const COBWEB: PixelArt = cobwebArt()
+
+// Coroa de hera com florzinhas rosa, como as das colunas.
+export const DUNGEON_WREATH: PixelArt = compose(
+  44,
+  44,
+  [
+    { art: PINK_FLOWER, x: 5, y: 20 },
+    { art: PINK_FLOWER, x: 36, y: 20 },
+    { art: PINK_FLOWER, x: 20, y: 39 },
+    { art: PINK_FLOWER, x: 9, y: 31 },
+    { art: PINK_FLOWER, x: 32, y: 31 },
+  ],
+  wreathArt([IVY_LEAF, IVY_LEAF_DARK, IVY_LEAF]),
+)
+export const DUNGEON_SPRIG: PixelArt = sprigArt([IVY_LEAF_DARK, IVY_LEAF, IVY_LEAF, IVY_LEAF_DARK])
+export const DUNGEON_FLOWER: PixelArt = PINK_FLOWER
+export const DUNGEON_IVY_LEAF: PixelArt = IVY_LEAF
+
+// Morcego batendo as asas (3 quadros), para atravessar as ruínas.
+export const BAT: PixelArt = {
+  rows: ['b.......b', 'bb.....bb', '.bbbbbbb.', '...beb...'],
+  frames: [
+    ['.........', 'bbb.b.bbb', '.bbbbbbb.', '...beb...'],
+    ['.........', '....b....', '.bbbbbbb.', 'bb.beb.bb'],
+  ],
+  palette: { b: '#2a2230', e: '#e8c84c' },
+}

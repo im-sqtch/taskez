@@ -11,7 +11,7 @@ Paletas (`GAME_PALETTES`, em `src/lib/gameShop.ts`):
 |---|---|---|
 | Floresta | `forest` | Pronta: é a referência deste guia |
 | Floresta à noite | `night_forest` | Pronta: acampamento sob a Via Láctea |
-| Masmorra | `dungeon` | A fazer |
+| Masmorra | `dungeon` | Pronta: ruínas com feixe de luz, cristais e morcegos |
 | Oceano | `ocean` | A fazer |
 | Moonlight | `moonlight` | A fazer |
 | Espaço sideral | `space` | A fazer |
