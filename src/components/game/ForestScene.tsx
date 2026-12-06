@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { PixelArtView } from '@/components/game/ItemIcon'
 import { BIRD } from '@/lib/themeDecorArt'
+import { useAppBg } from '@/components/game/useAppBg'
 
 // Animações presas à paisagem do fundo da Floresta (public/themes/forest-*.jpg):
 // o sol respira, raios de luz giram devagar no céu, o lago cintila, poeira dourada flutua
@@ -53,25 +54,6 @@ function useFrame(host: HTMLElement): Frame | null {
   const offsetX = (size.width - land.width * scale) / 2
   const offsetY = size.height - land.height * scale
   return { scale, land, at: (x, y) => [offsetX + x * scale, offsetY + y * scale] }
-}
-
-// O [data-app-bg] do AppShell, onde fica o fundo.
-function useAppBg(): HTMLElement | null {
-  const find = () => document.querySelector<HTMLElement>('[data-app-bg]')
-  const [host, setHost] = useState<HTMLElement | null>(find)
-  useEffect(() => {
-    if (host) return
-    const observer = new MutationObserver(() => {
-      const element = find()
-      if (element) {
-        setHost(element)
-        observer.disconnect()
-      }
-    })
-    observer.observe(document.body, { childList: true, subtree: true })
-    return () => observer.disconnect()
-  }, [host])
-  return host
 }
 
 export function ForestScene({ still }: { still: boolean }) {

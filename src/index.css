@@ -543,6 +543,68 @@ button {
   pointer-events: none;
 }
 
+/* Floresta: cogumelo em pé na borda de um card a cada oito, mais folhas
+   no canto de baixo de alguns cards, coroa de folhas atrás da foto do
+   perfil e raminhos atrás dos botões de criar. */
+[data-theme='game'][data-theme-decor='forest'] .ui-card:nth-of-type(8n + 6)::after {
+  top: -13px;
+  transform: none;
+}
+[data-theme='game'][data-theme-decor='forest'] .ui-card:nth-of-type(3n + 1) {
+  position: relative;
+}
+[data-theme='game'][data-theme-decor='forest'] .ui-card:nth-of-type(3n + 1)::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  bottom: -6px;
+  width: 26px;
+  height: 16px;
+  background:
+    var(--decor-leaf-6) 0 2px / 13px 13px no-repeat,
+    var(--decor-leaf-3) 11px 0 / 13px 13px no-repeat;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+[data-theme='game'][data-theme-decor='forest'] [data-avatar-hero]::before {
+  content: '';
+  position: absolute;
+  inset: -20px;
+  z-index: -1;
+  background: var(--decor-wreath) center / contain no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+[data-theme='game'][data-theme-decor='forest'] [data-tab-bar] div:has(> [data-create-button]) {
+  position: relative;
+}
+[data-theme='game'][data-theme-decor='forest'] [data-tab-bar] div:has(> [data-create-button])::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -26px;
+  width: 96px;
+  height: 38px;
+  z-index: -1;
+  transform: translateX(-50%);
+  background: var(--decor-sprig) center / contain no-repeat;
+  pointer-events: none;
+}
+[data-theme='game'][data-theme-decor='forest'] [data-sidebar] [data-create-button] {
+  position: relative;
+}
+[data-theme='game'][data-theme-decor='forest'] [data-sidebar] [data-create-button]::before {
+  content: '';
+  position: absolute;
+  right: -10px;
+  top: -14px;
+  width: 60px;
+  height: 24px;
+  z-index: -1;
+  background: var(--decor-sprig) center / contain no-repeat;
+  pointer-events: none;
+}
+
 /* Títulos na fonte pixelada. */
 [data-theme='game'] :is(h1, h2, h3) {
   font-family: var(--font-pixel);

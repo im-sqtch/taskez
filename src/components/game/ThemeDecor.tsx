@@ -1,10 +1,21 @@
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ForestScene } from '@/components/game/ForestScene'
+import { useAppBg } from '@/components/game/useAppBg'
 import { PixelArtView } from '@/components/game/ItemIcon'
 import {
   artDataUri,
+  AUTUMN_BRANCH,
+  AUTUMN_FERN,
+  AUTUMN_SPRIG,
+  AUTUMN_VINE,
+  AUTUMN_WREATH,
   leafArt,
+  MUSHROOM_BROWN,
+  MUSHROOM_RED,
+  MUSHROOM_SMALL_BROWN,
+  MUSHROOM_SMALL_RED,
   MUSHROOM_LILAC,
   MUSHROOM_SMALL_LILAC,
   MUSHROOM_SMALL_TEAL,
@@ -51,9 +62,14 @@ function useLandings(name: string, arts: PixelArt[]) {
   }, [name, arts])
 }
 
-// Folhas mornas, que combinam com o pôr do sol do fundo.
-const FOREST_LANDINGS = [2, 3, 4, 3, 2].map(leafArt)
+// Folhas mornas, que combinam com o pôr do sol do fundo; num card a cada
+// oito, um cogumelo em pé na borda.
+const FOREST_LANDINGS = [leafArt(2), leafArt(3), leafArt(4), MUSHROOM_SMALL_RED, leafArt(2), leafArt(0)]
 const WARM_LEAVES = [2, 3, 4]
+const FOREST_VINE = vineArt(46, 2, AUTUMN_VINE)
+const FOREST_VINE_MOBILE = vineArt(30, 3, AUTUMN_VINE)
+// Coroa atrás da foto do perfil e raminhos atrás dos botões de criar (index.css).
+const FOREST_PIECES = { wreath: artDataUri(AUTUMN_WREATH), sprig: artDataUri(AUTUMN_SPRIG) }
 
 function ForestDecor() {
   const reduceMotion = useReducedMotion()
@@ -61,13 +77,82 @@ function ForestDecor() {
 
   // Folhas pousadas nos cards e na sidebar (ver index.css).
   useLandings('forest', FOREST_LANDINGS)
+  useEffect(() => {
+    const root = document.documentElement
+    root.style.setProperty('--decor-wreath', FOREST_PIECES.wreath)
+    root.style.setProperty('--decor-sprig', FOREST_PIECES.sprig)
+    return () => {
+      root.style.removeProperty('--decor-wreath')
+      root.style.removeProperty('--decor-sprig')
+    }
+  }, [])
 
   return (
     <div aria-hidden data-theme-decor-layer className="pointer-events-none">
       {/* Sol, raios, lago, poeira, vaga-lumes e passarinhos presos à paisagem. */}
       {background && <ForestScene still={Boolean(reduceMotion)} />}
+      <ForestOrnaments still={Boolean(reduceMotion)} />
       {!reduceMotion && <FallingLeaves kinds={WARM_LEAVES} />}
     </div>
+  )
+}
+
+// Trepadeira, galho, samambaia e cogumelos parados nos cantos, atrás do
+// conteúdo (dentro do [data-app-bg], como a cena). Só os cogumelos do
+// celular ficam por cima, sentados na barra inferior.
+function ForestOrnaments({ still }: { still: boolean }) {
+  const host = useAppBg()
+  const sidebarRight = useSidebarRight()
+  const tabBarHeight = useTabBarHeight()
+  if (!host) return null
+  const sway = still ? undefined : 'decor-vine'
+  const plant = still ? undefined : 'decor-plant'
+  return (
+    <>
+      {createPortal(
+        <div aria-hidden data-forest-ornaments className="pointer-events-none -z-10">
+          {sidebarRight !== null && (
+            <div className="hidden lg:block">
+              <div className="fixed top-0 -z-10" style={{ left: sidebarRight - 13 }}>
+                <PixelArtView art={FOREST_VINE} scale={3} className={sway} />
+              </div>
+              <div className="fixed bottom-0 -z-10 flex items-end gap-1" style={{ left: sidebarRight - 6 }}>
+                <PixelArtView art={AUTUMN_FERN} scale={3} className={plant} />
+                <PixelArtView art={MUSHROOM_RED} scale={3} />
+                <PixelArtView art={MUSHROOM_SMALL_BROWN} scale={3} />
+              </div>
+              <div className="fixed right-0 top-0 -z-10">
+                <PixelArtView art={AUTUMN_BRANCH} scale={3} className={sway} />
+              </div>
+              <div className="fixed bottom-0 right-4 -z-10 flex items-end gap-0.5">
+                <PixelArtView art={MUSHROOM_SMALL_RED} scale={3} />
+                <PixelArtView art={MUSHROOM_BROWN} scale={3} />
+              </div>
+            </div>
+          )}
+          <div className="lg:hidden">
+            <div className="fixed -left-2 -z-10" style={{ top: 'env(safe-area-inset-top)' }}>
+              <PixelArtView art={FOREST_VINE_MOBILE} scale={2} className={sway} />
+            </div>
+            <div className="fixed right-0 -z-10" style={{ top: 'env(safe-area-inset-top)' }}>
+              <PixelArtView art={AUTUMN_BRANCH} scale={2} className={sway} />
+            </div>
+          </div>
+        </div>,
+        host,
+      )}
+      {/* Celular: cogumelos e um broto sentados em cima da barra inferior. */}
+      <div className="lg:hidden">
+        <div className="fixed left-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={MUSHROOM_SMALL_RED} scale={3} />
+          <PixelArtView art={MUSHROOM_SMALL_BROWN} scale={2} />
+        </div>
+        <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={MUSHROOM_SMALL_BROWN} scale={2} />
+          <PixelArtView art={MUSHROOM_RED} scale={2} />
+        </div>
+      </div>
+    </>
   )
 }
 
