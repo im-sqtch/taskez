@@ -21,6 +21,7 @@
 
 ## Modo alternativo
 - O app tem um segundo modo de uso, que é opcional e fica escondido por padrão. O código dele está em `src/components/game/`, `src/lib/game*.ts`, `src/lib/companion*.ts`, `src/store/gameStore.ts` e nas migrations `*_game_*.sql`.
+- **Para criar ou repaginar um tema (paleta) desse modo, siga o [TEMAS.md](TEMAS.md)**, que registra o padrão da Floresta: paisagem, animações, cabeçalhos e enfeites.
 - Ao criar ou alterar uma funcionalidade, verifique se ela precisa de integração com esse modo, e diga isso no plano e no PR. Se não houver relação, uma linha basta.
 - Regras:
   - Recompensas são pagas só pelo banco, por gatilhos, e nunca pelo cliente.
