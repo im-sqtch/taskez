@@ -225,26 +225,105 @@ button {
   animation: decor-flutter var(--flutter, 1.8s) ease-in-out infinite;
 }
 
-/* Borboleta atravessando a tela, subindo e descendo. */
-@keyframes decor-butterfly {
+/* Floresta: animações presas à paisagem do fundo (ForestScene). A camada
+   fica dentro do [data-app-bg], atrás do conteúdo. */
+[data-theme='game'][data-theme-decor='forest'] [data-app-bg] {
+  position: relative;
+  isolation: isolate;
+}
+
+/* O sol respira: o halo cresce e clareia devagar. */
+@keyframes decor-sun {
+  0%,
+  100% { transform: scale(0.92); opacity: 0.55; }
+  50% { transform: scale(1.06); opacity: 0.85; }
+}
+
+.decor-sun,
+.decor-sun-still {
+  background: radial-gradient(circle, rgb(255 236 186 / 0.75) 0%, rgb(255 214 140 / 0.35) 22%, rgb(255 196 120 / 0.12) 45%, transparent 68%);
+  mix-blend-mode: screen;
+}
+
+.decor-sun {
+  animation: decor-sun 7s ease-in-out infinite;
+}
+
+.decor-sun-still {
+  opacity: 0.7;
+}
+
+/* Raios de luz em leque, girando devagar e respirando junto com o sol
+   (a camada de fora corta a metade de baixo). */
+@keyframes decor-rays {
+  from { transform: rotate(0deg); opacity: 0.55; }
+  50% { opacity: 0.9; }
+  to { transform: rotate(360deg); opacity: 0.55; }
+}
+
+.decor-rays {
+  background: repeating-conic-gradient(from 0deg, rgb(255 228 168 / 0.2) 0deg 5deg, transparent 9deg 19deg, rgb(255 228 168 / 0.12) 22deg 25deg, transparent 29deg 40deg);
+  mask-image: radial-gradient(circle, black 4%, rgb(0 0 0 / 0.5) 22%, transparent 50%);
+  mix-blend-mode: screen;
+  animation: decor-rays 240s linear infinite;
+}
+
+/* Brilho na água: um risco claro que acende e apaga. */
+@keyframes decor-glint {
+  0%,
+  100% { opacity: 0; transform: scaleX(0.4); }
+  45%,
+  55% { opacity: 0.95; transform: scaleX(1); }
+}
+
+.decor-glint {
+  background: rgb(255 240 196);
+  box-shadow: 0 0 6px 1px rgb(255 214 140 / 0.5);
+  opacity: 0;
+  animation: decor-glint var(--glint-time, 3s) ease-in-out infinite;
+}
+
+/* Poeira dourada subindo devagar na luz. */
+@keyframes decor-mote {
+  0% { opacity: 0; transform: translate(0, 0); }
+  25%,
+  70% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(var(--mx), var(--my)); }
+}
+
+.decor-mote {
+  background: rgb(255 236 186);
+  box-shadow: 0 0 4px 1px rgb(255 214 140 / 0.6);
+  opacity: 0;
+  animation: decor-mote var(--mote-time, 12s) ease-in-out infinite;
+}
+
+/* Vaga-lume de fim de tarde: luz mais morna que o da noite. */
+.decor-firefly.decor-firefly-warm {
+  width: 3px;
+  height: 3px;
+  background: rgb(255 226 140);
+  box-shadow: 0 0 6px 2px rgb(255 196 100 / 0.55);
+}
+
+/* Bando de passarinhos cruzando o céu, subindo e descendo de leve. */
+@keyframes decor-bird {
   from { transform: translateX(var(--from)); }
   to { transform: translateX(var(--to)); }
 }
 
-.decor-butterfly {
-  animation: decor-butterfly var(--fly, 18s) linear forwards;
+.decor-bird {
+  animation: decor-bird var(--fly, 28s) linear forwards;
 }
 
-@keyframes decor-butterfly-bob {
+@keyframes decor-bird-bob {
   0%,
   100% { translate: 0 0; }
-  25% { translate: 0 -18px; }
-  50% { translate: 0 6px; }
-  75% { translate: 0 -10px; }
+  50% { translate: 0 -10px; }
 }
 
-.decor-butterfly-bob {
-  animation: decor-butterfly-bob 5s ease-in-out infinite;
+.decor-bird-bob {
+  animation: decor-bird-bob 6s ease-in-out infinite;
 }
 
 /* Floresta à noite: cogumelos que brilham, coruja que pisca e vaga-lumes. */
@@ -309,8 +388,12 @@ button {
   .decor-vine,
   .decor-plant,
   .decor-flutter,
-  .decor-butterfly,
-  .decor-butterfly-bob,
+  .decor-sun,
+  .decor-rays,
+  .decor-glint,
+  .decor-mote,
+  .decor-bird,
+  .decor-bird-bob,
   .decor-glow,
   .decor-blink,
   .decor-firefly-path,

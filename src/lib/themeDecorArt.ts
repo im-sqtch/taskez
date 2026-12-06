@@ -107,66 +107,22 @@ export function fernArt(palette: Record<'g' | 'G' | 'l' | 's' | 'S', string> = F
   return { rows: art.rows(), palette }
 }
 
-// Lavanda: hastes em leque com espigas de flor no alto e folhas finas na base.
-export const LAVENDER: PixelArt = (() => {
-  const width = 15
-  const height = 24
-  const art = grid(width, height)
-  const stems = [-6, -3, 0, 3, 6]
-  stems.forEach((lean, index) => {
-    const tall = height - 2 - Math.abs(index - 2) * 3
-    for (let y = 0; y < tall; y++) {
-      const t = y / tall
-      const x = 7 + lean * 0.5 + lean * 0.5 * (0.45 * t + 0.55 * t * t)
-      const py = height - 1 - y
-      if (t > 0.62) {
-        // Espiga: botões alternados, mais claros no alto.
-        const char = y % 2 ? (t > 0.88 ? 'l' : 'p') : 'P'
-        art.set(x, py, char)
-        if (y % 2 && t < 0.95) art.set(x + (y % 4 === 1 ? 1 : -1), py, 'p')
-      } else art.set(x, py, 'v')
-    }
-  })
-  for (const [x, h] of [[1, 4], [2, 6], [12, 6], [13, 4]]) for (let y = 0; y < h; y++) art.set(x + (y > h / 2 ? (x < 7 ? -1 : 1) : 0), height - 1 - y, y > h - 2 ? 'V' : 'w')
-  return { rows: art.rows(), palette: { p: '#9d7bd8', P: '#6f4fae', l: '#cdb6f4', v: '#5c7d4c', V: '#9ab88a', w: '#76966a' } }
-})()
-
-// Cogumelos vermelhos de pintinhas, um grande e um pequeno.
-export const MUSHROOMS_RED: PixelArt = {
-  rows: [
-    '...rrrr....',
-    '..rwrrwr...',
-    '.rrrrrrwr..',
-    '.rwrrrrrr..',
-    '.RRRRRRRR..',
-    '...sSss....',
-    '...sSss.rwr',
-    '...sSss.RRR',
-    '..ssSsss.s.',
-  ],
-  palette: { r: '#d9573f', R: '#a93a2a', w: '#fbf1e3', s: '#e2cba6', S: '#b09271' },
-}
-
 // Broto pequeno (celular).
 export const PLANT_SPROUT: PixelArt = {
   rows: ['..ll..ll.', '.lgg.lgG.', '.gGg.gGg.', '..gGsGg..', '...sG....', '..ss.....', '.ss......', 'ss.......'],
   palette: { g: FERN_DAY.g, G: FERN_DAY.G, l: FERN_DAY.l, s: STEM.s },
 }
 
-export const PLANT_FERN = fernArt()
-
-// Borboleta batendo as asas (3 quadros: aberta, meio, fechada).
-export function butterflyArt(wing: string, dark: string): PixelArt {
-  return {
-    rows: ['WW...WW', 'WwW.WwW', 'WywbwyW', '.WwbwW.', '.Ww.wW.', '..W.W..'],
-    frames: [
-      ['.......', '.WW.WW.', '.WwbwW.', '..wbw..', '..W.W..', '.......'],
-      ['...b...', '...b...', '..WbW..', '..wbw..', '...W...', '.......'],
-    ],
-    palette: { W: dark, w: wing, y: '#fbf1e3', b: '#4a3a2a' },
-  }
+// Passarinho em silhueta, batendo as asas (3 quadros: asas em cima, no
+// meio e embaixo), para atravessar o céu do fundo da Floresta.
+export const BIRD: PixelArt = {
+  rows: ['dd.....dd', '..d...d..', '...ddd...'],
+  frames: [
+    ['.........', 'ddd...ddd', '...ddd...'],
+    ['.........', '...ddd...', '.dd...dd.'],
+  ],
+  palette: { d: '#4a3428' },
 }
-export const BUTTERFLIES = [butterflyArt('#b896e6', '#6f4fae'), butterflyArt('#f2c35a', '#b5762a'), butterflyArt('#f3a6a0', '#c2564a')]
 
 // Trepadeira pendurada do alto: caule que ondula, folhas em coração com
 // realce e, de vez em quando, uma florzinha. Sempre igual para o mesmo
