@@ -10,7 +10,7 @@ Paletas (`GAME_PALETTES`, em `src/lib/gameShop.ts`):
 | Paleta | Id | Situação |
 |---|---|---|
 | Floresta | `forest` | Pronta: é a referência deste guia |
-| Floresta à noite | `night_forest` | Fundo e decoração antigos (SVG, sem paisagem) |
+| Floresta à noite | `night_forest` | Pronta: acampamento sob a Via Láctea |
 | Masmorra | `dungeon` | A fazer |
 | Oceano | `ocean` | A fazer |
 | Moonlight | `moonlight` | A fazer |
@@ -45,7 +45,7 @@ Ao terminar um tema, atualize esta tabela.
 
 ## 2. Animações presas à paisagem (a "cena")
 
-Referência: `src/components/game/ForestScene.tsx`.
+Referências: `src/components/game/ForestScene.tsx` e `NightForestScene.tsx`.
 
 - É um componente `<Paleta>Scene`, renderizado por portal dentro do `[data-app-bg]` (hook `useAppBg`, em `src/components/game/useAppBg.ts`).
   - A camada é `pointer-events-none absolute inset-0 -z-10 overflow-hidden`, com um atributo `data-<paleta>-scene`.
@@ -67,12 +67,13 @@ Referência: `src/components/game/ForestScene.tsx`.
 
 - Na paleta com fundo ilustrado, os cabeçalhos grudados (`.bg-base.sticky`) ficam com `background-color: transparent` e mostram a paisagem.
 - O conteúdo que rola por baixo some na borda de baixo do cabeçalho. Quem faz isso é o `useHeaderFade` (no `ForestScene.tsx`), que aplica uma `mask-image` aos irmãos que vêm depois do cabeçalho. Não use vidro fosco nem cor sólida.
-- Ao fazer o segundo tema, leve o `useHeaderFade` e a regra do cabeçalho para um lugar comum, e não os copie.
+- O `useHeaderFade` e o `useFrame` ficam em `src/components/game/scene.ts`, comuns a todas as cenas. Acrescente a paleta nova aos seletores `:is(…)` da regra do cabeçalho e do `[data-app-bg]` no `index.css`.
 
 ## 4. Enfeites parados
 
 Referência: `ForestDecor` e `ForestOrnaments` (`src/components/game/ThemeDecor.tsx`), artes em `src/lib/themeDecorArt.ts` e regras com `[data-theme-decor='<id>']` no `src/index.css`.
 
+- As peças com versão por tema são geradas por funções com parâmetros: `branchArt`, `wreathArt` e `sprigArt` recebem as folhas, e `vineArt`, a paleta. Os seletores da coroa e do raminho no `index.css` usam `:is(…)` com as paletas que os têm.
 - **Arte:** pixel art desenhada pelo `PixelArtView` (ou `artDataUri` para CSS), nas cores da paisagem. Desenhos maiores são gerados por código, com `grid` e `compose`, e saem sempre iguais. Faça uma prévia das artes isoladas antes de colocá-las na tela.
 - **O que cada tema deve ter**, com o equivalente da Floresta:
 
@@ -85,7 +86,7 @@ Referência: `ForestDecor` e `ForestOrnaments` (`src/components/game/ThemeDecor.
 | Atrás da foto do perfil | `[data-avatar-hero]::before` (`z-index: -1`) | Coroa de folhas |
 | Atrás do botão de criar | Dos dois lados do "+" na barra e no canto do "Criar" na sidebar | Raminho de folhas |
 | Pousados nos cards e linhas | `--decor-leaf-1` a `6`, ligadas pelo `useLandings` | Folhas e um cogumelo em pé |
-| Caindo de vez em quando | No máximo 3 ao mesmo tempo, com a aba visível | Folhas de outono |
+| Caindo ou atravessando de vez em quando | No máximo 3 ao mesmo tempo, com a aba visível | Folhas de outono (na noite: estrela cadente e faíscas, na cena) |
 
 - Elementos pendurados, de canto e de chão ficam **atrás do conteúdo**, num portal no `[data-app-bg]` com `-z-10` e `fixed`: nunca cobrem textos nem botões. Só os pousados na barra inferior ficam por cima.
 - Peças atrás de um elemento (avatar, botão) usam `::before` com `z-index: -1`, num elemento **sem contexto de empilhamento próprio**. Se o elemento tiver `transform`, como o "+" da barra, a peça vai no pai (`div:has(> [data-create-button])`).

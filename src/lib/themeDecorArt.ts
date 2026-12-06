@@ -274,44 +274,42 @@ function compose(width: number, height: number, parts: Part[], base?: PixelArt):
   return { rows: art.rows(), palette }
 }
 
-// Galho seco que entra pelo canto de cima à direita, com folhas de outono
-// nas pontas.
-function branchArt(): PixelArt {
+// Galho que entra pelo canto de cima à direita, com folhas presas pelo
+// talo nas pontas. `drop` desce o galho (espaço para algo pousado nele).
+const BRANCH_TIPS: Array<[number, number, boolean]> = [[2, 10, false], [15, 10, true], [9, 1, false], [15, 13, false], [34, 1, false]]
+export function branchArt(leaves: PixelArt[], drop = 0, bark: Record<'s' | 'S', string> = BARK): PixelArt {
   const width = 46
-  const height = 26
+  const height = 26 + drop
   const art = grid(width, height)
   // Galho principal: da borda direita para a esquerda, descendo de leve.
   for (let x = width - 1; x >= 6; x--) {
     const t = (width - 1 - x) / (width - 7)
-    const y = 9 + t * t * 9
+    const y = 9 + drop + t * t * 9
     art.set(x, y, 's')
     if (t < 0.55) art.set(x, y + 1, 'S')
   }
-  // Galhinhos, com as pontas em (23, 18), (13, 9) e (19, 21).
+  // Galhinhos, com as pontas em (23, 18), (13, 9) e (19, 21), mais o drop.
   for (const [x0, y0, dx, dy, length] of [[30, 11, -1, 1, 7], [18, 14, -1, -1, 5], [24, 13, -0.6, 1, 8]] as const) {
-    for (let k = 1; k <= length; k++) art.set(x0 + dx * k, y0 + dy * k, 's')
+    for (let k = 1; k <= length; k++) art.set(x0 + dx * k, y0 + drop + dy * k, 's')
   }
-  const wood: PixelArt = { rows: art.rows(), palette: BARK }
-  // Folhas presas pelo talo nas pontas (o de bordo sai do meio, embaixo; o da
-  // folha comum, do canto).
-  return compose(width, height, [
-    { art: leafArt(2), x: 2, y: 10 },
-    { art: leafArt(0), x: 15, y: 10, flip: true },
-    { art: leafArt(4), x: 9, y: 1 },
-    { art: leafArt(3), x: 15, y: 13 },
-    { art: leafArt(4), x: 34, y: 1 },
-  ], wood)
+  const wood: PixelArt = { rows: art.rows(), palette: bark }
+  // Folhas nas pontas (o talo do bordo sai do meio, embaixo; o da folha
+  // comum, do canto).
+  const parts = leaves.slice(0, BRANCH_TIPS.length).map((leaf, index) => {
+    const [x, y, flip] = BRANCH_TIPS[index]!
+    return { art: leaf, x, y: y + drop, flip }
+  })
+  return compose(width, height, parts, wood)
 }
-export const AUTUMN_BRANCH: PixelArt = branchArt()
+export const AUTUMN_BRANCH: PixelArt = branchArt([leafArt(2), leafArt(0), leafArt(4), leafArt(3), leafArt(4)])
 
 // Coroa de folhas atrás da foto do perfil: dois ramos que sobem dos lados,
 // abertos em cima.
-function wreathArt(): PixelArt {
+export function wreathArt(leaves: PixelArt[]): PixelArt {
   const size = 44
   const center = size / 2
   const radius = 18
   const parts: Part[] = []
-  const kinds = [0, 2, 4, 3, 0, 4, 2]
   let index = 0
   // Do alto de cada lado (60°) até embaixo, no meio (180°).
   for (let angle = 60; angle <= 180; angle += 20) {
@@ -319,18 +317,32 @@ function wreathArt(): PixelArt {
     for (const side of [1, -1]) {
       const x = center + side * Math.sin(rad) * radius - 4.5
       const y = center - Math.cos(rad) * radius - 4.5
-      parts.push({ art: leafArt(kinds[index % kinds.length]!), x: Math.round(x), y: Math.round(y), flip: side < 0 })
+      parts.push({ art: leaves[index % leaves.length]!, x: Math.round(x), y: Math.round(y), flip: side < 0 })
     }
     index++
   }
   return compose(size, size, parts)
 }
-export const AUTUMN_WREATH: PixelArt = wreathArt()
+export const AUTUMN_WREATH: PixelArt = wreathArt([0, 2, 4, 3, 0, 4, 2].map(leafArt))
 
 // Raminho de folhas que aparece atrás dos dois lados do botão de criar.
-export const AUTUMN_SPRIG: PixelArt = compose(30, 12, [
-  { art: leafArt(2), x: 0, y: 2, flip: true },
-  { art: leafArt(0), x: 6, y: 0, flip: true },
-  { art: leafArt(4), x: 15, y: 0 },
-  { art: leafArt(3), x: 21, y: 2 },
-])
+export function sprigArt(leaves: [PixelArt, PixelArt, PixelArt, PixelArt]): PixelArt {
+  return compose(30, 12, [
+    { art: leaves[0], x: 0, y: 2, flip: true },
+    { art: leaves[1], x: 6, y: 0, flip: true },
+    { art: leaves[2], x: 15, y: 0 },
+    { art: leaves[3], x: 21, y: 2 },
+  ])
+}
+export const AUTUMN_SPRIG: PixelArt = sprigArt([leafArt(2), leafArt(0), leafArt(4), leafArt(3)])
+
+// Floresta à noite: as mesmas peças em folhagem escura, com folhas que
+// brilham em verde-água e lilás.
+const NIGHT_LEAF_TEAL: PixelArt = { rows: LEAF_ROWS, palette: { L: GLOW_TEAL.C, l: GLOW_TEAL.c, D: '#1f6f68' } }
+const NIGHT_LEAF_LILAC: PixelArt = { rows: LEAF_ROWS, palette: { L: GLOW_LILAC.C, l: GLOW_LILAC.c, D: '#5a3a8a' } }
+const NIGHT_BARK = { s: '#3a2c2a', S: '#271c1b' }
+// Galho mais baixo, com espaço para a coruja pousar (ver ThemeDecor).
+export const NIGHT_BRANCH_DROP = 12
+export const NIGHT_BRANCH: PixelArt = branchArt([NIGHT_LEAF, NIGHT_LEAF_TEAL, NIGHT_LEAF, NIGHT_LEAF_LILAC], NIGHT_BRANCH_DROP, NIGHT_BARK)
+export const NIGHT_WREATH: PixelArt = wreathArt([NIGHT_LEAF, NIGHT_LEAF_TEAL, NIGHT_LEAF, NIGHT_LEAF_LILAC])
+export const NIGHT_SPRIG: PixelArt = sprigArt([NIGHT_LEAF, NIGHT_LEAF_TEAL, NIGHT_LEAF_LILAC, NIGHT_LEAF])
