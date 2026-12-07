@@ -21,6 +21,7 @@ interface GameProfileRow {
   ai_chat?: boolean
   theme_effects?: boolean
   theme_background?: boolean
+  bg_veil?: number | null
   avatar?: string
   companion_auto?: boolean
   streak_current?: number
@@ -112,6 +113,8 @@ export interface GameProfile {
   // Tema game: decoração animada e fundo ilustrado (ver ThemeDecor).
   themeEffects: boolean
   themeBackground: boolean
+  // Véu do fundo ilustrado (0 a 100); nulo usa o padrão da paleta.
+  bgVeil: number | null
 }
 
 export type BuyResult = { ok: true } | { ok: false; error: 'unknown' | 'owned' | 'insufficient' | 'max_freezes' | 'network' }
@@ -161,6 +164,7 @@ interface GameState {
   setCompanionAuto: (enabled: boolean) => void
   setThemeEffects: (enabled: boolean) => void
   setThemeBackground: (enabled: boolean) => void
+  setBgVeil: (veil: number | null) => void
   setAccessory: (accessory: CompanionAccessory | null) => void
   setPalette: (palette: GamePalette) => void
   setSoundPack: (pack: SoundPack) => void
@@ -187,6 +191,7 @@ let channel: RealtimeChannel | null = null
 // Voz do dia já pedida nesta sessão (usuário, dia e companheiro).
 let voiceRequested = ''
 let changeId = 0
+let veilTimer = 0
 
 function mapProfile(row: GameProfileRow): GameProfile {
   return {
@@ -196,6 +201,7 @@ function mapProfile(row: GameProfileRow): GameProfile {
     aiChat: row.ai_chat ?? false,
     themeEffects: row.theme_effects ?? true,
     themeBackground: row.theme_background ?? false,
+    bgVeil: typeof row.bg_veil === 'number' ? row.bg_veil : null,
     avatar: isCompanionModel(row.avatar) ? row.avatar : 'broto',
     companionAuto: row.companion_auto ?? true,
     streak: {
@@ -426,6 +432,19 @@ export const useGameStore = create<GameState>()((set, get) => {
       if (!userId || !profile) return
       set({ profile: { ...profile, themeBackground } })
       fireAndForget(supabase.from('game_profiles').update({ theme_background: themeBackground }).eq('user_id', userId))
+    },
+
+    // A barra muda o véu na hora; a conta só é salva quando o valor para de
+    // mudar, para não mandar uma escrita a cada passo do arraste.
+    setBgVeil: (veil) => {
+      const { userId, profile } = get()
+      if (!userId || !profile) return
+      const bgVeil = veil === null ? null : Math.min(100, Math.max(0, Math.round(veil)))
+      set({ profile: { ...profile, bgVeil } })
+      window.clearTimeout(veilTimer)
+      veilTimer = window.setTimeout(() => {
+        fireAndForget(supabase.from('game_profiles').update({ bg_veil: bgVeil }).eq('user_id', userId))
+      }, 400)
     },
 
     setAccessory: (accessory) => {

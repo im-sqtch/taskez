@@ -866,6 +866,11 @@ button {
     background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/wizard_tower-wide.jpg');
   }
 }
+/* Véu escolhido pelo usuário na barra das configurações: vale para todas as
+   paletas e vence o padrão de cada uma (data-bg-veil só existe com escolha). */
+[data-theme='game'][data-theme-bg='on'][data-bg-veil='custom'][data-game-palette] [data-app-bg].bg-base {
+  --bg-veil: color-mix(in srgb, var(--color-base) var(--user-veil, 30%), transparent);
+}
 /* Nas paletas com paisagem, os cabeçalhos grudados deixam ver a paisagem. O que rola
    por baixo deles some (máscara aplicada pelo ForestScene). */
 [data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean'], [data-game-palette='moonlight'], [data-game-palette='space'], [data-game-palette='dreams'], [data-game-palette='lofi_garden'], [data-game-palette='dragon_lair'], [data-game-palette='alchemist_lab'], [data-game-palette='kingdom_village'], [data-game-palette='forest_train'], [data-game-palette='wizard_tower']) .bg-base.sticky {

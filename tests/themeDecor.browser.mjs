@@ -19,7 +19,7 @@ const responses = {
   tasks: ['Revisar proposta', 'Responder e-mails', 'Planejar a semana', 'Comprar café', 'Ligar para o banco', 'Organizar arquivos', 'Treino', 'Ler capítulo 3'].map((title, index) => task(`t${index}`, title)),
 }
 
-async function open({ palette, viewport, reducedMotion = 'no-preference', path = '/tasks', effects = true }) {
+async function open({ palette, viewport, reducedMotion = 'no-preference', path = '/tasks', effects = true, veil = null }) {
   const context = await browser.newContext({ viewport, reducedMotion })
   await context.route('**/src/store/authStore.ts*', (route) => route.fulfill({
     contentType: 'application/javascript',
@@ -34,7 +34,7 @@ async function open({ palette, viewport, reducedMotion = 'no-preference', path =
     const json = (body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
     if (url.includes('/functions/v1/')) return json({})
     if (url.includes('/rest/v1/game_profiles')) {
-      return json([{ enabled: true, xp: 120, sound_enabled: false, avatar: 'broto', companion_auto: false, palette, theme_effects: effects, theme_background: true }])
+      return json([{ enabled: true, xp: 120, sound_enabled: false, avatar: 'broto', companion_auto: false, palette, theme_effects: effects, theme_background: true, bg_veil: veil }])
     }
     const table = Object.keys(responses).find((name) => url.includes(`/rest/v1/${name}`))
     return json(table && request.method() === 'GET' ? responses[table] : [])
@@ -379,6 +379,30 @@ try {
     assert.deepEqual(errors, [])
     console.log('PASS Floresta com reduzir movimento: só o brilho do sol, parado')
     await context.close()
+  }
+  {
+    // Véu do fundo: sem escolha, cada paleta usa o seu; com escolha, o mesmo em todas.
+    const veilOf = (page) => page.locator('[data-app-bg]').evaluate((element) => getComputedStyle(element).getPropertyValue('--bg-veil'))
+    const standard = await open({ palette: 'forest_train', viewport: { width: 390, height: 844 } })
+    assert.match(await veilOf(standard.page), /52%/, 'véu padrão do Trem')
+    await standard.context.close()
+    for (const palette of ['forest_train', 'wizard_tower']) {
+      const custom = await open({ palette, viewport: { width: 390, height: 844 }, veil: 25 })
+      assert.match(await veilOf(custom.page), /25%/, `véu escolhido em ${palette}`)
+      assert.deepEqual(custom.errors, [])
+      await custom.context.close()
+    }
+    const settings = await open({ palette: 'wizard_tower', viewport: { width: 390, height: 844 }, path: '/settings' })
+    const slider = settings.page.getByRole('slider', { name: 'Véu do fundo' })
+    await slider.waitFor()
+    assert.equal(await slider.inputValue(), '0', 'a barra começa no véu padrão da Torre')
+    await slider.fill('60')
+    assert.equal(await settings.page.evaluate(() => document.documentElement.style.getPropertyValue('--user-veil')), '60%')
+    await settings.page.getByRole('button', { name: 'Usar o padrão do tema' }).click()
+    assert.equal(await settings.page.evaluate(() => document.documentElement.hasAttribute('data-bg-veil')), false)
+    assert.deepEqual(settings.errors, [])
+    await settings.context.close()
+    console.log('PASS véu do fundo: padrão de cada tema, valor escolhido em todos e barra nas configurações')
   }
   {
     const { context, page, errors } = await open({ palette: 'alchemist_lab', viewport: { width: 1366, height: 820 }, effects: false })
