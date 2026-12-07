@@ -5,6 +5,7 @@ import { DungeonScene } from '@/components/game/DungeonScene'
 import { ForestScene } from '@/components/game/ForestScene'
 import { MoonlightScene } from '@/components/game/MoonlightScene'
 import { OceanScene } from '@/components/game/OceanScene'
+import { SpaceScene } from '@/components/game/SpaceScene'
 import { NightForestScene } from '@/components/game/NightForestScene'
 import { useAppBg } from '@/components/game/useAppBg'
 import { PixelArtView } from '@/components/game/ItemIcon'
@@ -56,7 +57,15 @@ import {
   OCEAN_WREATH,
   OWL_BLINK,
   PALM_CORNER,
+  ASTEROID,
+  ASTEROID_SMALL,
+  RINGED_PLANET,
+  ROCKET,
   RUBBLE,
+  SATELLITE,
+  SPACE_SPRIG,
+  SPACE_STAR_ART,
+  SPACE_WREATH,
   SHELL,
   SHELL_SMALL,
   SHORE_ROCKS,
@@ -85,6 +94,7 @@ export function ThemeDecor() {
   if (palette === 'dungeon') return <DungeonDecor />
   if (palette === 'ocean') return <OceanDecor />
   if (palette === 'moonlight') return <MoonlightDecor />
+  if (palette === 'space') return <SpaceDecor />
   return null
 }
 
@@ -522,6 +532,81 @@ function MoonlightOrnaments({ still }: { still: boolean }) {
         <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
           <PixelArtView art={MOONFLOWER} scale={2} />
           <PixelArtView art={LANTERN} scale={2} className={glow} />
+        </div>
+      </div>
+    </>
+  )
+}
+
+// Espaço sideral: estrelinhas e asteroides pousados nos cards, um foguetinho
+// em pé num card a cada oito e um asteroide no pé da sidebar.
+const SPACE_LANDINGS = [SPACE_STAR_ART, ASTEROID_SMALL, SPACE_STAR_ART, ROCKET, ASTEROID_SMALL]
+const SPACE_PIECES = { wreath: artDataUri(SPACE_WREATH), sprig: artDataUri(SPACE_SPRIG) }
+
+function SpaceDecor() {
+  const reduceMotion = useReducedMotion()
+  const background = useGameStore((s) => Boolean(s.profile?.themeBackground))
+  useLandings('space', SPACE_LANDINGS)
+  usePieces(SPACE_PIECES)
+  return (
+    <div aria-hidden data-theme-decor-layer className="pointer-events-none">
+      {/* Planeta, estrelas, nebulosa e visitantes presos à paisagem. */}
+      {background && <SpaceScene still={Boolean(reduceMotion)} />}
+      <SpaceOrnaments still={Boolean(reduceMotion)} />
+    </div>
+  )
+}
+
+// Satélite no alto, planetinha com anel no canto, foguete e asteroides no
+// chão, atrás do conteúdo. Só os asteroides do celular ficam por cima, na
+// barra inferior.
+function SpaceOrnaments({ still }: { still: boolean }) {
+  const host = useAppBg()
+  const sidebarRight = useSidebarRight()
+  const tabBarHeight = useTabBarHeight()
+  if (!host) return null
+  const float = still ? undefined : 'decor-plant'
+  return (
+    <>
+      {createPortal(
+        <div aria-hidden data-space-ornaments className="pointer-events-none -z-10">
+          {sidebarRight !== null && (
+            <div className="hidden lg:block">
+              {/* Satélite acima do painel de detalhe, longe dos títulos da lista. */}
+              <div className="fixed top-4 -z-10" style={{ left: sidebarRight + 440 }}>
+                <PixelArtView art={SATELLITE} scale={3} className={float} />
+              </div>
+              <div className="fixed bottom-0 -z-10 flex items-end gap-1" style={{ left: sidebarRight + 4 }}>
+                <PixelArtView art={ASTEROID} scale={3} />
+                <PixelArtView art={ROCKET} scale={3} />
+                <PixelArtView art={ASTEROID_SMALL} scale={3} />
+              </div>
+              <div className="fixed right-3 top-3 -z-10">
+                <PixelArtView art={RINGED_PLANET} scale={4} className={float} />
+              </div>
+              <div className="fixed bottom-1 right-4 -z-10 flex items-end gap-2">
+                <PixelArtView art={ASTEROID_SMALL} scale={3} />
+                <PixelArtView art={ASTEROID} scale={3} />
+              </div>
+            </div>
+          )}
+          <div className="lg:hidden">
+            <div className="fixed -right-3 -z-10" style={{ top: 'calc(env(safe-area-inset-top) + 2px)' }}>
+              <PixelArtView art={RINGED_PLANET} scale={2} className={float} />
+            </div>
+          </div>
+        </div>,
+        host,
+      )}
+      {/* Celular: asteroides e estrelinha em cima da barra inferior. */}
+      <div className="lg:hidden">
+        <div className="fixed left-2 z-30 flex items-end gap-1" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={ASTEROID_SMALL} scale={3} />
+          <PixelArtView art={SPACE_STAR_ART} scale={2} />
+        </div>
+        <div className="fixed right-2 z-30 flex items-end gap-1" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={SPACE_STAR_ART} scale={2} />
+          <PixelArtView art={ASTEROID} scale={2} />
         </div>
       </div>
     </>
