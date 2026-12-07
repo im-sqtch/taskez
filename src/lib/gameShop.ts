@@ -92,6 +92,7 @@ export const GAME_ITEMS: GameItem[] = [
   item('palette:alchemist_lab', 'palette', 'mystic', 250, 250, 0, 'Laboratório do alquimista', 'Tema escuro: laboratório com poções e caldeirões.'),
   item('palette:kingdom_village', 'palette', 'mystic', 250, 250, 0, 'Vila do reino', 'Tema escuro: vila à noite com lampiões e o castelo no alto.'),
   item('palette:forest_train', 'palette', 'mystic', 250, 250, 0, 'Trem na floresta', 'Tema escuro: trem antigo nos trilhos da mata com neblina.'),
+  item('palette:wizard_tower', 'palette', 'mystic', 250, 250, 0, 'Torre do mago', 'Tema claro: torre no alto da colina, entre nuvens e flores lilás.'),
   item('sound:bell', 'sound', 'common', 60, 60, 0, 'Sinos', 'Sons suaves, como sininhos.'),
   item('sound:arcade', 'sound', 'common', 60, 60, 0, 'Fliperama', 'Sons mais graves e encorpados.'),
   item('sound:marimba', 'sound', 'common', 60, 60, 0, 'Marimba', 'Batidinhas de madeira, curtas e redondas.'),
@@ -159,7 +160,7 @@ export function equipmentPower(equipment: Equipment): number {
   return Object.values(equipment).reduce((total, code) => total + (itemByCode(code)?.power ?? 0), 0)
 }
 
-export const GAME_PALETTES = ['forest', 'dungeon', 'ocean', 'moonlight', 'night_forest', 'space', 'dreams', 'lofi_garden', 'dragon_lair', 'alchemist_lab', 'kingdom_village', 'forest_train'] as const
+export const GAME_PALETTES = ['forest', 'dungeon', 'ocean', 'moonlight', 'night_forest', 'space', 'dreams', 'lofi_garden', 'dragon_lair', 'alchemist_lab', 'kingdom_village', 'forest_train', 'wizard_tower'] as const
 export type GamePalette = (typeof GAME_PALETTES)[number]
 export const SOUND_PACKS = ['classic', 'bell', 'arcade', 'marimba', 'echo', 'harp', 'space'] as const
 export type SoundPack = (typeof SOUND_PACKS)[number]

@@ -333,6 +333,32 @@ try {
     await context.close()
   }
   for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {
+    const { context, page, errors } = await open({ palette: 'wizard_tower', viewport })
+    const scene = page.locator('[data-app-bg] > [data-tower-scene]')
+    await scene.waitFor({ state: 'attached' })
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme-decor')), 'wizard_tower')
+    assert.equal(await page.locator('[data-window-glow]').count(), 9, 'janelas com luz mágica')
+    assert.equal(await page.locator('[data-spark]').count(), 9, 'faíscas lilás')
+    assert.equal(await page.locator('[data-flower-twinkle]').count(), 12, 'flores cintilando')
+    assert.equal(await page.locator('[data-cloud]').count(), 3, 'nuvenzinhas passando')
+    assert.equal(await page.locator('[data-tower-ornaments]').count(), 1, 'trepadeira, galho, samambaias, flores e livro')
+    const background = await page.locator('[data-app-bg]').evaluate((element) => getComputedStyle(element).backgroundImage)
+    assert.match(background, name === 'desktop' ? /wizard_tower-wide\.jpg/ : /wizard_tower-tall\.jpg/)
+    assert.equal(await scene.evaluate((element) => getComputedStyle(element).pointerEvents), 'none')
+    assert.deepEqual(errors, [])
+    console.log(`PASS Torre do mago no ${name}: aura, janelas, faíscas, nuvens e enfeites`)
+    await context.close()
+  }
+  {
+    const { context, page, errors } = await open({ palette: 'wizard_tower', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await page.locator('[data-tower-scene]').waitFor({ state: 'attached' })
+    assert.equal(await page.locator('[data-window-glow], [data-spark], [data-flower-twinkle], [data-cloud], [data-glint], [data-bird], .decor-plant, .decor-vine').count(), 0, 'colina parada')
+    assert.equal(await page.locator('[data-tower-scene] .decor-sun-still').count(), 1, 'só a aura da torre, parada')
+    assert.deepEqual(errors, [])
+    console.log('PASS Torre do mago com reduzir movimento: só a aura da torre, parada')
+    await context.close()
+  }
+  for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {
     const { context, page, errors } = await open({ palette: 'forest', viewport })
     const scene = page.locator('[data-app-bg] > [data-forest-scene]')
     await scene.waitFor({ state: 'attached' })
