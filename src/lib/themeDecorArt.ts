@@ -530,7 +530,7 @@ export const OCEAN_WREATH: PixelArt = oceanWreathArt()
 export const OCEAN_SPRIG: PixelArt = sprigArt([KELP_LEAF, KELP_LEAF_GLOW, KELP_LEAF_GLOW, KELP_LEAF])
 
 // Moonlight: noite estrelada no campo. Folhagem escura azulada com folhas
-// lavanda, varal de luzinhas, lampião, estrelinhas e nuvenzinhas.
+// lavanda, lampião, estrelinhas e nuvenzinhas.
 const MOON_GREEN = { g: '#2c3a5a', G: '#1d2640', l: '#45588a' }
 const LAVENDER = { c: '#b9a3ec', C: '#8a72cc', w: '#efe6ff' }
 const MOON_LEAF: PixelArt = { rows: LEAF_ROWS, palette: { L: MOON_GREEN.g, l: MOON_GREEN.l, D: MOON_GREEN.G } }
@@ -553,30 +553,6 @@ export const LANTERN: PixelArt = {
   rows: ['..kkk..', '.k...k.', '.kkkkk.', 'kYyyyYk', 'kyywyyk', 'kyywyyk', 'kYyyyYk', '.kkkkk.', '..kkk..'],
   palette: { k: '#2a2438', y: '#ffd36a', Y: '#e8a840', w: '#fff6d0' },
 }
-
-// Varal de luzinhas pendurado do alto: um fio que cai em curva, com
-// lâmpadas de cores alternadas.
-function stringLightsArt(width: number): PixelArt {
-  const height = 14
-  const art = grid(width, height)
-  const sag = 8
-  const bulbs = ['y', 'p', 'c']
-  let bulb = 0
-  for (let x = 0; x < width; x++) {
-    const t = x / (width - 1)
-    const y = 1 + sag * 4 * t * (1 - t)
-    art.set(x, y, 'k')
-    if (x > 2 && x < width - 3 && x % 7 === 3) {
-      const color = bulbs[bulb++ % bulbs.length]!
-      art.set(x, y + 1, 'k')
-      for (const [dx, dy] of [[0, 2], [-1, 3], [0, 3], [1, 3], [0, 4]] as const) art.set(x + dx, y + dy, color)
-      art.set(x, y + 3, 'w')
-    }
-  }
-  return { rows: art.rows(), palette: { k: '#3a3150', y: '#ffd36a', p: '#e7a0e0', c: '#9fd8ff', w: '#ffffff' } }
-}
-export const STRING_LIGHTS: PixelArt = stringLightsArt(64)
-export const STRING_LIGHTS_SMALL: PixelArt = stringLightsArt(36)
 
 // Nuvenzinha lavanda que atravessa o céu bem devagar.
 function cloudArt(): PixelArt {

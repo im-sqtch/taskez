@@ -137,7 +137,7 @@ try {
     assert.equal(await page.locator('[data-cloud]').count(), 3, 'nuvenzinhas passando')
     assert.equal(await page.locator('[data-firefly]').count(), 6, 'vaga-lumes no campo')
     assert.equal(await page.locator('[data-zz]').count(), 3, 'o gato dormindo')
-    assert.equal(await page.locator('[data-moonlight-ornaments]').count(), 1, 'varal, galho, lampião e flores')
+    assert.equal(await page.locator('[data-moonlight-ornaments]').count(), 1, 'galho, lampião e flores')
     const background = await page.locator('[data-app-bg]').evaluate((element) => getComputedStyle(element).backgroundImage)
     assert.match(background, name === 'desktop' ? /moonlight-wide\.jpg/ : /moonlight-tall\.jpg/)
     assert.equal(await scene.evaluate((element) => getComputedStyle(element).pointerEvents), 'none')
