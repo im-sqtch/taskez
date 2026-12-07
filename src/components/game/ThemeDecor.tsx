@@ -1,6 +1,7 @@
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { DreamsScene } from '@/components/game/DreamsScene'
 import { DungeonScene } from '@/components/game/DungeonScene'
 import { ForestScene } from '@/components/game/ForestScene'
 import { MoonlightScene } from '@/components/game/MoonlightScene'
@@ -17,6 +18,18 @@ import {
   AUTUMN_VINE,
   AUTUMN_WREATH,
   COBWEB,
+  DREAM_BRANCH,
+  DREAM_FERN,
+  DREAM_LEAF_ART,
+  DREAM_LEAF_VIOLET_ART,
+  DREAM_MUSHROOM,
+  DREAM_MUSHROOM_SMALL,
+  DREAM_MUSHROOM_SMALL_VIOLET,
+  DREAM_MUSHROOM_VIOLET,
+  DREAM_SPRIG,
+  DREAM_VINE,
+  DREAM_WREATH,
+  BUTTERFLY_ART,
   CRYSTAL_BLUE,
   CRYSTAL_PURPLE,
   CRYSTAL_SMALL_BLUE,
@@ -95,6 +108,7 @@ export function ThemeDecor() {
   if (palette === 'ocean') return <OceanDecor />
   if (palette === 'moonlight') return <MoonlightDecor />
   if (palette === 'space') return <SpaceDecor />
+  if (palette === 'dreams') return <DreamsDecor />
   return null
 }
 
@@ -607,6 +621,85 @@ function SpaceOrnaments({ still }: { still: boolean }) {
         <div className="fixed right-2 z-30 flex items-end gap-1" style={{ bottom: tabBarHeight - 1 }}>
           <PixelArtView art={SPACE_STAR_ART} scale={2} />
           <PixelArtView art={ASTEROID} scale={2} />
+        </div>
+      </div>
+    </>
+  )
+}
+
+// Sonhos: folhas e borboletinhas pousadas nos cards, um cogumelo luminoso em
+// pé num card a cada oito e um cogumelinho no pé da sidebar.
+const DREAM_LANDINGS = [DREAM_LEAF_ART, BUTTERFLY_ART, DREAM_LEAF_VIOLET_ART, DREAM_MUSHROOM, DREAM_MUSHROOM_SMALL]
+const DREAM_PIECES = { wreath: artDataUri(DREAM_WREATH), sprig: artDataUri(DREAM_SPRIG) }
+const DREAM_VINE_LEFT = vineArt(46, 2, DREAM_VINE)
+
+function DreamsDecor() {
+  const reduceMotion = useReducedMotion()
+  const background = useGameStore((s) => Boolean(s.profile?.themeBackground))
+  useLandings('dreams', DREAM_LANDINGS)
+  usePieces(DREAM_PIECES)
+  return (
+    <div aria-hidden data-theme-decor-layer className="pointer-events-none">
+      {/* Luz do caminho, borboletas, cogumelos e luzinhas presos à paisagem. */}
+      {background && <DreamsScene still={Boolean(reduceMotion)} />}
+      <DreamsOrnaments still={Boolean(reduceMotion)} />
+    </div>
+  )
+}
+
+// Trepadeira com florzinhas de luz, galho no canto, samambaia azul e
+// cogumelos luminosos, atrás do conteúdo. Só os cogumelinhos do celular ficam
+// por cima, na barra inferior.
+function DreamsOrnaments({ still }: { still: boolean }) {
+  const host = useAppBg()
+  const sidebarRight = useSidebarRight()
+  const tabBarHeight = useTabBarHeight()
+  if (!host) return null
+  const sway = still ? undefined : 'decor-vine'
+  const plant = still ? undefined : 'decor-plant'
+  const blue = still ? 'decor-glow-still decor-glow-teal' : 'decor-glow decor-glow-teal'
+  const violet = still ? 'decor-glow-still decor-glow-lilac' : 'decor-glow decor-glow-lilac'
+  return (
+    <>
+      {createPortal(
+        <div aria-hidden data-dreams-ornaments className="pointer-events-none -z-10">
+          {sidebarRight !== null && (
+            <div className="hidden lg:block">
+              <div className="fixed top-0 -z-10" style={{ left: sidebarRight - 13 }}>
+                <PixelArtView art={DREAM_VINE_LEFT} scale={3} className={sway} />
+              </div>
+              <div className="fixed bottom-0 -z-10 flex items-end gap-1" style={{ left: sidebarRight + 4 }}>
+                <PixelArtView art={DREAM_FERN} scale={3} className={plant} />
+                <PixelArtView art={DREAM_MUSHROOM} scale={3} className={blue} />
+                <PixelArtView art={DREAM_MUSHROOM_SMALL_VIOLET} scale={3} className={violet} />
+              </div>
+              <div className="fixed right-0 top-0 -z-10">
+                <PixelArtView art={DREAM_BRANCH} scale={4} className={plant} />
+              </div>
+              <div className="fixed bottom-0 right-4 -z-10 flex items-end gap-1">
+                <PixelArtView art={DREAM_MUSHROOM_SMALL} scale={3} className={blue} />
+                <PixelArtView art={DREAM_MUSHROOM_VIOLET} scale={3} className={violet} />
+                <PixelArtView art={DREAM_FERN} scale={3} className={plant} />
+              </div>
+            </div>
+          )}
+          <div className="lg:hidden">
+            <div className="fixed right-0 -z-10" style={{ top: 'env(safe-area-inset-top)' }}>
+              <PixelArtView art={DREAM_BRANCH} scale={2} className={plant} />
+            </div>
+          </div>
+        </div>,
+        host,
+      )}
+      {/* Celular: cogumelinhos luminosos em cima da barra inferior. */}
+      <div className="lg:hidden">
+        <div className="fixed left-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={DREAM_MUSHROOM_SMALL} scale={3} className={blue} />
+          <PixelArtView art={DREAM_MUSHROOM_SMALL_VIOLET} scale={2} className={violet} />
+        </div>
+        <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={DREAM_MUSHROOM_SMALL_VIOLET} scale={2} className={violet} />
+          <PixelArtView art={DREAM_MUSHROOM_SMALL} scale={3} className={blue} />
         </div>
       </div>
     </>

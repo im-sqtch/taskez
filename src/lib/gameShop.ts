@@ -86,7 +86,7 @@ export const GAME_ITEMS: GameItem[] = [
   item('palette:moonlight', 'palette', 'rare', 150, 150, 0, 'Moonlight', 'Tema escuro lavanda: céu estrelado sob a lua cheia.'),
   item('palette:night_forest', 'palette', 'rare', 150, 150, 0, 'Floresta à noite', 'Tema escuro de folhas e vaga-lumes.'),
   item('palette:space', 'palette', 'mystic', 250, 250, 0, 'Espaço sideral', 'Tema escuro: planeta neon, nebulosa e estrelas.'),
-  item('palette:dreams', 'palette', 'rare', 150, 150, 0, 'Sonhos', 'Tema escuro em lilás e rosa, bem suave.'),
+  item('palette:dreams', 'palette', 'rare', 150, 150, 0, 'Sonhos', 'Tema escuro azul: floresta encantada com borboletas de luz.'),
   item('palette:lofi_garden', 'palette', 'rare', 120, 120, 0, 'Jardim lo-fi', 'Tema claro de folhas, terra e chá verde.'),
   item('palette:dragon_lair', 'palette', 'mystic', 250, 250, 0, 'Lar do dragão', 'Tema quente de areia, ouro e brasas.'),
   item('palette:alchemist_lab', 'palette', 'mystic', 250, 250, 0, 'Laboratório do alquimista', 'Tema verde-azulado com poções roxas.'),

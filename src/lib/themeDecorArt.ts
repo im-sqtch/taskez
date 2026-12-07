@@ -690,3 +690,49 @@ export const SPACE_SPRIG: PixelArt = compose(30, 12, [
   { art: PLANET_TINY, x: 18, y: 2 },
   { art: SPACE_STAR, x: 24, y: 5 },
 ])
+
+// Sonhos: floresta encantada azul. Folhagem azul com folhas que brilham em
+// ciano e lilás, cogumelos luminosos e borboletas de luz.
+const DREAM_BLUE = { g: '#2c4fb8', G: '#1d3380', l: '#4a78e0' }
+const DREAM_CYAN = { c: '#7fe8ff', C: '#34b6e8' }
+const DREAM_VIOLET = { c: '#c49af0', C: '#8a5cf0' }
+const DREAM_LEAF: PixelArt = { rows: LEAF_ROWS, palette: { L: DREAM_BLUE.g, l: DREAM_BLUE.l, D: DREAM_BLUE.G } }
+const DREAM_LEAF_CYAN: PixelArt = { rows: LEAF_ROWS, palette: { L: DREAM_CYAN.C, l: DREAM_CYAN.c, D: '#1f6fa8' } }
+const DREAM_LEAF_VIOLET: PixelArt = { rows: LEAF_ROWS, palette: { L: DREAM_VIOLET.C, l: DREAM_VIOLET.c, D: '#5a3a9a' } }
+const DREAM_BARK = { s: '#2a2c5e', S: '#1b1c40' }
+const DREAM_STEM = { w: '#e8f6ff', S: '#a8b8e8', t: '#6a7cc0' }
+
+export const DREAM_VINE: VinePalette = { ...DREAM_BLUE, p: DREAM_CYAN.c, P: DREAM_CYAN.C, s: '#1b2a6a', w: '#d8f6ff', y: DREAM_CYAN.c }
+export const DREAM_BRANCH: PixelArt = branchArt([DREAM_LEAF, DREAM_LEAF_CYAN, DREAM_LEAF, DREAM_LEAF_VIOLET, DREAM_LEAF_CYAN], 0, DREAM_BARK)
+export const DREAM_FERN: PixelArt = fernArt({ ...DREAM_BLUE, s: '#1b2a6a', S: '#121d4c' })
+export const DREAM_MUSHROOM: PixelArt = { rows: MUSHROOM_BIG_ROWS, palette: { ...DREAM_CYAN, ...DREAM_STEM } }
+export const DREAM_MUSHROOM_VIOLET: PixelArt = { rows: MUSHROOM_BIG_ROWS, palette: { ...DREAM_VIOLET, ...DREAM_STEM } }
+export const DREAM_MUSHROOM_SMALL: PixelArt = { rows: MUSHROOM_SMALL_ROWS, palette: { ...DREAM_CYAN, ...DREAM_STEM } }
+export const DREAM_MUSHROOM_SMALL_VIOLET: PixelArt = { rows: MUSHROOM_SMALL_ROWS, palette: { ...DREAM_VIOLET, ...DREAM_STEM } }
+
+// Borboleta de luz batendo as asas (aberta, no meio e fechada).
+export const BUTTERFLY: PixelArt = {
+  rows: ['cc.....cc', 'cwc...cwc', 'cwwc.cwwc', '.cwwkwwc.', '..cckcc..', '.cwc.cwc.', '.cc...cc.'],
+  frames: [
+    ['.........', '.cc...cc.', '.cwc.cwc.', '.cwwkwwc.', '..cckcc..', '..cw.wc..', '..c...c..'],
+    ['.........', '..c...c..', '..cwkwc..', '..cwkwc..', '...ckc...', '..cw.wc..', '..c...c..'],
+  ],
+  palette: { c: '#9fe8ff', w: '#ffffff', k: '#3a4fa8' },
+}
+const BUTTERFLY_VIOLET: PixelArt = { rows: BUTTERFLY.rows, palette: { c: '#d4b4ff', w: '#ffffff', k: '#5a3a9a' } }
+export const BUTTERFLY_ART: PixelArt = { rows: BUTTERFLY.rows, palette: BUTTERFLY.palette }
+
+// Coroa de folhas com borboletinhas e raminho dos botões de criar.
+export const DREAM_WREATH: PixelArt = compose(
+  44,
+  44,
+  [
+    { art: BUTTERFLY_ART, x: 2, y: 6 },
+    { art: BUTTERFLY_VIOLET, x: 33, y: 4 },
+    { art: STAR_TINY, x: 18, y: 0 },
+  ],
+  wreathArt([DREAM_LEAF, DREAM_LEAF_CYAN, DREAM_LEAF, DREAM_LEAF_VIOLET]),
+)
+export const DREAM_SPRIG: PixelArt = sprigArt([DREAM_LEAF, DREAM_LEAF_CYAN, DREAM_LEAF_VIOLET, DREAM_LEAF])
+export const DREAM_LEAF_ART: PixelArt = DREAM_LEAF
+export const DREAM_LEAF_VIOLET_ART: PixelArt = DREAM_LEAF_VIOLET

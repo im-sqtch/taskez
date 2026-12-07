@@ -96,7 +96,7 @@ const PALETTE_SWATCH: Record<string, string[]> = {
   moonlight: ['#13102a', '#1f1a40', '#9a7ed8', '#efebfb'],
   night_forest: ['#0e1024', '#191d38', '#8e6fe0', '#eceafa'],
   space: ['#080a1e', '#131538', '#8a3dff', '#eceaff'],
-  dreams: ['#1a1426', '#2a2140', '#c35aa8', '#f6eefe'],
+  dreams: ['#0b1338', '#16205a', '#9b5cf0', '#eef3ff'],
   lofi_garden: ['#e6e8d2', '#fbfbf3', '#5a8549', '#1f2a1c'],
   dragon_lair: ['#ecdcc8', '#fff8ef', '#b8432a', '#2a1a12'],
   alchemist_lab: ['#10201f', '#1b3331', '#9a5cd6', '#e7f5ef'],
