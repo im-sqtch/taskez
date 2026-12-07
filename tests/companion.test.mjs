@@ -70,6 +70,7 @@ test('a Broto detalhada usa imagens: um quadro por animação, todos no disco', 
   assert.equal(hasCompanionArt('broto'), true)
   assert.equal(hasCompanionArt('ferro'), false)
   assert.equal(companionArtFrame('ferro', 'idle', 0), null)
+  assert.equal(companionArtFrame('musgo', 'idle', 3).src, '/companions/musgo/idle-blink.png')
   const src = (anim) => [0, 1, 2, 3].map((f) => companionArtFrame('broto', anim, f).src)
   assert.deepEqual(src('idle'), ['/companions/broto/idle.png', '/companions/broto/idle-breath.png', '/companions/broto/idle-breath.png', '/companions/broto/idle-blink.png'])
   assert.deepEqual(src('walk'), [1, 2, 3, 4].map((n) => `/companions/broto/walk-${n}.png`))

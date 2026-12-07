@@ -1,6 +1,6 @@
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useMemo, useState } from 'react'
-import { ART_HEIGHT, ART_PER_GRID_PIXEL, ART_WIDTH, companionArtFrame, companionArtHead, companionArtSources, hasCompanionArt } from '@/lib/companionArt'
+import { ART_HEIGHT, ART_PER_GRID_PIXEL, companionArtFrame, companionArtHead, companionArtSources, companionArtWidth, hasCompanionArt } from '@/lib/companionArt'
 import { COMPANIONS, companionFrame, SHARED_PALETTE, SPRITE_HEIGHT, SPRITE_WIDTH, type CompanionAccessory, type CompanionAnim, type CompanionEquipment, type CompanionModel } from '@/lib/companionSprites'
 
 // Desenha um companheiro em pixels (SVG) e anima os 4 quadros da animação.
@@ -112,7 +112,7 @@ export function CompanionSprite({ model, anim, accessory, equipment, scale = 3, 
 function ArtSprite({ model, anim, frame, scale, className }: { model: CompanionModel; anim: CompanionAnim; frame: number; scale: number; className?: string }) {
   const current = companionArtFrame(model, anim, frame)!
   const zoom = scale / ART_PER_GRID_PIXEL
-  const width = ART_WIDTH * zoom
+  const width = companionArtWidth(model) * zoom
   const height = ART_HEIGHT * zoom
   // Reduzida, a arte fica suave; ampliada, com os pixels nítidos.
   const rendering = zoom >= 1 ? 'pixelated' : 'auto'
