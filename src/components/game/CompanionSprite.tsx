@@ -1,5 +1,6 @@
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useMemo, useState } from 'react'
+import { ART_HEIGHT, ART_PER_GRID_PIXEL, ART_WIDTH, companionArtFrame, companionArtSources, hasCompanionArt } from '@/lib/companionArt'
 import { COMPANIONS, companionFrame, SHARED_PALETTE, SPRITE_HEIGHT, SPRITE_WIDTH, type CompanionAccessory, type CompanionAnim, type CompanionEquipment, type CompanionModel } from '@/lib/companionSprites'
 
 // Desenha um companheiro em pixels (SVG) e anima os 4 quadros da animação.
@@ -37,7 +38,9 @@ export function CompanionSprite({ model, anim, accessory, equipment, scale = 3, 
   }, [anim, reduceMotion])
 
   const shown = reduceMotion ? (anim === 'sleep' ? 1 : 0) : frame
+  const art = hasCompanionArt(model)
   const pixels = useMemo(() => {
+    if (art) return []
     const frameData = companionFrame(model, anim, shown, accessory, equipment)
     const { rows, dy, particles, overlay } = frameData
     const palette = { ...SHARED_PALETTE, ...COMPANIONS[model].palette, ...frameData.palette }
@@ -63,7 +66,9 @@ export function CompanionSprite({ model, anim, accessory, equipment, scale = 3, 
       )
     }
     return rects
-  }, [model, anim, shown, accessory, equipment])
+  }, [art, model, anim, shown, accessory, equipment])
+
+  if (art) return <ArtSprite model={model} anim={anim} frame={shown} scale={scale} className={className} />
 
   return (
     <svg
@@ -77,6 +82,56 @@ export function CompanionSprite({ model, anim, accessory, equipment, scale = 3, 
       {pixels.map((pixel, index) => (
         <rect key={index} x={pixel.x} y={pixel.y} width={pixel.w} height={1} fill={pixel.fill} />
       ))}
+    </svg>
+  )
+}
+
+// Companheiro detalhado (imagens). Todos os quadros ficam montados, só o atual
+// visível: assim a troca de quadro não pisca esperando a imagem carregar.
+function ArtSprite({ model, anim, frame, scale, className }: { model: CompanionModel; anim: CompanionAnim; frame: number; scale: number; className?: string }) {
+  const current = companionArtFrame(model, anim, frame)!
+  const zoom = scale / ART_PER_GRID_PIXEL
+  const width = ART_WIDTH * zoom
+  const height = ART_HEIGHT * zoom
+  // Reduzida, a arte fica suave; ampliada, com os pixels nítidos.
+  const rendering = zoom >= 1 ? 'pixelated' : 'auto'
+  return (
+    <span aria-hidden className={className} style={{ position: 'relative', display: 'inline-block', width, height }}>
+      {companionArtSources(model).map((src) => (
+        <img
+          key={src}
+          src={src}
+          alt=""
+          draggable={false}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width,
+            height,
+            imageRendering: rendering,
+            visibility: src === current.src ? 'visible' : 'hidden',
+            transform: `translateY(${current.dy * zoom}px)${current.flip ? ' scaleX(-1)' : ''}`,
+          }}
+        />
+      ))}
+      {anim === 'sleep' && <SleepZ size={Math.max(2, Math.round(3 * zoom * 2) / 2)} frame={frame} />}
+    </span>
+  )
+}
+
+function SleepZ({ size, frame }: { size: number; frame: number }) {
+  const rects: React.ReactNode[] = []
+  Z_GLYPH.forEach((line, y) => [...line].forEach((char, x) => char === '#' && rects.push(<rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} />)))
+  return (
+    <svg
+      width={3 * size}
+      height={5 * size}
+      viewBox="0 0 3 5"
+      shapeRendering="crispEdges"
+      fill="var(--color-text-muted)"
+      style={{ position: 'absolute', right: 0, top: `${4 - (frame % 4) * 3}%` }}
+    >
+      {rects}
     </svg>
   )
 }

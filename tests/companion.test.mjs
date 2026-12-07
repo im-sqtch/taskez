@@ -63,3 +63,22 @@ test('tarefa vencida ontem ainda vale XP até a meia-noite de hoje', () => {
   const yesterday = [task('y', 'Feita ontem', '2026-12-01T00:00:00.000Z')]
   assert.match(overdueMessage({ now, firstName: '', tasks: yesterday }).text, /venceu ontem\. Se você já fez, marque até a meia-noite de hoje/)
 })
+
+test('a Broto detalhada usa imagens: um quadro por animação, todos no disco', async () => {
+  const { existsSync } = await import('node:fs')
+  const { companionArtFrame, hasCompanionArt } = await import('../src/lib/companionArt.ts')
+  assert.equal(hasCompanionArt('broto'), true)
+  assert.equal(hasCompanionArt('ferro'), false)
+  assert.equal(companionArtFrame('ferro', 'idle', 0), null)
+  const src = (anim) => [0, 1, 2, 3].map((f) => companionArtFrame('broto', anim, f).src)
+  assert.deepEqual(src('idle'), ['/companions/broto/idle.png', '/companions/broto/idle-breath.png', '/companions/broto/idle-breath.png', '/companions/broto/idle-blink.png'])
+  assert.deepEqual(src('walk'), [1, 2, 3, 4].map((n) => `/companions/broto/walk-${n}.png`))
+  assert.deepEqual(src('sleep'), ['/companions/broto/sleep.png', '/companions/broto/sleep.png', '/companions/broto/sleep-breath.png', '/companions/broto/sleep-breath.png'])
+  assert.ok(src('celebrate').every((s) => s === '/companions/broto/celebrate.png'))
+  // comemora pulando; anda virada para a esquerda (entra pela direita)
+  assert.deepEqual([0, 1, 2, 3].map((f) => companionArtFrame('broto', 'celebrate', f).dy < 0), [false, true, false, true])
+  assert.equal(companionArtFrame('broto', 'walk', 0).flip, true)
+  assert.equal(companionArtFrame('broto', 'idle', 0).flip, false)
+  assert.equal(companionArtFrame('broto', 'walk', 5).src, '/companions/broto/walk-2.png')
+  for (const anim of ['idle', 'walk', 'celebrate', 'sleep']) for (const s of src(anim)) assert.ok(existsSync(new URL(`../public${s}`, import.meta.url)), s)
+})
