@@ -227,7 +227,7 @@ button {
 
 /* Floresta: animações presas à paisagem do fundo (ForestScene). A camada
    fica dentro do [data-app-bg], atrás do conteúdo. */
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean']) [data-app-bg] {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight']) [data-app-bg] {
   position: relative;
   isolation: isolate;
 }
@@ -329,6 +329,7 @@ button {
 /* Floresta à noite: cogumelos que brilham, coruja que pisca e vaga-lumes. */
 .decor-glow-teal { --glow: rgb(127 227 212 / 0.6); }
 .decor-glow-lilac { --glow: rgb(196 154 240 / 0.55); }
+.decor-glow-warm { --glow: rgb(255 211 106 / 0.6); }
 
 @keyframes decor-glow {
   0%,
@@ -497,6 +498,27 @@ button {
 .decor-twinkle-sea {
   filter: drop-shadow(0 0 3px rgb(127 232 245 / 0.9));
 }
+/* Moonlight: nuvenzinhas passando e os "z" do gato que dorme. */
+@keyframes decor-cloud {
+  from { transform: translateX(var(--cloud-from)); }
+  to { transform: translateX(var(--cloud-to)); }
+}
+.decor-cloud {
+  opacity: 0.35;
+  animation: decor-cloud var(--cloud-time, 180s) linear infinite;
+}
+@keyframes decor-zz {
+  0% { opacity: 0; transform: translate(0, 0); }
+  25% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(14px, -26px); }
+}
+.decor-zz {
+  color: #efe6ff;
+  text-shadow: 0 0 4px rgb(185 163 236 / 0.8);
+  opacity: 0;
+  animation: decor-zz 4.2s ease-out infinite;
+}
+
 .decor-firefly.decor-firefly-sea {
   background: #9ff0fa;
   box-shadow: 0 0 6px 2px rgb(52 182 232 / 0.6);
@@ -551,7 +573,9 @@ button {
   .decor-ember,
   .decor-shooting,
   .decor-beam,
-  .decor-crystal {
+  .decor-crystal,
+  .decor-cloud,
+  .decor-zz {
     animation: none;
   }
 
@@ -617,11 +641,11 @@ button {
 /* Fundo ilustrado (opção nas configurações): paisagem no lugar dos
    quadradinhos, só no fundo do app (data-app-bg). Os cabeçalhos grudados
    ficam lisos, da cor da base (na Floresta, transparentes; veja abaixo).
-   Por enquanto, só a Floresta, a Floresta à noite, a Masmorra e o Oceano têm o seu (TEMAS.md). */
-[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean']) .bg-base {
+   Por enquanto, só a Floresta, a Floresta à noite, a Masmorra, o Oceano e o Moonlight têm o seu (TEMAS.md). */
+[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean'], [data-game-palette='moonlight']) .bg-base {
   background-image: none;
 }
-[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean']) [data-app-bg].bg-base {
+[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean'], [data-game-palette='moonlight']) [data-app-bg].bg-base {
   /* Um véu da cor da base por cima da paisagem, para o texto ficar legível. */
   --bg-veil: color-mix(in srgb, var(--color-base) 30%, transparent);
   background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/forest-tall.jpg');
@@ -659,9 +683,17 @@ button {
     background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/ocean-wide.jpg');
   }
 }
+[data-theme='game'][data-theme-bg='on'][data-game-palette='moonlight'] [data-app-bg].bg-base {
+  background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/moonlight-tall.jpg');
+}
+@media (min-width: 1024px) {
+  [data-theme='game'][data-theme-bg='on'][data-game-palette='moonlight'] [data-app-bg].bg-base {
+    background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/moonlight-wide.jpg');
+  }
+}
 /* Nas paletas com paisagem, os cabeçalhos grudados deixam ver a paisagem. O que rola
    por baixo deles some (máscara aplicada pelo ForestScene). */
-[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean']) .bg-base.sticky {
+[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean'], [data-game-palette='moonlight']) .bg-base.sticky {
   background-color: transparent;
 }
 
@@ -696,7 +728,7 @@ button {
 }
 /* Floresta à noite: cogumelos em pé na borda dos cards, com brilho. */
 [data-theme='game'][data-theme-decor='night_forest'] .ui-card:nth-of-type(4n + 2)::after,
-[data-theme='game']:is([data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean']) .ui-card:nth-of-type(8n + 6)::after {
+[data-theme='game']:is([data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight']) .ui-card:nth-of-type(8n + 6)::after {
   top: -13px;
   transform: none;
   filter: drop-shadow(0 0 3px rgb(127 227 212 / 0.55));
@@ -747,7 +779,7 @@ button {
   transform: rotate(-8deg);
   pointer-events: none;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean']) [data-avatar-hero]::before {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight']) [data-avatar-hero]::before {
   content: '';
   position: absolute;
   inset: -20px;
@@ -756,10 +788,10 @@ button {
   image-rendering: pixelated;
   pointer-events: none;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean']) [data-tab-bar] div:has(> [data-create-button]) {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight']) [data-tab-bar] div:has(> [data-create-button]) {
   position: relative;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean']) [data-tab-bar] div:has(> [data-create-button])::before {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight']) [data-tab-bar] div:has(> [data-create-button])::before {
   content: '';
   position: absolute;
   left: 50%;
@@ -771,10 +803,10 @@ button {
   background: var(--decor-sprig) center / contain no-repeat;
   pointer-events: none;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean']) [data-sidebar] [data-create-button] {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight']) [data-sidebar] [data-create-button] {
   position: relative;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean']) [data-sidebar] [data-create-button]::before {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight']) [data-sidebar] [data-create-button]::before {
   content: '';
   position: absolute;
   right: -10px;
@@ -929,23 +961,25 @@ button {
 }
 
 [data-theme='game'][data-game-palette='moonlight'] {
+  /* Roxo-noite do céu estrelado, com a lavanda das nuvens. */
   color-scheme: dark;
-  --color-base: #11141d;
-  --color-base-alt: #161a26;
-  --color-surface: #1d2231;
-  --color-surface-alt: #252b3e;
-  --color-surface-hover: #2f364d;
-  --color-border: #05060a;
-  --color-border-soft: #2f3850;
+  --color-base: #13102a;
+  --color-base-alt: #171333;
+  --color-surface: #1f1a40;
+  --color-surface-alt: #28224e;
+  --color-surface-hover: #322b5e;
+  --color-border: #06040f;
+  --color-border-soft: #332c5f;
 
-  --color-text: #e9edf8;
-  --color-text-muted: #b6bfd6;
-  --color-text-faint: #8f9ab5;
+  --color-text: #efebfb;
+  --color-text-muted: #c3bce2;
+  --color-text-faint: #9d95c4;
 
-  --color-accent: #5f78e0;
-  --color-accent-hover: #7189ec;
-  --color-accent-soft: rgba(95, 120, 224, 0.2);
-  --color-accent-deep: #3f55b0;
+  --color-accent: #9a7ed8;
+  --color-accent-hover: #ab92e4;
+  /* Quase opaco, para as etiquetas não sumirem sobre o céu. */
+  --color-accent-soft: rgba(52, 40, 100, 0.9);
+  --color-accent-deep: #6f56b0;
 
   --color-success: #5fc08a;
   --color-success-soft: rgba(95, 192, 138, 0.16);

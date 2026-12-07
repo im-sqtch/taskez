@@ -9,7 +9,9 @@ const channel = process.env.PLAYWRIGHT_CHANNEL ?? 'msedge'
 const browser = await chromium.launch({ ...(channel ? { channel } : {}), headless: true })
 
 const createdAt = '2026-11-20T12:00:00.000Z'
-const today = new Date().toISOString().slice(0, 10)
+// O app conta os dias no fuso de São Paulo (perfil UTC-3); em UTC, perto da
+// meia-noite, "hoje" já seria amanhã.
+const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
 const task = (id, title, due) => ({ id, workspace_id: 'workspace-1', project_id: null, title, description: null, status: 'todo', not_fulfilled: false, priority: 'high', due_date: due, assignee_ids: [], subtasks: [], comments: [], links: [], created_at: createdAt, updated_at: createdAt, completed_at: null, order: 0, recurrence: null, series_id: null, deleted_at: null, deleted_by: null })
 const responses = {
   workspace_members: [{ workspace_id: 'workspace-1', role: 'owner', workspaces: { id: 'workspace-1', name: 'Meu workspace', color: '#7c5cff', default_assignee_id: null, created_by: 'test-user', created_at: createdAt } }],

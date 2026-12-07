@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { DungeonScene } from '@/components/game/DungeonScene'
 import { ForestScene } from '@/components/game/ForestScene'
+import { MoonlightScene } from '@/components/game/MoonlightScene'
 import { OceanScene } from '@/components/game/OceanScene'
 import { NightForestScene } from '@/components/game/NightForestScene'
 import { useAppBg } from '@/components/game/useAppBg'
@@ -42,6 +43,14 @@ import {
   NIGHT_VINE,
   OWL,
   NIGHT_WREATH,
+  LANTERN,
+  MOON_BRANCH,
+  MOON_FERN,
+  MOON_LEAF_ART,
+  MOON_LEAF_LAVENDER_ART,
+  MOON_SPRIG,
+  MOON_WREATH,
+  MOONFLOWER,
   OCEAN_SPRIG,
   OCEAN_VINE,
   OCEAN_WREATH,
@@ -53,6 +62,9 @@ import {
   SHORE_ROCKS,
   STARFISH,
   STARFISH_SMALL,
+  STAR_SMALL,
+  STRING_LIGHTS,
+  STRING_LIGHTS_SMALL,
   vineArt,
 } from '@/lib/themeDecorArt'
 import type { PixelArt } from '@/lib/gameItemArt'
@@ -74,6 +86,7 @@ export function ThemeDecor() {
   if (palette === 'night_forest') return <NightForestDecor />
   if (palette === 'dungeon') return <DungeonDecor />
   if (palette === 'ocean') return <OceanDecor />
+  if (palette === 'moonlight') return <MoonlightDecor />
   return null
 }
 
@@ -439,6 +452,86 @@ function OceanOrnaments({ still }: { still: boolean }) {
         <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
           <PixelArtView art={STARFISH_SMALL} scale={2} />
           <PixelArtView art={SHELL_SMALL} scale={3} />
+        </div>
+      </div>
+    </>
+  )
+}
+
+// Moonlight: folhas e estrelinhas pousadas nos cards, um lampião em pé num
+// card a cada oito e uma flor-da-lua no pé da sidebar.
+const MOON_LANDINGS = [MOON_LEAF_ART, STAR_SMALL, MOON_LEAF_LAVENDER_ART, LANTERN, MOONFLOWER]
+const MOON_PIECES = { wreath: artDataUri(MOON_WREATH), sprig: artDataUri(MOON_SPRIG) }
+
+function MoonlightDecor() {
+  const reduceMotion = useReducedMotion()
+  const background = useGameStore((s) => Boolean(s.profile?.themeBackground))
+  useLandings('moonlight', MOON_LANDINGS)
+  usePieces(MOON_PIECES)
+  return (
+    <div aria-hidden data-theme-decor-layer className="pointer-events-none">
+      {/* Lua, estrelas, nuvens, vaga-lumes e o gato presos à paisagem. */}
+      {background && <MoonlightScene still={Boolean(reduceMotion)} />}
+      <MoonlightOrnaments still={Boolean(reduceMotion)} />
+    </div>
+  )
+}
+
+// Varal de luzinhas, galho no canto, samambaia, lampião e flores-da-lua,
+// atrás do conteúdo. Só o lampião e a flor do celular ficam por cima, na
+// barra inferior.
+function MoonlightOrnaments({ still }: { still: boolean }) {
+  const host = useAppBg()
+  const sidebarRight = useSidebarRight()
+  const tabBarHeight = useTabBarHeight()
+  if (!host) return null
+  const plant = still ? undefined : 'decor-plant'
+  const glow = still ? 'decor-glow-still decor-glow-warm' : 'decor-glow decor-glow-warm'
+  return (
+    <>
+      {createPortal(
+        <div aria-hidden data-moonlight-ornaments className="pointer-events-none -z-10">
+          {sidebarRight !== null && (
+            <div className="hidden lg:block">
+              {/* Varal acima do painel de detalhe, longe dos títulos da lista. */}
+              <div className="fixed top-0 -z-10" style={{ left: sidebarRight + 430 }}>
+                <PixelArtView art={STRING_LIGHTS} scale={3} className={glow} />
+              </div>
+              <div className="fixed bottom-0 -z-10 flex items-end gap-1" style={{ left: sidebarRight + 4 }}>
+                <PixelArtView art={MOON_FERN} scale={3} className={plant} />
+                <PixelArtView art={LANTERN} scale={3} className={glow} />
+                <PixelArtView art={MOONFLOWER} scale={3} />
+              </div>
+              <div className="fixed right-0 top-0 -z-10">
+                <PixelArtView art={MOON_BRANCH} scale={4} className={plant} />
+              </div>
+              <div className="fixed bottom-0 right-4 -z-10 flex items-end gap-1">
+                <PixelArtView art={MOONFLOWER} scale={3} />
+                <PixelArtView art={MOON_FERN} scale={3} className={plant} />
+              </div>
+            </div>
+          )}
+          <div className="lg:hidden">
+            {/* No meio do topo, entre o título e os botões. */}
+            <div className="fixed left-1/2 -z-10 -translate-x-1/2" style={{ top: 'env(safe-area-inset-top)' }}>
+              <PixelArtView art={STRING_LIGHTS_SMALL} scale={2} className={glow} />
+            </div>
+            <div className="fixed right-0 -z-10" style={{ top: 'env(safe-area-inset-top)' }}>
+              <PixelArtView art={MOON_BRANCH} scale={2} className={plant} />
+            </div>
+          </div>
+        </div>,
+        host,
+      )}
+      {/* Celular: lampião e flor-da-lua em cima da barra inferior. */}
+      <div className="lg:hidden">
+        <div className="fixed left-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={LANTERN} scale={2} className={glow} />
+          <PixelArtView art={MOONFLOWER} scale={2} />
+        </div>
+        <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={MOONFLOWER} scale={2} />
+          <PixelArtView art={LANTERN} scale={2} className={glow} />
         </div>
       </div>
     </>

@@ -83,7 +83,7 @@ export const GAME_ITEMS: GameItem[] = [
   item('accessory:brooch', 'accessory', 'rare', 60, 60, 0, 'Broche dourado', 'Um brilho no peito do companheiro.'),
   item('palette:dungeon', 'palette', 'rare', 150, 150, 0, 'Masmorra', 'Tema game escuro, à luz de tochas.'),
   item('palette:ocean', 'palette', 'rare', 100, 100, 0, 'Oceano', 'Tema game escuro: praia à noite com ondas que brilham.'),
-  item('palette:moonlight', 'palette', 'rare', 150, 150, 0, 'Moonlight', 'Tema escuro prateado, sob a lua cheia.'),
+  item('palette:moonlight', 'palette', 'rare', 150, 150, 0, 'Moonlight', 'Tema escuro lavanda: céu estrelado sob a lua cheia.'),
   item('palette:night_forest', 'palette', 'rare', 150, 150, 0, 'Floresta à noite', 'Tema escuro de folhas e vaga-lumes.'),
   item('palette:space', 'palette', 'mystic', 250, 250, 0, 'Espaço sideral', 'Tema escuro com estrelas ao fundo.'),
   item('palette:dreams', 'palette', 'rare', 150, 150, 0, 'Sonhos', 'Tema escuro em lilás e rosa, bem suave.'),
