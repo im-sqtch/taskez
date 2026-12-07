@@ -281,6 +281,32 @@ try {
     await context.close()
   }
   for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {
+    const { context, page, errors } = await open({ palette: 'kingdom_village', viewport })
+    const scene = page.locator('[data-app-bg] > [data-village-scene]')
+    await scene.waitFor({ state: 'attached' })
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme-decor')), 'kingdom_village')
+    assert.equal(await page.locator('[data-lantern-glow]').count(), name === 'desktop' ? 13 : 7, 'lampiões tremeluzindo')
+    assert.equal(await page.locator('[data-window-glow]').count(), name === 'desktop' ? 13 : 9, 'janelas acesas')
+    assert.equal(await page.locator('[data-star]').count(), name === 'desktop' ? 16 : 12, 'estrelas cintilando')
+    assert.equal(await page.locator('[data-glint]').count(), 12, 'pedras da rua brilhando')
+    assert.equal(await page.locator('[data-village-ornaments]').count(), 1, 'hera, galho, moitas, barril e lampião')
+    const background = await page.locator('[data-app-bg]').evaluate((element) => getComputedStyle(element).backgroundImage)
+    assert.match(background, name === 'desktop' ? /kingdom_village-wide\.jpg/ : /kingdom_village-tall\.jpg/)
+    assert.equal(await scene.evaluate((element) => getComputedStyle(element).pointerEvents), 'none')
+    assert.deepEqual(errors, [])
+    console.log(`PASS Vila do reino no ${name}: lampiões, janelas, estrelas e enfeites`)
+    await context.close()
+  }
+  {
+    const { context, page, errors } = await open({ palette: 'kingdom_village', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await page.locator('[data-village-scene]').waitFor({ state: 'attached' })
+    assert.equal(await page.locator('[data-lantern-glow], [data-window-glow], [data-star], [data-glint], [data-firefly], [data-shooting-star], .decor-plant, .decor-vine').count(), 0, 'vila parada')
+    assert.equal(await page.locator('[data-village-scene] .decor-sun-still').count(), 1, 'só a luz da rua, parada')
+    assert.deepEqual(errors, [])
+    console.log('PASS Vila do reino com reduzir movimento: só a luz da rua, parada')
+    await context.close()
+  }
+  for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {
     const { context, page, errors } = await open({ palette: 'forest', viewport })
     const scene = page.locator('[data-app-bg] > [data-forest-scene]')
     await scene.waitFor({ state: 'attached' })
