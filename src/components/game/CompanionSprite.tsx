@@ -74,7 +74,9 @@ export function CompanionSprite({ model, anim, accessory, equipment, scale = 3, 
   }, [art, model, anim, shown, accessory, equipment])
 
   if (art) {
-    const sprite = <ArtSprite model={model} anim={anim} frame={shown} scale={scale} className={portrait ? undefined : className} />
+    // No retrato só a cabeça aparece: fica parado (respira e pisca), já que as
+    // outras poses mudam a cabeça de lugar.
+    const sprite = <ArtSprite model={model} anim={portrait ? 'idle' : anim} frame={shown} scale={scale} className={portrait ? undefined : className} />
     if (!portrait) return sprite
     const zoom = scale / ART_PER_GRID_PIXEL
     const head = companionArtHead(model)

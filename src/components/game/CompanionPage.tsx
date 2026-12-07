@@ -106,7 +106,7 @@ export function CompanionPage() {
             title="Toque para trocar a animação"
             className="rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <CompanionSprite model={model} anim={anim} accessory={profile.accessory} equipment={profile.equipment} scale={6} />
+            <CompanionSprite model={model} anim={anim} accessory={profile.accessory} equipment={profile.equipment} scale={6} portrait />
           </button>
           <div className="text-center">
             <h2 className="text-lg font-bold text-text">{COMPANIONS[model].name}</h2>
@@ -162,7 +162,7 @@ export function CompanionPage() {
                 {selected && <Check size={15} className="absolute right-2.5 top-2.5 text-accent" aria-hidden />}
                 {locked && <Lock size={14} className="absolute right-2.5 top-2.5 text-text-faint" aria-hidden />}
                 <span className={cn(locked && 'opacity-50 grayscale')}>
-                  <CompanionSprite model={option} anim={selected ? 'celebrate' : 'idle'} accessory={selected ? profile.accessory : null} equipment={selected ? profile.equipment : undefined} scale={3} />
+                  <CompanionSprite model={option} anim={selected ? 'celebrate' : 'idle'} accessory={selected ? profile.accessory : null} equipment={selected ? profile.equipment : undefined} scale={3} portrait />
                 </span>
                 <span className={cn('text-sm font-semibold', selected ? 'text-accent' : 'text-text')}>{COMPANIONS[option].name}</span>
                 {locked && <span className="text-[11px] font-medium text-text-faint">{shopItem!.price} TC na loja</span>}

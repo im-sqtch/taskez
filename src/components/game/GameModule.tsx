@@ -90,7 +90,7 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
       title="Abrir companheiro"
       className="-my-2 -mr-1 shrink-0 rounded-lg outline-none transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-accent"
     >
-      <CompanionSprite model={avatar} anim="idle" accessory={accessory} equipment={equipment} scale={variant === 'card' ? 2 : variant === 'sidebar' ? 3 : 1.5} portrait={variant === 'sidebar'} />
+      <CompanionSprite model={avatar} anim="idle" accessory={accessory} equipment={equipment} scale={variant === 'card' ? 2 : variant === 'sidebar' ? 3 : 1.5} portrait />
     </button>
   )
 

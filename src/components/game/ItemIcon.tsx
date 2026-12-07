@@ -120,8 +120,8 @@ export function ItemIcon({ code, size = 'md', muted }: { code: string; size?: 's
   if (entry.category === 'armor') return wrap(<PixelArtView art={armorIcon(ARMOR_STYLES[code]!)} scale={scale} />)
   if (entry.category === 'relic' || entry.category === 'utility' || entry.category === 'consumable') return wrap(<PixelArtView art={ICON_ART[code]!} scale={scale} />)
   if (entry.category === 'music') return wrap(<PixelArtView art={cassetteArt(entry.rarity)} scale={scale} />)
-  if (entry.category === 'companion') return wrap(<CompanionSprite model={entry.value_key as CompanionModel} anim="idle" scale={scale - 1 || 1} />)
-  if (entry.category === 'accessory') return wrap(<CompanionSprite model={avatar} anim="idle" accessory={entry.value_key as CompanionAccessory} scale={scale - 1 || 1} />)
+  if (entry.category === 'companion') return wrap(<CompanionSprite model={entry.value_key as CompanionModel} anim="idle" scale={scale - 1 || 1} portrait />)
+  if (entry.category === 'accessory') return wrap(<CompanionSprite model={avatar} anim="idle" accessory={entry.value_key as CompanionAccessory} scale={scale - 1 || 1} portrait />)
   if (entry.category === 'palette')
     return wrap(
       <span className="grid grid-cols-2 overflow-hidden rounded-md border-2 border-game-ink">
