@@ -63,8 +63,6 @@ import {
   STARFISH,
   STARFISH_SMALL,
   STAR_SMALL,
-  STRING_LIGHTS,
-  STRING_LIGHTS_SMALL,
   vineArt,
 } from '@/lib/themeDecorArt'
 import type { PixelArt } from '@/lib/gameItemArt'
@@ -477,7 +475,7 @@ function MoonlightDecor() {
   )
 }
 
-// Varal de luzinhas, galho no canto, samambaia, lampião e flores-da-lua,
+// Galho no canto, samambaia, lampião e flores-da-lua,
 // atrás do conteúdo. Só o lampião e a flor do celular ficam por cima, na
 // barra inferior.
 function MoonlightOrnaments({ still }: { still: boolean }) {
@@ -493,10 +491,6 @@ function MoonlightOrnaments({ still }: { still: boolean }) {
         <div aria-hidden data-moonlight-ornaments className="pointer-events-none -z-10">
           {sidebarRight !== null && (
             <div className="hidden lg:block">
-              {/* Varal acima do painel de detalhe, longe dos títulos da lista. */}
-              <div className="fixed top-0 -z-10" style={{ left: sidebarRight + 430 }}>
-                <PixelArtView art={STRING_LIGHTS} scale={3} className={glow} />
-              </div>
               <div className="fixed bottom-0 -z-10 flex items-end gap-1" style={{ left: sidebarRight + 4 }}>
                 <PixelArtView art={MOON_FERN} scale={3} className={plant} />
                 <PixelArtView art={LANTERN} scale={3} className={glow} />
@@ -512,10 +506,6 @@ function MoonlightOrnaments({ still }: { still: boolean }) {
             </div>
           )}
           <div className="lg:hidden">
-            {/* No meio do topo, entre o título e os botões. */}
-            <div className="fixed left-1/2 -z-10 -translate-x-1/2" style={{ top: 'env(safe-area-inset-top)' }}>
-              <PixelArtView art={STRING_LIGHTS_SMALL} scale={2} className={glow} />
-            </div>
             <div className="fixed right-0 -z-10" style={{ top: 'env(safe-area-inset-top)' }}>
               <PixelArtView art={MOON_BRANCH} scale={2} className={plant} />
             </div>
