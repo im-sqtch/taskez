@@ -65,6 +65,8 @@ export default function App() {
   const gamePalette = useGameStore((s) => (s.loaded ? s.profile?.palette ?? 'forest' : localStorage.getItem('taskez-game-palette') ?? 'forest'))
   // Fundo ilustrado do tema game (cache como a paleta, para não piscar).
   const themeBackground = useGameStore((s) => (s.loaded ? Boolean(s.profile?.themeBackground) : localStorage.getItem('taskez-game-bg') === 'on'))
+  // Véu escolhido na barra (vazio = padrão da paleta), com cache como o fundo.
+  const bgVeil = useGameStore((s) => (s.loaded ? s.profile?.bgVeil ?? null : localStorage.getItem('taskez-game-veil') ? Number(localStorage.getItem('taskez-game-veil')) : null))
   const authReady = useAuthStore((s) => s.authReady)
   const hasHydrated = useAuthStore((s) => s.hasHydrated)
 
@@ -74,7 +76,16 @@ export default function App() {
     localStorage.setItem('taskez-game-palette', gamePalette)
     document.documentElement.setAttribute('data-theme-bg', themeBackground ? 'on' : 'off')
     localStorage.setItem('taskez-game-bg', themeBackground ? 'on' : 'off')
-  }, [theme, gamePalette, themeBackground])
+    if (bgVeil === null) {
+      document.documentElement.removeAttribute('data-bg-veil')
+      document.documentElement.style.removeProperty('--user-veil')
+      localStorage.removeItem('taskez-game-veil')
+    } else {
+      document.documentElement.setAttribute('data-bg-veil', 'custom')
+      document.documentElement.style.setProperty('--user-veil', `${bgVeil}%`)
+      localStorage.setItem('taskez-game-veil', String(bgVeil))
+    }
+  }, [theme, gamePalette, themeBackground, bgVeil])
 
   // Aguarda a sessão do Supabase ser restaurada (assíncrono) antes de decidir para
   // onde navegar — sem isso, um usuário já logado piscaria a tela de login por um

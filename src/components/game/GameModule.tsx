@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Gamepad2, Image as ImageIcon, Leaf, MessageCircle, Volume2, VolumeX } from 'lucide-react'
+import { Blend, Gamepad2, Image as ImageIcon, Leaf, MessageCircle, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
@@ -19,7 +19,7 @@ import { playAchievement, playChest, playLevelUp, playXpGain, playXpLoss, setSou
 import { CoinAmount } from '@/components/game/CoinAmount'
 import { PixelArtView, StreakFlame } from '@/components/game/ItemIcon'
 import { chestArt } from '@/lib/gameItemArt'
-import { CHEST_LABELS, type ItemRarity } from '@/lib/gameShop'
+import { CHEST_LABELS, paletteVeil, type ItemRarity } from '@/lib/gameShop'
 import { cn } from '@/lib/utils'
 import { useGameStore } from '@/store/gameStore'
 
@@ -412,6 +412,45 @@ function Sparkles({ animate }: { animate: boolean }) {
   )
 }
 
+// Barra do véu do fundo ilustrado, como a de volume: de 0% (paisagem com as
+// cores vivas) a 100% (só a cor do tema). Antes de o usuário mexer, mostra o
+// véu padrão da paleta atual; depois, o valor escolhido vale para todas.
+function BgVeilControl({ veil, palette, onChange }: { veil: number | null; palette: string; onChange: (veil: number | null) => void }) {
+  const value = veil ?? paletteVeil(palette)
+  return (
+    <div data-bg-veil-control className="flex flex-col gap-2 px-4 py-3.5">
+      <div className="flex items-center gap-3">
+        <Blend size={17} className="text-text-muted" />
+        <div className="flex-1">
+          <p className="text-sm font-medium text-text">Véu do fundo</p>
+          <p className="text-xs text-text-faint">{veil === null ? 'Padrão do tema. Mexa na barra para usar o mesmo véu em todos.' : 'O mesmo véu em todos os temas.'}</p>
+        </div>
+        <span className="w-11 text-right text-sm font-semibold tabular-nums text-text">{value}%</span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={1}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        aria-label="Véu do fundo"
+        aria-valuetext={`${value}%`}
+        className="h-10 w-full cursor-pointer accent-accent focus-visible:outline-2 focus-visible:outline-accent"
+      />
+      {veil !== null && (
+        <button
+          type="button"
+          onClick={() => onChange(null)}
+          className="self-start rounded-full px-1 py-2 text-xs font-semibold text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          Usar o padrão do tema
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function GameSettingsSection() {
   const profile = useGameStore((s) => s.profile)
   const setEnabled = useGameStore((s) => s.setEnabled)
@@ -419,6 +458,7 @@ export function GameSettingsSection() {
   const setCompanionAuto = useGameStore((s) => s.setCompanionAuto)
   const setThemeEffects = useGameStore((s) => s.setThemeEffects)
   const setThemeBackground = useGameStore((s) => s.setThemeBackground)
+  const setBgVeil = useGameStore((s) => s.setBgVeil)
   if (!profile) return null
   const progress = levelProgress(profile.xp)
   return (
@@ -456,20 +496,23 @@ export function GameSettingsSection() {
             <Leaf size={17} className="text-text-muted" />
             <div className="flex-1">
               <p className="text-sm font-medium text-text">Decoração do tema</p>
-              <p className="text-xs text-text-faint">Plantas, folhas caindo, vaga-lumes e outros detalhes animados (por enquanto, nas paletas Floresta e Floresta à noite).</p>
+              <p className="text-xs text-text-faint">Plantas, folhas caindo, vaga-lumes e outros detalhes animados.</p>
             </div>
             <Switch checked={profile.themeEffects} onChange={() => setThemeEffects(!profile.themeEffects)} aria-label="Decoração do tema" />
           </div>
         )}
         {profile.enabled && (
-          <div className="flex items-center gap-3 px-4 py-3.5">
+          <div className="flex items-center gap-3 border-b border-border-soft px-4 py-3.5 last:border-b-0">
             <ImageIcon size={17} className="text-text-muted" />
             <div className="flex-1">
               <p className="text-sm font-medium text-text">Fundo ilustrado</p>
-              <p className="text-xs text-text-faint">Troca os quadradinhos do fundo do tema game por uma paisagem (por enquanto, nas paletas Floresta e Floresta à noite).</p>
+              <p className="text-xs text-text-faint">Troca os quadradinhos do fundo do tema game por uma paisagem.</p>
             </div>
             <Switch checked={profile.themeBackground} onChange={() => setThemeBackground(!profile.themeBackground)} aria-label="Fundo ilustrado" />
           </div>
+        )}
+        {profile.enabled && profile.themeBackground && (
+          <BgVeilControl veil={profile.bgVeil} palette={profile.palette} onChange={setBgVeil} />
         )}
       </div>
     </div>

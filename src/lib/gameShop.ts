@@ -182,3 +182,11 @@ export const CHEST_ODDS = {
 } as const
 
 export const CHEST_LABELS: Record<ItemRarity, string> = { common: 'Baú comum', rare: 'Baú raro', mystic: 'Baú místico', legendary: 'Baú lendário' }
+
+// Véu padrão do fundo ilustrado de cada paleta, em %. Precisa bater com o
+// --bg-veil de cada paleta no index.css; é o valor que a barra mostra antes
+// de o usuário escolher o próprio.
+const PALETTE_VEIL: Partial<Record<GamePalette, number>> = { lofi_garden: 40, alchemist_lab: 45, kingdom_village: 35, forest_train: 52, wizard_tower: 0 }
+export function paletteVeil(palette: string): number {
+  return isGamePalette(palette) ? PALETTE_VEIL[palette] ?? 30 : 30
+}
