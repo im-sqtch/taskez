@@ -1,6 +1,7 @@
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { AlchemistLabScene } from '@/components/game/AlchemistLabScene'
 import { DragonLairScene } from '@/components/game/DragonLairScene'
 import { DreamsScene } from '@/components/game/DreamsScene'
 import { DungeonScene } from '@/components/game/DungeonScene'
@@ -13,7 +14,21 @@ import { NightForestScene } from '@/components/game/NightForestScene'
 import { useAppBg } from '@/components/game/useAppBg'
 import { PixelArtView } from '@/components/game/ItemIcon'
 import {
+  ALCH_BRANCH,
+  ALCH_LEAF_ART,
+  ALCH_SPRIG,
+  ALCH_VINE,
+  ALCH_WREATH,
   artDataUri,
+  BOOK_STACK,
+  CAULDRON_SMALL,
+  POTION_GREEN,
+  POTION_PURPLE,
+  POTION_RED,
+  POTION_SMALL_AMBER,
+  POTION_SMALL_GREEN,
+  POTION_SMALL_PURPLE,
+  SPARKLE_GREEN_ART,
   AUTUMN_BRANCH,
   AUTUMN_FERN,
   AUTUMN_SPRIG,
@@ -134,6 +149,7 @@ export function ThemeDecor() {
   if (palette === 'dreams') return <DreamsDecor />
   if (palette === 'lofi_garden') return <LofiGardenDecor />
   if (palette === 'dragon_lair') return <DragonLairDecor />
+  if (palette === 'alchemist_lab') return <AlchemistLabDecor />
   return null
 }
 
@@ -880,6 +896,84 @@ function DragonLairOrnaments({ still }: { still: boolean }) {
         <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
           <PixelArtView art={DRAGON_EGG} scale={2} />
           <PixelArtView art={LAIR_MUSHROOM_SMALL} scale={3} />
+        </div>
+      </div>
+    </>
+  )
+}
+
+// Laboratório do alquimista: folhas de hera, brilhos e frascos pousados nos
+// cards, um frasco em pé num card a cada oito e um frasquinho no pé da sidebar.
+const ALCH_LANDINGS = [ALCH_LEAF_ART, SPARKLE_GREEN_ART, POTION_SMALL_GREEN, POTION_GREEN, POTION_SMALL_PURPLE]
+const ALCH_PIECES = { wreath: artDataUri(ALCH_WREATH), sprig: artDataUri(ALCH_SPRIG) }
+const ALCH_VINE_LEFT = vineArt(46, 5, ALCH_VINE)
+
+function AlchemistLabDecor() {
+  const reduceMotion = useReducedMotion()
+  const background = useGameStore((s) => Boolean(s.profile?.themeBackground))
+  useLandings('alchemist_lab', ALCH_LANDINGS)
+  usePieces(ALCH_PIECES)
+  return (
+    <div aria-hidden data-theme-decor-layer className="pointer-events-none">
+      {/* Lanternas, vapor dos caldeirões, frascos e faíscas presos à paisagem. */}
+      {background && <AlchemistLabScene still={Boolean(reduceMotion)} />}
+      <AlchemistLabOrnaments still={Boolean(reduceMotion)} />
+    </div>
+  )
+}
+
+// Hera com florzinhas lilás junto da sidebar, galho no canto, livros,
+// caldeirão e frascos no chão, atrás do conteúdo. Só os frasquinhos do
+// celular ficam por cima, na barra inferior.
+function AlchemistLabOrnaments({ still }: { still: boolean }) {
+  const host = useAppBg()
+  const sidebarRight = useSidebarRight()
+  const tabBarHeight = useTabBarHeight()
+  if (!host) return null
+  const sway = still ? undefined : 'decor-vine'
+  const plant = still ? undefined : 'decor-plant'
+  return (
+    <>
+      {createPortal(
+        <div aria-hidden data-alchemist-ornaments className="pointer-events-none -z-10">
+          {sidebarRight !== null && (
+            <div className="hidden lg:block">
+              <div className="fixed top-0 -z-10" style={{ left: sidebarRight - 13 }}>
+                <PixelArtView art={ALCH_VINE_LEFT} scale={3} className={sway} />
+              </div>
+              <div className="fixed bottom-0 -z-10 flex items-end gap-1" style={{ left: sidebarRight + 4 }}>
+                <PixelArtView art={BOOK_STACK} scale={3} />
+                <PixelArtView art={POTION_GREEN} scale={3} />
+                <PixelArtView art={POTION_SMALL_AMBER} scale={3} />
+              </div>
+              <div className="fixed right-0 top-0 -z-10">
+                <PixelArtView art={ALCH_BRANCH} scale={4} className={plant} />
+              </div>
+              <div className="fixed bottom-0 right-4 -z-10 flex items-end gap-1">
+                <PixelArtView art={POTION_SMALL_PURPLE} scale={3} />
+                <PixelArtView art={CAULDRON_SMALL} scale={4} />
+                <PixelArtView art={POTION_RED} scale={3} />
+                <PixelArtView art={POTION_PURPLE} scale={3} />
+              </div>
+            </div>
+          )}
+          <div className="lg:hidden">
+            <div className="fixed right-0 -z-10" style={{ top: 'env(safe-area-inset-top)' }}>
+              <PixelArtView art={ALCH_BRANCH} scale={2} className={plant} />
+            </div>
+          </div>
+        </div>,
+        host,
+      )}
+      {/* Celular: frasquinhos em cima da barra inferior. */}
+      <div className="lg:hidden">
+        <div className="fixed left-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={POTION_SMALL_GREEN} scale={3} />
+          <PixelArtView art={POTION_SMALL_AMBER} scale={2} />
+        </div>
+        <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={POTION_SMALL_PURPLE} scale={2} />
+          <PixelArtView art={POTION_SMALL_GREEN} scale={3} />
         </div>
       </div>
     </>

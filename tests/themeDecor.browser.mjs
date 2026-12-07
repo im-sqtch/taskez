@@ -19,7 +19,7 @@ const responses = {
   tasks: ['Revisar proposta', 'Responder e-mails', 'Planejar a semana', 'Comprar café', 'Ligar para o banco', 'Organizar arquivos', 'Treino', 'Ler capítulo 3'].map((title, index) => task(`t${index}`, title)),
 }
 
-async function open({ palette, viewport, reducedMotion = 'no-preference', path = '/tasks' }) {
+async function open({ palette, viewport, reducedMotion = 'no-preference', path = '/tasks', effects = true }) {
   const context = await browser.newContext({ viewport, reducedMotion })
   await context.route('**/src/store/authStore.ts*', (route) => route.fulfill({
     contentType: 'application/javascript',
@@ -34,7 +34,7 @@ async function open({ palette, viewport, reducedMotion = 'no-preference', path =
     const json = (body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
     if (url.includes('/functions/v1/')) return json({})
     if (url.includes('/rest/v1/game_profiles')) {
-      return json([{ enabled: true, xp: 120, sound_enabled: false, avatar: 'broto', companion_auto: false, palette, theme_effects: true, theme_background: true }])
+      return json([{ enabled: true, xp: 120, sound_enabled: false, avatar: 'broto', companion_auto: false, palette, theme_effects: effects, theme_background: true }])
     }
     const table = Object.keys(responses).find((name) => url.includes(`/rest/v1/${name}`))
     return json(table && request.method() === 'GET' ? responses[table] : [])
@@ -255,6 +255,32 @@ try {
     await context.close()
   }
   for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {
+    const { context, page, errors } = await open({ palette: 'alchemist_lab', viewport })
+    const scene = page.locator('[data-app-bg] > [data-alchemist-scene]')
+    await scene.waitFor({ state: 'attached' })
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme-decor')), 'alchemist_lab')
+    assert.equal(await page.locator('[data-lantern-glow]').count(), name === 'desktop' ? 5 : 2, 'lanternas tremeluzindo')
+    assert.equal(await page.locator('[data-bottle-glow]').count(), name === 'desktop' ? 18 : 7, 'frascos brilhando')
+    assert.equal(await page.locator('[data-steam]').count(), 10, 'vapor dos caldeirões')
+    assert.equal(await page.locator('[data-ember]').count(), name === 'desktop' ? 7 : 0, 'faíscas do fogareiro')
+    assert.equal(await page.locator('[data-alchemist-ornaments]').count(), 1, 'hera, galho, livros, caldeirão e frascos')
+    const background = await page.locator('[data-app-bg]').evaluate((element) => getComputedStyle(element).backgroundImage)
+    assert.match(background, name === 'desktop' ? /alchemist_lab-wide\.jpg/ : /alchemist_lab-tall\.jpg/)
+    assert.equal(await scene.evaluate((element) => getComputedStyle(element).pointerEvents), 'none')
+    assert.deepEqual(errors, [])
+    console.log(`PASS Laboratório do alquimista no ${name}: lanternas, vapor, frascos e enfeites`)
+    await context.close()
+  }
+  {
+    const { context, page, errors } = await open({ palette: 'alchemist_lab', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await page.locator('[data-alchemist-scene]').waitFor({ state: 'attached' })
+    assert.equal(await page.locator('[data-lantern-glow], [data-bottle-glow], [data-steam], [data-ember], [data-wisp], .decor-plant, .decor-vine').count(), 0, 'laboratório parado')
+    assert.equal(await page.locator('[data-alchemist-scene] .decor-sun-still').count(), 1, 'só a luz da lanterna, parada')
+    assert.deepEqual(errors, [])
+    console.log('PASS Laboratório do alquimista com reduzir movimento: só a luz da lanterna, parada')
+    await context.close()
+  }
+  for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {
     const { context, page, errors } = await open({ palette: 'forest', viewport })
     const scene = page.locator('[data-app-bg] > [data-forest-scene]')
     await scene.waitFor({ state: 'attached' })
@@ -277,12 +303,12 @@ try {
     await context.close()
   }
   {
-    const { context, page, errors } = await open({ palette: 'alchemist_lab', viewport: { width: 1366, height: 820 } })
+    const { context, page, errors } = await open({ palette: 'alchemist_lab', viewport: { width: 1366, height: 820 }, effects: false })
     await page.waitForTimeout(500)
     assert.equal(await page.locator('[data-theme-decor-layer]').count(), 0)
     assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-theme-decor')), false)
     assert.deepEqual(errors, [])
-    console.log('PASS outras paletas continuam sem decoração')
+    console.log('PASS sem os efeitos do tema, nada de decoração')
     await context.close()
   }
   // Só para conferência visual (DECOR_SHOTS=pasta DECOR_PALETTES=forest,ocean):

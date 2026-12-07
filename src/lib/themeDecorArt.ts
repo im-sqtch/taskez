@@ -884,3 +884,75 @@ export const LAIR_WREATH: PixelArt = compose(
 export const LAIR_SPRIG: PixelArt = sprigArt([LAIR_LEAF, LAIR_LEAF_LIME, LAIR_LEAF_LIME, LAIR_LEAF])
 export const LAIR_LEAF_ART: PixelArt = LAIR_LEAF
 export const LAIR_LEAF_LIME_ART: PixelArt = LAIR_LEAF_LIME
+
+// Laboratório do alquimista: hera pendurada, frascos de poção, livros, um
+// caldeirão pequeno e faíscas mágicas.
+const IVY = { g: '#4f8a3a', G: '#2f5a2a', l: '#7fb85a' }
+const ALCH_LEAF: PixelArt = { rows: LEAF_ROWS, palette: { L: IVY.g, l: IVY.l, D: IVY.G } }
+const GLASS = { g: '#8fa8b8', w: '#f4f8ff', c: '#8a5a32' }
+function potionArt(light: string, dark: string): PixelArt {
+  return { rows: ['..ccc..', '..ggg..', '..g.g..', '.gwllg.', 'gwllllg', 'glllllg', 'gLLLLLg', '.gLLLg.', '..ggg..'], palette: { ...GLASS, l: light, L: dark } }
+}
+function potionSmallArt(light: string, dark: string): PixelArt {
+  return { rows: ['..c..', '.ggg.', 'gwllg', 'glllg', 'gLLLg', '.ggg.'], palette: { ...GLASS, l: light, L: dark } }
+}
+export const POTION_GREEN: PixelArt = potionArt('#7fe08a', '#3fae6a')
+export const POTION_PURPLE: PixelArt = potionArt('#c49af0', '#8a4ed0')
+export const POTION_RED: PixelArt = potionArt('#f07a5a', '#c03a3a')
+export const POTION_SMALL_GREEN: PixelArt = potionSmallArt('#7fe08a', '#3fae6a')
+export const POTION_SMALL_PURPLE: PixelArt = potionSmallArt('#c49af0', '#8a4ed0')
+export const POTION_SMALL_AMBER: PixelArt = potionSmallArt('#ffd36a', '#e08a34')
+
+export const BOOK_STACK: PixelArt = {
+  rows: ['.rrrrrrrr.', '.RyRRRRRR.', 'bbbbbbbbb.', 'BByBBBBBB.', '..gggggggg', '..GGyGGGGG', 'pppppppp..', 'PPPPyPPP..'],
+  palette: { r: '#c03a3a', R: '#8a2a2a', b: '#3a5a9a', B: '#2a3f70', g: '#3fae6a', G: '#2b7a48', p: '#8a4ed0', P: '#5e3296', y: '#ffd36a' },
+}
+
+export const CAULDRON_SMALL: PixelArt = {
+  rows: ['.lllllllll.', 'kkkkkkkkkkk', 'kKkkkkkkkkk', 'kKkkkkkkkkk', '.kkkkkkkkk.', '..kkkkkkk..', '..k.....k..'],
+  palette: { k: '#4a4266', K: '#7a6fa0', l: '#7fe08a' },
+}
+
+export const ALCH_VINE: VinePalette = { ...IVY, p: '#c49af0', P: '#8a4ed0', s: '#3d5a2a', w: '#e8d8ff', y: '#ffd36a' }
+export const ALCH_BRANCH: PixelArt = branchArt([ALCH_LEAF, ALCH_LEAF, ALCH_LEAF, ALCH_LEAF, ALCH_LEAF], 0, { s: '#4a3424', S: '#33241a' })
+
+// Faísca mágica verde com rastro (3 quadros), que atravessa a tela.
+export const MAGIC_WISP: PixelArt = {
+  rows: ['.....gg.', '..g.gWWg', 'g..gWWWg', '..g.gWWg', '.....gg.'],
+  frames: [
+    ['.....gg.', '.g..gWWg', '..ggWWWg', '.g..gWWg', '.....gg.'],
+    ['.....gg.', '...ggWWg', '.g.gWWWg', '...ggWWg', '.....gg.'],
+  ],
+  palette: { g: '#7fe08a', W: '#efffe8' },
+}
+const SPARKLE_GREEN: PixelArt = { rows: ['.g.', 'gWg', '.g.'], palette: { g: '#7fe08a', W: '#efffe8' } }
+export const SPARKLE_GREEN_ART: PixelArt = SPARKLE_GREEN
+
+// Frascos de poção em volta da foto do perfil, com fumacinha subindo.
+const SMOKE: PixelArt = { rows: ['..ss...', '.s..s..', '.s...s.', '..ss.s.', '....s..', '...s...'], palette: { s: '#b8e0c8' } }
+function alchemyWreathArt(): PixelArt {
+  const size = 48
+  const center = size / 2
+  // Frascos dos dois lados da foto (nunca embaixo, onde fica o nome), com
+  // fumacinha e brilhos no alto.
+  const flasks: Array<[PixelArt, number]> = [
+    [POTION_GREEN, 62], [POTION_SMALL_AMBER, 92], [POTION_RED, 118],
+    [POTION_PURPLE, 242], [POTION_SMALL_GREEN, 268], [POTION_GREEN, 298],
+  ]
+  const parts: Part[] = flasks.map(([art, degrees]) => {
+    const angle = (degrees * Math.PI) / 180
+    const w = art.rows[0]!.length
+    const h = art.rows.length
+    return { art, x: Math.round(center + Math.sin(angle) * 21 - w / 2), y: Math.round(center - Math.cos(angle) * 21 - h / 2) }
+  })
+  parts.push({ art: SMOKE, x: 6, y: 2 }, { art: SMOKE, x: 35, y: 2, flip: true }, { art: SPARKLE_GREEN, x: 14, y: 0 }, { art: SPARKLE_GREEN, x: 31, y: 1 })
+  return compose(size, size, parts)
+}
+export const ALCH_WREATH: PixelArt = alchemyWreathArt()
+export const ALCH_SPRIG: PixelArt = compose(30, 12, [
+  { art: POTION_SMALL_GREEN, x: 1, y: 6 },
+  { art: SPARKLE_GREEN, x: 8, y: 1 },
+  { art: SPARKLE_GREEN, x: 19, y: 2 },
+  { art: POTION_SMALL_PURPLE, x: 24, y: 6 },
+])
+export const ALCH_LEAF_ART: PixelArt = ALCH_LEAF

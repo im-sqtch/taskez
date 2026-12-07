@@ -99,7 +99,7 @@ const PALETTE_SWATCH: Record<string, string[]> = {
   dreams: ['#0b1338', '#16205a', '#9b5cf0', '#eef3ff'],
   lofi_garden: ['#121914', '#1e2a21', '#e08a34', '#f3efe4'],
   dragon_lair: ['#061a1c', '#0f2c2e', '#7fae1c', '#eef7ea'],
-  alchemist_lab: ['#10201f', '#1b3331', '#9a5cd6', '#e7f5ef'],
+  alchemist_lab: ['#14121e', '#221e33', '#3fae6a', '#f4efe6'],
 }
 
 // Ícone de qualquer item do jogo, do tamanho de um quadradinho de lista.
