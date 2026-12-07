@@ -1025,3 +1025,74 @@ export const VILLAGE_SPRIG: PixelArt = compose(30, 12, [
 ])
 export const VILLAGE_LEAF_ART: PixelArt = VILLAGE_LEAF
 export const VILLAGE_LEAF_GOLD_ART: PixelArt = VILLAGE_LEAF_GOLD
+
+// Trem na floresta: pinheiros escuros, florzinhas laranja, troncos caídos,
+// lanterna de ferrovia, sinal e placa de passagem de nível.
+const PINE = { g: '#3f6a3e', G: '#26442a', l: '#6a9a58' }
+const PINE_LEAF: PixelArt = { rows: LEAF_ROWS, palette: { L: PINE.g, l: PINE.l, D: PINE.G } }
+const PINE_LEAF_DARK: PixelArt = { rows: LEAF_ROWS, palette: { L: PINE.G, l: PINE.g, D: '#1a3020' } }
+const RAIL_BARK = { s: '#5a3a26', S: '#3a2618' }
+export const TRAIN_VINE: VinePalette = { ...PINE, p: '#f08a4a', P: '#c0542a', s: '#2f3f2a', w: '#ffd8b0', y: '#f2c35a' }
+export const TRAIN_BRANCH: PixelArt = branchArt([PINE_LEAF, PINE_LEAF_DARK, PINE_LEAF, PINE_LEAF_DARK, PINE_LEAF], 0, RAIL_BARK)
+export const TRAIN_FERN: PixelArt = fernArt({ g: '#5a8a42', G: '#355e2e', l: '#8ab868', s: '#2f3f2a', S: '#1f2b1d' })
+export const ORANGE_FLOWER: PixelArt = { rows: ['.o.o.', 'ooYoo', '.ooo.', '..g..', '.gg..', '..g..'], palette: { o: '#f08a4a', Y: '#ffd36a', g: PINE.l } }
+export const LOG: PixelArt = {
+  rows: ['.bbbbbbbbbbbrr.', 'bBbbBbbbBbbrRRr', 'bbbBbbbBbbbrRwr', 'BbbbbBbbbbBrRRr', '.BBBBBBBBBBBrr.'],
+  palette: { b: '#7a4a2e', B: '#5a3420', r: '#b88a5a', R: '#9a6a3e', w: '#d8b080' },
+}
+// Lanterna de ferrovia com vidro vermelho.
+export const RAIL_LANTERN: PixelArt = {
+  rows: ['..kkk..', '.k...k.', 'kkkkkkk', 'kRrrrRk', 'krrwrrk', 'kRrrrRk', 'kkkkkkk', '.k...k.'],
+  palette: { k: '#5a5a5e', r: '#f05a3a', R: '#b8321e', w: '#ffd8b0' },
+}
+// Fumacinha cinza-clara em nuvens de pixel.
+const PUFF: PixelArt = { rows: ['..ww..', '.wwWw.', 'wwWwww', 'wwwwWw', '.wwww.'], palette: { w: '#d8e2dc', W: '#ffffff' } }
+const PUFF_SMALL: PixelArt = { rows: ['.ww.', 'wWww', '.ww.'], palette: PUFF.palette }
+// Sinal de ferrovia: poste com caixa de duas luzes (vermelha e laranja).
+const SIGNAL: PixelArt = {
+  rows: [
+    '.kkkkk.', 'kk...kk', 'k.rrr.k', 'k.rwr.k', 'k.rrr.k', 'kk...kk', 'k.ooo.k', 'k.oYo.k', 'k.ooo.k', 'kk...kk', '.kkkkk.',
+    '...p...', '...p...', '...p...', '...p...', '...p...', '...p...', '...p...', '...p...', '...p...', '...p...', '..ppp..', '.ppppp.',
+  ],
+  palette: { k: '#5a646a', r: '#f05a3a', w: '#ffd8b0', o: '#f0a040', Y: '#fff0c0', p: '#7a8086' },
+}
+// Placa em X de passagem de nível, num poste de madeira.
+function crossbuckArt(): PixelArt {
+  const size = 13
+  const art = grid(size, 24)
+  for (let i = 0; i < size; i++) {
+    for (const [x, y] of [[i, i], [size - 1 - i, i]] as const) {
+      art.set(x, y, 'w')
+      art.set(x + 1, y, 'r', false)
+      art.set(x - 1, y, 'r', false)
+    }
+  }
+  for (let y = 0; y < 24; y++) art.set(6, y, y < size ? art.rows()[y]![6] === '.' ? 'p' : 'w' : 'p')
+  art.set(5, 23, 'p')
+  art.set(7, 23, 'p')
+  return { rows: art.rows(), palette: { w: '#f2efe6', r: '#c8384a', p: '#6a4a2e' } }
+}
+const CROSSBUCK = crossbuckArt()
+// Atrás da foto do perfil: fumaça do trem em arco no alto, a placa de
+// passagem de nível de um lado e o sinal do outro, numa caixa mais larga (ver
+// index.css), sem nada embaixo, onde fica o nome.
+function trainWreathArt(): PixelArt {
+  return compose(72, 58, [
+    { art: PUFF_SMALL, x: 14, y: 8 },
+    { art: PUFF, x: 21, y: 2 },
+    { art: PUFF, x: 33, y: 0 },
+    { art: PUFF, x: 45, y: 2 },
+    { art: PUFF_SMALL, x: 54, y: 8 },
+    { art: CROSSBUCK, x: 0, y: 14 },
+    { art: SIGNAL, x: 62, y: 14 },
+  ])
+}
+export const TRAIN_WREATH: PixelArt = trainWreathArt()
+export const TRAIN_SPRIG: PixelArt = compose(30, 12, [
+  { art: ORANGE_FLOWER, x: 1, y: 6 },
+  { art: PUFF_SMALL, x: 8, y: 1 },
+  { art: PUFF_SMALL, x: 18, y: 2 },
+  { art: ORANGE_FLOWER, x: 24, y: 6 },
+])
+export const TRAIN_LEAF_ART: PixelArt = PINE_LEAF
+export const TRAIN_LEAF_DARK_ART: PixelArt = PINE_LEAF_DARK
