@@ -956,3 +956,72 @@ export const ALCH_SPRIG: PixelArt = compose(30, 12, [
   { art: POTION_SMALL_PURPLE, x: 24, y: 6 },
 ])
 export const ALCH_LEAF_ART: PixelArt = ALCH_LEAF
+
+// Vila do reino: hera escura com florzinhas amarelas, como as moitas da rua,
+// barril, moedas, escudo e o estandarte vermelho e dourado do castelo.
+const VILLAGE_GREEN = { g: '#3f6a3a', G: '#284a2a', l: '#6a9a4a' }
+const ROYAL = { r: '#c8384a', R: '#8a2232', o: '#f2c35a', O: '#c08a2a' }
+const VILLAGE_LEAF: PixelArt = { rows: LEAF_ROWS, palette: { L: VILLAGE_GREEN.g, l: VILLAGE_GREEN.l, D: VILLAGE_GREEN.G } }
+const VILLAGE_LEAF_GOLD: PixelArt = { rows: LEAF_ROWS, palette: { L: '#a89a3a', l: '#d8c85a', D: '#6a6a2a' } }
+export const VILLAGE_VINE: VinePalette = { ...VILLAGE_GREEN, p: '#f2d45c', P: '#c8a030', s: '#2f3f2a', w: '#fff3c0', y: '#f2c35a' }
+export const VILLAGE_BRANCH: PixelArt = branchArt([VILLAGE_LEAF, VILLAGE_LEAF_GOLD, VILLAGE_LEAF, VILLAGE_LEAF, VILLAGE_LEAF_GOLD], 0, { s: '#4a3424', S: '#33241a' })
+export const VILLAGE_FERN: PixelArt = fernArt({ g: '#4f7a3a', G: '#2f5a2a', l: '#d8c85a', s: '#2f3f2a', S: '#1f2b1d' })
+export const YELLOW_FLOWER: PixelArt = { rows: ['.y.y.', 'yyOyy', '.yyy.', '..g..', '.gg..', '..g..'], palette: { y: '#f2d45c', O: '#c8862a', g: VILLAGE_GREEN.l } }
+export const BARREL: PixelArt = {
+  rows: ['.kkkkk.', 'kbBbBbk', 'kiiiiik', 'kbBbBbk', 'kbBbBbk', 'kiiiiik', 'kbBbBbk', '.kkkkk.'],
+  palette: { k: '#2a1c14', b: '#8a5a32', B: '#6a4224', i: '#7a8088' },
+}
+export const COIN: PixelArt = { rows: ['.oo.', 'oWOo', 'oOOo', '.oo.'], palette: { o: ROYAL.o, O: ROYAL.O, W: '#fff3c0' } }
+export const SHIELD_SMALL: PixelArt = {
+  rows: ['ooooo', 'orrro', 'orOro', 'orrro', '.oro.', '..o..'],
+  palette: { o: ROYAL.o, r: ROYAL.r, O: '#fff3c0' },
+}
+// Estandarte vermelho com borda e brasão dourados, pendurado numa haste,
+// com a ponta em forquilha.
+function bannerArt(): PixelArt {
+  const width = 12
+  const height = 24
+  const art = grid(width, height)
+  for (let x = 0; x < width; x++) art.set(x, 0, 'k')
+  art.set(0, 1, 'k')
+  art.set(width - 1, 1, 'k')
+  for (let y = 2; y < height; y++) {
+    const fork = y >= height - 4 ? y - (height - 4) : -1
+    for (let x = 1; x < width - 1; x++) {
+      if (fork >= 0 && Math.abs(x - (width - 1) / 2) < fork + 0.5) continue
+      const edge = x === 1 || x === width - 2 || y === 2
+      art.set(x, y, edge ? 'o' : x < 4 ? 'R' : 'r')
+    }
+  }
+  // Brasão: uma flor-de-lis simples.
+  for (const [x, y] of [[5, 6], [6, 6], [5, 7], [6, 7], [4, 8], [5, 8], [6, 8], [7, 8], [5, 9], [6, 9], [3, 10], [5, 10], [6, 10], [8, 10], [4, 11], [5, 11], [6, 11], [7, 11], [5, 12], [6, 12]] as const) art.set(x, y, 'o')
+  return { rows: art.rows(), palette: { ...ROYAL, k: '#5a3a22' } }
+}
+const BANNER = bannerArt()
+const CROWN: PixelArt = {
+  rows: ['..o...o...o..', '.ooo.ooo.ooo.', '.ooooooooooo.', 'ooOooRooOoooo', 'oOrOOOOOOrOOo', 'ooooooooooooo'],
+  palette: { o: ROYAL.o, O: ROYAL.O, r: ROYAL.r, R: '#5fd8e8' },
+}
+const STAR_GOLD: PixelArt = { rows: ['.y.', 'ywy', '.y.'], palette: { y: '#ffe08a', w: '#ffffff' } }
+// Atrás da foto do perfil: coroa no alto e um estandarte de cada lado, numa
+// caixa mais larga (ver index.css), sem nada embaixo, onde fica o nome.
+function royalWreathArt(): PixelArt {
+  return compose(72, 58, [
+    { art: CROWN, x: 30, y: 0 },
+    { art: BANNER, x: 1, y: 12 },
+    { art: BANNER, x: 59, y: 12 },
+    { art: STAR_GOLD, x: 20, y: 4 },
+    { art: STAR_GOLD, x: 50, y: 5 },
+    { art: STAR_GOLD, x: 7, y: 4 },
+    { art: STAR_GOLD, x: 63, y: 3 },
+  ])
+}
+export const VILLAGE_WREATH: PixelArt = royalWreathArt()
+export const VILLAGE_SPRIG: PixelArt = compose(30, 12, [
+  { art: SHIELD_SMALL, x: 1, y: 5 },
+  { art: STAR_GOLD, x: 9, y: 1 },
+  { art: STAR_GOLD, x: 18, y: 2 },
+  { art: COIN, x: 24, y: 7 },
+])
+export const VILLAGE_LEAF_ART: PixelArt = VILLAGE_LEAF
+export const VILLAGE_LEAF_GOLD_ART: PixelArt = VILLAGE_LEAF_GOLD

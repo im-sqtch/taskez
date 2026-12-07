@@ -5,6 +5,7 @@ import { AlchemistLabScene } from '@/components/game/AlchemistLabScene'
 import { DragonLairScene } from '@/components/game/DragonLairScene'
 import { DreamsScene } from '@/components/game/DreamsScene'
 import { DungeonScene } from '@/components/game/DungeonScene'
+import { KingdomVillageScene } from '@/components/game/KingdomVillageScene'
 import { ForestScene } from '@/components/game/ForestScene'
 import { LofiGardenScene } from '@/components/game/LofiGardenScene'
 import { MoonlightScene } from '@/components/game/MoonlightScene'
@@ -20,7 +21,9 @@ import {
   ALCH_VINE,
   ALCH_WREATH,
   artDataUri,
+  BARREL,
   BOOK_STACK,
+  COIN,
   CAULDRON_SMALL,
   POTION_GREEN,
   POTION_PURPLE,
@@ -28,7 +31,16 @@ import {
   POTION_SMALL_AMBER,
   POTION_SMALL_GREEN,
   POTION_SMALL_PURPLE,
+  SHIELD_SMALL,
   SPARKLE_GREEN_ART,
+  VILLAGE_BRANCH,
+  VILLAGE_FERN,
+  VILLAGE_LEAF_ART,
+  VILLAGE_LEAF_GOLD_ART,
+  VILLAGE_SPRIG,
+  VILLAGE_VINE,
+  VILLAGE_WREATH,
+  YELLOW_FLOWER,
   AUTUMN_BRANCH,
   AUTUMN_FERN,
   AUTUMN_SPRIG,
@@ -150,6 +162,7 @@ export function ThemeDecor() {
   if (palette === 'lofi_garden') return <LofiGardenDecor />
   if (palette === 'dragon_lair') return <DragonLairDecor />
   if (palette === 'alchemist_lab') return <AlchemistLabDecor />
+  if (palette === 'kingdom_village') return <KingdomVillageDecor />
   return null
 }
 
@@ -974,6 +987,84 @@ function AlchemistLabOrnaments({ still }: { still: boolean }) {
         <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
           <PixelArtView art={POTION_SMALL_PURPLE} scale={2} />
           <PixelArtView art={POTION_SMALL_GREEN} scale={3} />
+        </div>
+      </div>
+    </>
+  )
+}
+
+// Vila do reino: folhas, flores amarelas e moedas pousadas nos cards, um
+// escudo em pé num card a cada oito e uma florzinha no pé da sidebar.
+const VILLAGE_LANDINGS = [VILLAGE_LEAF_ART, COIN, VILLAGE_LEAF_GOLD_ART, SHIELD_SMALL, YELLOW_FLOWER]
+const VILLAGE_PIECES = { wreath: artDataUri(VILLAGE_WREATH), sprig: artDataUri(VILLAGE_SPRIG) }
+const VILLAGE_VINE_LEFT = vineArt(46, 7, VILLAGE_VINE)
+
+function KingdomVillageDecor() {
+  const reduceMotion = useReducedMotion()
+  const background = useGameStore((s) => Boolean(s.profile?.themeBackground))
+  useLandings('kingdom_village', VILLAGE_LANDINGS)
+  usePieces(VILLAGE_PIECES)
+  return (
+    <div aria-hidden data-theme-decor-layer className="pointer-events-none">
+      {/* Lampiões, janelas, estrelas e a rua de pedra presos à paisagem. */}
+      {background && <KingdomVillageScene still={Boolean(reduceMotion)} />}
+      <KingdomVillageOrnaments still={Boolean(reduceMotion)} />
+    </div>
+  )
+}
+
+// Hera com florzinhas amarelas junto da sidebar, galho no canto, moitas,
+// barril e lampião no chão, atrás do conteúdo. Só o barril e as flores do
+// celular ficam por cima, na barra inferior.
+function KingdomVillageOrnaments({ still }: { still: boolean }) {
+  const host = useAppBg()
+  const sidebarRight = useSidebarRight()
+  const tabBarHeight = useTabBarHeight()
+  if (!host) return null
+  const sway = still ? undefined : 'decor-vine'
+  const plant = still ? undefined : 'decor-plant'
+  return (
+    <>
+      {createPortal(
+        <div aria-hidden data-village-ornaments className="pointer-events-none -z-10">
+          {sidebarRight !== null && (
+            <div className="hidden lg:block">
+              <div className="fixed top-0 -z-10" style={{ left: sidebarRight - 13 }}>
+                <PixelArtView art={VILLAGE_VINE_LEFT} scale={3} className={sway} />
+              </div>
+              <div className="fixed bottom-0 -z-10 flex items-end gap-1" style={{ left: sidebarRight + 4 }}>
+                <PixelArtView art={VILLAGE_FERN} scale={3} className={plant} />
+                <PixelArtView art={BARREL} scale={4} />
+                <PixelArtView art={YELLOW_FLOWER} scale={3} className={plant} />
+              </div>
+              <div className="fixed right-0 top-0 -z-10">
+                <PixelArtView art={VILLAGE_BRANCH} scale={4} className={plant} />
+              </div>
+              <div className="fixed bottom-0 right-4 -z-10 flex items-end gap-1">
+                <PixelArtView art={YELLOW_FLOWER} scale={3} className={plant} />
+                <PixelArtView art={LANTERN} scale={4} />
+                <PixelArtView art={BARREL} scale={4} />
+                <PixelArtView art={VILLAGE_FERN} scale={3} className={plant} />
+              </div>
+            </div>
+          )}
+          <div className="lg:hidden">
+            <div className="fixed right-0 -z-10" style={{ top: 'env(safe-area-inset-top)' }}>
+              <PixelArtView art={VILLAGE_BRANCH} scale={2} className={plant} />
+            </div>
+          </div>
+        </div>,
+        host,
+      )}
+      {/* Celular: barril e florzinha em cima da barra inferior. */}
+      <div className="lg:hidden">
+        <div className="fixed left-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={BARREL} scale={2} />
+          <PixelArtView art={YELLOW_FLOWER} scale={2} />
+        </div>
+        <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={YELLOW_FLOWER} scale={2} />
+          <PixelArtView art={BARREL} scale={2} />
         </div>
       </div>
     </>
