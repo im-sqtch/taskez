@@ -12,7 +12,10 @@ import { liveStreak } from '@/lib/gameAchievements'
 import { DROP_ART } from '@/lib/gameItemArt'
 import {
   canDrink,
+  CUP_MAX,
+  CUP_MIN,
   CUP_SIZES,
+  CUP_STEP,
   cupsDrunk,
   formatWater,
   goalCups,
@@ -77,7 +80,7 @@ export function WaterChip({ size = 'sm' }: { size?: 'sm' | 'md' }) {
         }}
         animate={controls}
         aria-label={`Bebi um copo · ${cups} de ${goal} copos de água`}
-        title={full ? 'Limite de hoje atingido' : `Bebi um copo (${settings.cupMl} ml)`}
+        title={full ? 'Limite de hoje atingido' : `Bebi um copo (${formatWater(settings.cupMl)})`}
         data-water-chip
         className={cn(
           'flex shrink-0 items-center gap-0.5 rounded-md px-1 py-0.5 font-bold transition-colors hover:bg-surface-alt',
@@ -309,7 +312,7 @@ export function WaterSection() {
               {cups} de {goal} copos
             </p>
             <p className="text-xs text-text-muted">
-              {formatWater(ml)} de {formatWater(settings.goalMl)} · copo de {settings.cupMl} ml
+              {formatWater(ml)} de {formatWater(settings.goalMl)} · copo de {formatWater(settings.cupMl)}
             </p>
             <p className={cn('text-xs font-semibold', met ? 'text-success' : 'text-text-faint')}>
               {met ? `Meta batida! +${WATER_XP} XP` : `Bata a meta: ${WATER_XP} XP e chance de baú`}
@@ -387,6 +390,7 @@ function WaterSettingsSheet({ open, onClose }: { open: boolean; onClose: () => v
   const setWaterSettings = useGameStore((s) => s.setWaterSettings)
   if (!settings) return null
   const changeGoal = (delta: number) => setWaterSettings({ goalMl: Math.min(WATER_GOAL_MAX, Math.max(WATER_GOAL_MIN, settings.goalMl + delta)) })
+  const changeCup = (delta: number) => setWaterSettings({ cupMl: Math.min(CUP_MAX, Math.max(CUP_MIN, settings.cupMl + delta)) })
 
   return (
     <Sheet open={open} onClose={onClose} title="Hidratação">
@@ -424,6 +428,29 @@ function WaterSettingsSheet({ open, onClose }: { open: boolean; onClose: () => v
           <span className="flex items-center gap-1.5 text-sm font-medium text-text-muted">
             <GlassWater size={14} /> Tamanho do copo
           </span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => changeCup(-CUP_STEP)}
+              disabled={settings.cupMl <= CUP_MIN}
+              aria-label="Diminuir o copo"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-muted disabled:opacity-40"
+            >
+              <Minus size={16} />
+            </button>
+            <p className="flex-1 text-center text-lg font-bold text-text" data-water-cup>
+              {formatWater(settings.cupMl)}
+            </p>
+            <button
+              type="button"
+              onClick={() => changeCup(CUP_STEP)}
+              disabled={settings.cupMl >= CUP_MAX}
+              aria-label="Aumentar o copo"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-muted disabled:opacity-40"
+            >
+              <Plus size={16} />
+            </button>
+          </div>
           <div className="flex gap-1 rounded-full bg-surface p-1" role="radiogroup" aria-label="Tamanho do copo">
             {CUP_SIZES.map((size) => (
               <button
@@ -434,7 +461,7 @@ function WaterSettingsSheet({ open, onClose }: { open: boolean; onClose: () => v
                 onClick={() => setWaterSettings({ cupMl: size })}
                 className={cn('h-9 flex-1 rounded-full text-sm font-semibold', settings.cupMl === size ? 'bg-accent text-white' : 'text-text-faint')}
               >
-                {size} ml
+                {formatWater(size)}
               </button>
             ))}
           </div>

@@ -13,7 +13,11 @@ export interface WaterSettings {
 
 export const DEFAULT_WATER: WaterSettings = { goalMl: 2000, cupMl: 250, reminders: true, startHour: 8, endHour: 22 }
 
-export const CUP_SIZES = [200, 250, 300, 500] as const
+// Atalhos do tamanho do copo; o ajuste fino vai de 50 em 50 ml, de 100 ml a 1 L (mesma faixa do banco).
+export const CUP_SIZES = [250, 500, 750, 1000] as const
+export const CUP_MIN = 100
+export const CUP_MAX = 1000
+export const CUP_STEP = 50
 export const WATER_GOAL_MIN = 500
 export const WATER_GOAL_MAX = 6000
 export const WATER_GOAL_STEP = 250
