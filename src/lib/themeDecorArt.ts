@@ -587,3 +587,106 @@ export const MOON_WREATH: PixelArt = compose(
 export const MOON_SPRIG: PixelArt = sprigArt([MOON_LEAF, MOON_LEAF_LAVENDER, MOON_LEAF_LAVENDER, MOON_LEAF])
 export const MOON_LEAF_ART: PixelArt = MOON_LEAF
 export const MOON_LEAF_LAVENDER_ART: PixelArt = MOON_LEAF_LAVENDER
+
+// Espaço sideral: foguetinho, satélite, asteroides, planetinha com anel,
+// disco voador e estrelinhas, nas cores do céu e do violeta neon.
+const NEON = { v: '#b27aff', V: '#8a3dff', n: '#5a22b8' }
+const SPACE_STAR: PixelArt = { rows: ['..w..', '..v..', 'wvWvw', '..v..', '..w..'], palette: { w: '#d9c4ff', v: NEON.v, W: '#ffffff' } }
+const SPACE_STAR_TINY: PixelArt = { rows: ['.v.', 'vWv', '.v.'], palette: { v: NEON.v, W: '#ffffff' } }
+export const SPACE_STAR_ART: PixelArt = SPACE_STAR
+
+export const ROCKET: PixelArt = {
+  rows: [
+    '...ww...',
+    '..wWWw..',
+    '..wWWw..',
+    '.wWccWw.',
+    '.wWcCWw.',
+    '.wWWWWw.',
+    '.wWWWWw.',
+    'rwWWWWwr',
+    'rrwWWwrr',
+    'r.oyyo.r',
+    '...oo...',
+    '...o....',
+  ],
+  palette: { w: '#c9cde8', W: '#eef0ff', c: '#7fd8ff', C: '#3a8fd0', r: '#e2506a', o: '#ff9a3c', y: '#ffe07a' },
+}
+
+export const SATELLITE: PixelArt = {
+  rows: [
+    'bbbb.......bbbb',
+    'bBbB.......bBbB',
+    'bbbb..ggg..bbbb',
+    'bBbBkkgGgkkbBbB',
+    'bbbb..ggg..bbbb',
+    'bBbB...k...bBbB',
+    'bbbb...v...bbbb',
+  ],
+  palette: { b: '#3d4fa8', B: '#6a7ee0', g: '#c9cde8', G: '#eef0ff', k: '#8890b8', v: NEON.v },
+}
+
+export const ASTEROID: PixelArt = {
+  rows: ['..aaaa..', '.aAaaAa.', 'aaaDaaaa', 'aAaaaaDa', 'aaDaaAaa', '.aaaaaa.', '..aDDa..'],
+  palette: { a: '#4a4870', A: '#6c6a98', D: '#2e2c4c' },
+}
+export const ASTEROID_SMALL: PixelArt = { rows: ['.aa.', 'aAaa', 'aaDa', '.aa.'], palette: ASTEROID.palette }
+
+// Planetinha com anel (o anel passa na frente embaixo e atrás em cima).
+function ringedPlanetArt(): PixelArt {
+  const width = 26
+  const height = 18
+  const art = grid(width, height)
+  const cx = 13
+  const cy = 9
+  const r = 6
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const d = Math.hypot(x - cx, y - cy)
+      if (d <= r) art.set(x, y, x - cx + (y - cy) < -3 ? 'p' : d > r - 1.2 ? 'P' : 'q')
+    }
+  }
+  // Anel inclinado: a metade de trás some atrás do planeta.
+  for (let step = 0; step < 360; step += 2) {
+    const a = (step * Math.PI) / 180
+    const x = cx + Math.cos(a) * 12
+    const y = cy + Math.sin(a) * 3 + (x - cx) * 0.22
+    const front = Math.sin(a) > 0
+    art.set(x, y, front ? 'v' : 'V', front)
+  }
+  return { rows: art.rows(), palette: { p: '#f2a0d0', q: '#d46aa8', P: '#9a3c7c', v: NEON.v, V: NEON.n } }
+}
+export const RINGED_PLANET: PixelArt = ringedPlanetArt()
+
+// Disco voador piscando (3 quadros nas luzinhas de baixo).
+export const UFO: PixelArt = {
+  rows: ['...ccc...', '..cCCCc..', '.ggggggg.', 'gGyGgGyGg', '.ggggggg.'],
+  frames: [
+    ['...ccc...', '..cCCCc..', '.ggggggg.', 'gGgGyGgGg', '.ggggggg.'],
+    ['...ccc...', '..cCCCc..', '.ggggggg.', 'gGgGgGgGy', '.ggggggg.'],
+  ],
+  palette: { c: '#7fd8ff', C: '#c9f0ff', g: '#8890b8', G: '#5a6090', y: '#ffe07a' },
+}
+
+// Coroa do perfil: estrelinhas e dois planetinhas girando em volta.
+const PLANET_TINY: PixelArt = { rows: ['.pp.', 'pqqp', 'pqqP', '.PP.'], palette: { p: '#7fd8ff', q: '#3a8fd0', P: '#2a5f9a' } }
+const PLANET_TINY_PINK: PixelArt = { rows: ['.pp.', 'pqqp', 'pqqP', '.PP.'], palette: { p: '#f2a0d0', q: '#d46aa8', P: '#9a3c7c' } }
+function spaceWreathArt(): PixelArt {
+  const size = 44
+  const center = size / 2
+  const parts: Part[] = []
+  const pieces = [SPACE_STAR, SPACE_STAR_TINY, PLANET_TINY, SPACE_STAR_TINY, SPACE_STAR, SPACE_STAR_TINY, PLANET_TINY_PINK, SPACE_STAR_TINY, SPACE_STAR, SPACE_STAR_TINY]
+  pieces.forEach((art, index) => {
+    const angle = ((index * 36 + 10) * Math.PI) / 180
+    const half = (art.rows[0]!.length - 1) / 2
+    parts.push({ art, x: Math.round(center + Math.sin(angle) * 19 - half), y: Math.round(center - Math.cos(angle) * 19 - half) })
+  })
+  return compose(size, size, parts)
+}
+export const SPACE_WREATH: PixelArt = spaceWreathArt()
+export const SPACE_SPRIG: PixelArt = compose(30, 12, [
+  { art: SPACE_STAR, x: 0, y: 4 },
+  { art: SPACE_STAR_TINY, x: 7, y: 1 },
+  { art: PLANET_TINY, x: 18, y: 2 },
+  { art: SPACE_STAR, x: 24, y: 5 },
+])
