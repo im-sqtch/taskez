@@ -227,7 +227,7 @@ button {
 
 /* Floresta: animações presas à paisagem do fundo (ForestScene). A camada
    fica dentro do [data-app-bg], atrás do conteúdo. */
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair']) [data-app-bg] {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair'], [data-theme-decor='alchemist_lab']) [data-app-bg] {
   position: relative;
   isolation: isolate;
 }
@@ -526,6 +526,21 @@ button {
   animation: decor-lantern var(--flicker, 3s) ease-in-out infinite;
 }
 
+/* Laboratório do alquimista: vapor verde dos caldeirões e brilho dos frascos. */
+@keyframes decor-steam {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.5); }
+  20% { opacity: 0.55; }
+  100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(1.6); }
+}
+.decor-steam {
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(200 245 215 / 0.7) 0%, rgb(140 230 170 / 0.3) 45%, transparent 70%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: decor-steam var(--steam-time, 5s) ease-out infinite;
+}
+.decor-crystal-green { --crystal: rgb(120 235 150 / 0.55); }
+
 /* Oceano: lua azulada, reflexo frio no mar, brilhos ciano na areia e na mata. */
 .decor-moon {
   background: radial-gradient(circle, rgb(220 240 255 / 0.6) 0%, rgb(150 210 255 / 0.28) 22%, rgb(110 180 255 / 0.1) 45%, transparent 68%);
@@ -632,6 +647,7 @@ button {
   .decor-beam,
   .decor-lantern,
   .decor-eye,
+  .decor-steam,
   .decor-crystal,
   .decor-cloud,
   .decor-zz,
@@ -701,11 +717,11 @@ button {
 /* Fundo ilustrado (opção nas configurações): paisagem no lugar dos
    quadradinhos, só no fundo do app (data-app-bg). Os cabeçalhos grudados
    ficam lisos, da cor da base (na Floresta, transparentes; veja abaixo).
-   Por enquanto, só a Floresta, a Floresta à noite, a Masmorra, o Oceano, o Moonlight, o Espaço sideral, o Sonhos, o Jardim lo-fi e o Lar do dragão têm o seu (TEMAS.md). */
-[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean'], [data-game-palette='moonlight'], [data-game-palette='space'], [data-game-palette='dreams'], [data-game-palette='lofi_garden'], [data-game-palette='dragon_lair']) .bg-base {
+   Por enquanto, só a Floresta, a Floresta à noite, a Masmorra, o Oceano, o Moonlight, o Espaço sideral, o Sonhos, o Jardim lo-fi, o Lar do dragão e o Laboratório do alquimista têm o seu (TEMAS.md). */
+[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean'], [data-game-palette='moonlight'], [data-game-palette='space'], [data-game-palette='dreams'], [data-game-palette='lofi_garden'], [data-game-palette='dragon_lair'], [data-game-palette='alchemist_lab']) .bg-base {
   background-image: none;
 }
-[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean'], [data-game-palette='moonlight'], [data-game-palette='space'], [data-game-palette='dreams'], [data-game-palette='lofi_garden'], [data-game-palette='dragon_lair']) [data-app-bg].bg-base {
+[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean'], [data-game-palette='moonlight'], [data-game-palette='space'], [data-game-palette='dreams'], [data-game-palette='lofi_garden'], [data-game-palette='dragon_lair'], [data-game-palette='alchemist_lab']) [data-app-bg].bg-base {
   /* Um véu da cor da base por cima da paisagem, para o texto ficar legível. */
   --bg-veil: color-mix(in srgb, var(--color-base) 30%, transparent);
   background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/forest-tall.jpg');
@@ -785,9 +801,19 @@ button {
     background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/dragon_lair-wide.jpg');
   }
 }
+[data-theme='game'][data-theme-bg='on'][data-game-palette='alchemist_lab'] [data-app-bg].bg-base {
+  /* Véu mais forte: as prateleiras cheias de frascos disputam com o texto. */
+  --bg-veil: color-mix(in srgb, var(--color-base) 45%, transparent);
+  background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/alchemist_lab-tall.jpg');
+}
+@media (min-width: 1024px) {
+  [data-theme='game'][data-theme-bg='on'][data-game-palette='alchemist_lab'] [data-app-bg].bg-base {
+    background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/alchemist_lab-wide.jpg');
+  }
+}
 /* Nas paletas com paisagem, os cabeçalhos grudados deixam ver a paisagem. O que rola
    por baixo deles some (máscara aplicada pelo ForestScene). */
-[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean'], [data-game-palette='moonlight'], [data-game-palette='space'], [data-game-palette='dreams'], [data-game-palette='lofi_garden'], [data-game-palette='dragon_lair']) .bg-base.sticky {
+[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean'], [data-game-palette='moonlight'], [data-game-palette='space'], [data-game-palette='dreams'], [data-game-palette='lofi_garden'], [data-game-palette='dragon_lair'], [data-game-palette='alchemist_lab']) .bg-base.sticky {
   background-color: transparent;
 }
 
@@ -822,7 +848,7 @@ button {
 }
 /* Floresta à noite: cogumelos em pé na borda dos cards, com brilho. */
 [data-theme='game'][data-theme-decor='night_forest'] .ui-card:nth-of-type(4n + 2)::after,
-[data-theme='game']:is([data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair']) .ui-card:nth-of-type(8n + 6)::after {
+[data-theme='game']:is([data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair'], [data-theme-decor='alchemist_lab']) .ui-card:nth-of-type(8n + 6)::after {
   top: -13px;
   transform: none;
   filter: drop-shadow(0 0 3px rgb(127 227 212 / 0.55));
@@ -873,7 +899,7 @@ button {
   transform: rotate(-8deg);
   pointer-events: none;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair']) [data-avatar-hero]::before {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair'], [data-theme-decor='alchemist_lab']) [data-avatar-hero]::before {
   content: '';
   position: absolute;
   inset: -20px;
@@ -886,10 +912,10 @@ button {
 [data-theme='game'][data-theme-decor='dragon_lair'] [data-avatar-hero]::before {
   inset: -6px -84px;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair']) [data-tab-bar] div:has(> [data-create-button]) {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair'], [data-theme-decor='alchemist_lab']) [data-tab-bar] div:has(> [data-create-button]) {
   position: relative;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair']) [data-tab-bar] div:has(> [data-create-button])::before {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair'], [data-theme-decor='alchemist_lab']) [data-tab-bar] div:has(> [data-create-button])::before {
   content: '';
   position: absolute;
   left: 50%;
@@ -901,10 +927,10 @@ button {
   background: var(--decor-sprig) center / contain no-repeat;
   pointer-events: none;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair']) [data-sidebar] [data-create-button] {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair'], [data-theme-decor='alchemist_lab']) [data-sidebar] [data-create-button] {
   position: relative;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair']) [data-sidebar] [data-create-button]::before {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair'], [data-theme-decor='alchemist_lab']) [data-sidebar] [data-create-button]::before {
   content: '';
   position: absolute;
   right: -10px;
@@ -1232,6 +1258,37 @@ button {
   /* Quase opaco, para as etiquetas não sumirem sobre a mata. */
   --color-accent-soft: rgba(38, 60, 12, 0.9);
   --color-accent-deep: #5f8a10;
+
+  --color-success: #5fc08a;
+  --color-success-soft: rgba(95, 192, 138, 0.16);
+  --color-warning: #f0a53a;
+  --color-warning-soft: rgba(240, 165, 58, 0.16);
+  --color-danger: #ff6464;
+  --color-danger-soft: rgba(255, 100, 100, 0.15);
+
+  --color-game-check: rgb(255 255 255 / 0.025);
+}
+
+[data-theme='game'][data-game-palette='alchemist_lab'] {
+  /* Pedra escura do laboratório, com o verde das poções. */
+  color-scheme: dark;
+  --color-base: #14121e;
+  --color-base-alt: #181524;
+  --color-surface: #221e33;
+  --color-surface-alt: #2b2640;
+  --color-surface-hover: #36304e;
+  --color-border: #07060c;
+  --color-border-soft: #3a3352;
+
+  --color-text: #f4efe6;
+  --color-text-muted: #cfc6d8;
+  --color-text-faint: #a398b4;
+
+  --color-accent: #3fae6a;
+  --color-accent-hover: #55c07e;
+  /* Quase opaco, para as etiquetas não sumirem sobre as prateleiras. */
+  --color-accent-soft: rgba(20, 70, 40, 0.9);
+  --color-accent-deep: #2b8a50;
 
   --color-success: #5fc08a;
   --color-success-soft: rgba(95, 192, 138, 0.16);
