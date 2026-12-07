@@ -9,8 +9,8 @@ export const ART_WIDTH = 150
 export const ART_HEIGHT = 262
 
 // Quantos pixels da arte cabem em 1 pixel da grade antiga: a ×3 da grade
-// antiga (72 px de altura) a arte aparece pela metade (131 px de altura).
-export const ART_PER_GRID_PIXEL = 6
+// antiga (72 px de altura) a arte aparece a 0,75 (cerca de 196 px de altura).
+export const ART_PER_GRID_PIXEL = 4
 
 export interface ArtFrame {
   src: string
