@@ -1,6 +1,6 @@
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useMemo, useState } from 'react'
-import { ART_HEIGHT, ART_PER_GRID_PIXEL, ART_WIDTH, companionArtFrame, companionArtSources, hasCompanionArt } from '@/lib/companionArt'
+import { ART_HEIGHT, ART_PER_GRID_PIXEL, ART_WIDTH, companionArtFrame, companionArtHead, companionArtSources, hasCompanionArt } from '@/lib/companionArt'
 import { COMPANIONS, companionFrame, SHARED_PALETTE, SPRITE_HEIGHT, SPRITE_WIDTH, type CompanionAccessory, type CompanionAnim, type CompanionEquipment, type CompanionModel } from '@/lib/companionSprites'
 
 // Desenha um companheiro em pixels (SVG) e anima os 4 quadros da animação.
@@ -24,10 +24,15 @@ interface CompanionSpriteProps {
   equipment?: CompanionEquipment
   // Tamanho de cada pixel na tela.
   scale?: number
+  // Mostra só a cabeça (chapéu e rosto), recortada.
+  portrait?: boolean
   className?: string
 }
 
-export function CompanionSprite({ model, anim, accessory, equipment, scale = 3, className }: CompanionSpriteProps) {
+// Linhas da grade antiga que cobrem chapéu e rosto.
+const GRID_HEAD_ROWS = 14
+
+export function CompanionSprite({ model, anim, accessory, equipment, scale = 3, portrait = false, className }: CompanionSpriteProps) {
   const reduceMotion = useReducedMotion()
   const [frame, setFrame] = useState(0)
 
@@ -68,21 +73,37 @@ export function CompanionSprite({ model, anim, accessory, equipment, scale = 3, 
     return rects
   }, [art, model, anim, shown, accessory, equipment])
 
-  if (art) return <ArtSprite model={model} anim={anim} frame={shown} scale={scale} className={className} />
+  if (art) {
+    const sprite = <ArtSprite model={model} anim={anim} frame={shown} scale={scale} className={portrait ? undefined : className} />
+    if (!portrait) return sprite
+    const zoom = scale / ART_PER_GRID_PIXEL
+    const head = companionArtHead(model)
+    return (
+      <span aria-hidden className={className} style={{ position: 'relative', display: 'inline-block', overflow: 'hidden', width: head.w * zoom, height: head.h * zoom }}>
+        <span style={{ position: 'absolute', left: -head.x * zoom, top: -head.y * zoom }}>{sprite}</span>
+      </span>
+    )
+  }
 
-  return (
+  const svg = (
     <svg
       width={VIEW_W * scale}
       height={VIEW_H * scale}
       viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
       shapeRendering="crispEdges"
       aria-hidden
-      className={className}
+      className={portrait ? undefined : className}
     >
       {pixels.map((pixel, index) => (
         <rect key={index} x={pixel.x} y={pixel.y} width={pixel.w} height={1} fill={pixel.fill} />
       ))}
     </svg>
+  )
+  if (!portrait) return svg
+  return (
+    <span aria-hidden className={className} style={{ display: 'inline-block', overflow: 'hidden', width: VIEW_W * scale, height: (PAD_Y + GRID_HEAD_ROWS) * scale }}>
+      {svg}
+    </span>
   )
 }
 

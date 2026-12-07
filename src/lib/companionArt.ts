@@ -35,6 +35,17 @@ const ART: Partial<Record<CompanionModel, ArtSet>> = {
 
 const HOP = 10
 
+// Recorte da cabeça (chapéu e rosto) no quadro parado, em pixels da arte, para
+// os retratos pequenos (card da barra lateral).
+export interface ArtBox { x: number; y: number; w: number; h: number }
+const HEAD: Partial<Record<CompanionModel, ArtBox>> = {
+  broto: { x: 24, y: 2, w: 100, h: 76 },
+}
+
+export function companionArtHead(model: CompanionModel): ArtBox {
+  return HEAD[model] ?? { x: 0, y: 0, w: ART_WIDTH, h: Math.round(ART_HEIGHT * 0.3) }
+}
+
 export function hasCompanionArt(model: CompanionModel): boolean {
   return model in ART
 }
