@@ -21,6 +21,7 @@ Paletas (`GAME_PALETTES`, em `src/lib/gameShop.ts`):
 | Laboratório do alquimista | `alchemist_lab` | Pronta: prateleiras de poções, caldeirões com vapor e frascos no perfil |
 | Vila do reino | `kingdom_village` | Pronta: rua de pedra com lampiões, castelo no alto e estandartes no perfil |
 | Trem na floresta | `forest_train` | Pronta: trem nos trilhos da mata com neblina, farol e sinal de ferrovia no perfil |
+| Torre do mago | `wizard_tower` | Pronta (clara, sem véu): torre na colina com aura lilás, nuvens e chapéu de mago no perfil |
 
 Ao terminar um tema, atualize esta tabela.
 

@@ -1096,3 +1096,73 @@ export const TRAIN_SPRIG: PixelArt = compose(30, 12, [
 ])
 export const TRAIN_LEAF_ART: PixelArt = PINE_LEAF
 export const TRAIN_LEAF_DARK_ART: PixelArt = PINE_LEAF_DARK
+
+// Torre do mago: dia claro na colina, com flores lilás, chapéu de mago,
+// cajado com cristal e livro de feitiços.
+const MEADOW = { g: '#5aa83a', G: '#3a7a2a', l: '#9ad860' }
+const ARCANE = { v: '#9a5ae0', V: '#6a2ab0', c: '#d8b8ff', w: '#ffffff', y: '#ffd84a' }
+const MEADOW_LEAF: PixelArt = { rows: LEAF_ROWS, palette: { L: MEADOW.g, l: MEADOW.l, D: MEADOW.G } }
+export const TOWER_VINE: VinePalette = { ...MEADOW, p: '#b07ae8', P: '#7a42c0', s: '#3a6a2a', w: '#f4e8ff', y: '#ffd84a' }
+export const TOWER_BRANCH: PixelArt = branchArt([MEADOW_LEAF, MEADOW_LEAF, MEADOW_LEAF, MEADOW_LEAF, MEADOW_LEAF], 0, { s: '#6a4a2e', S: '#4a3220' })
+export const TOWER_FERN: PixelArt = fernArt({ ...MEADOW, s: '#3a6a2a', S: '#2a4a1e' })
+export const LILAC_FLOWER: PixelArt = { rows: ['.v.v.', 'vvyvv', '.vvv.', '..g..', '.gg..', '..g..'], palette: { v: '#b07ae8', y: '#ffd84a', g: MEADOW.G } }
+export const LILAC_SPARKLE: PixelArt = { rows: ['..c..', '.cwc.', 'cwwwc', '.cwc.', '..c..'], palette: { c: ARCANE.c, w: ARCANE.w } }
+export const STONE_SMALL: PixelArt = { rows: ['.sss.', 'sSsts', 'SSSSs'], palette: { s: '#9a96a0', S: '#6a6670', t: '#c8c4cc' } }
+// Livro de feitiços com capa roxa e estrela dourada.
+export const SPELLBOOK: PixelArt = {
+  rows: ['.VVVVVVV', 'VvvvvvvV', 'VvvyvvvV', 'VvyyyvvV', 'VvvyvvvV', 'VvvvvvvV', 'VwwwwwwV', '.VVVVVVV'],
+  palette: { ...ARCANE, w: '#f4ead8' },
+}
+// Chapéu de mago, pontudo e torto, com faixa e estrelas.
+function wizardHatArt(): PixelArt {
+  const width = 26
+  const height = 16
+  const art = grid(width, height)
+  // Cone, com a ponta caída para a direita.
+  for (let y = 0; y < 12; y++) {
+    const half = 1 + y * 0.55
+    const center = 13 + (y < 4 ? (4 - y) * 1.2 : 0)
+    for (let x = Math.round(center - half); x <= Math.round(center + half); x++) art.set(x, y + 1, x < center - half / 3 ? 'V' : 'v')
+  }
+  // Faixa dourada e aba larga.
+  for (let x = 6; x <= 20; x++) art.set(x, 11, 'y')
+  for (let x = 0; x < width; x++) {
+    art.set(x, 13, 'V')
+    if (x > 1 && x < width - 2) art.set(x, 12, 'v')
+    if (x > 2 && x < width - 3) art.set(x, 14, 'V')
+  }
+  for (const [x, y] of [[12, 6], [15, 9], [10, 9]] as const) art.set(x, y, 'c')
+  art.set(13, 8, 'w')
+  return { rows: art.rows(), palette: ARCANE }
+}
+const WIZARD_HAT = wizardHatArt()
+// Cajado de madeira com um cristal lilás na ponta.
+const STAFF: PixelArt = {
+  rows: [
+    '..c..', '.cwc.', '.ccc.', 'cvcvc', '.vcv.', 'b.v.b', '.bbb.',
+    ...Array.from({ length: 30 }, (_, index) => (index % 9 === 4 ? '..B..' : '..b..')),
+    '.bbb.',
+  ],
+  palette: { ...ARCANE, b: '#8a5a32', B: '#5a3a20' },
+}
+// Atrás da foto do perfil: chapéu de mago no alto (a aba aparece dos dois
+// lados da foto), cajado de um lado e livro com brilhos do outro, numa caixa
+// mais larga (ver index.css), sem nada embaixo, onde fica o nome.
+function towerWreathArt(): PixelArt {
+  return compose(72, 58, [
+    { art: WIZARD_HAT, x: 23, y: 0 },
+    { art: STAFF, x: 62, y: 12 },
+    { art: SPELLBOOK, x: 3, y: 32 },
+    { art: LILAC_SPARKLE, x: 6, y: 20 },
+    { art: LILAC_SPARKLE, x: 14, y: 4 },
+    { art: LILAC_SPARKLE, x: 54, y: 4 },
+  ])
+}
+export const TOWER_WREATH: PixelArt = towerWreathArt()
+export const TOWER_SPRIG: PixelArt = compose(30, 12, [
+  { art: LILAC_FLOWER, x: 1, y: 6 },
+  { art: LILAC_SPARKLE, x: 8, y: 0 },
+  { art: LILAC_SPARKLE, x: 17, y: 2 },
+  { art: LILAC_FLOWER, x: 24, y: 6 },
+])
+export const TOWER_LEAF_ART: PixelArt = MEADOW_LEAF

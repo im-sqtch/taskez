@@ -14,6 +14,7 @@ import { OceanScene } from '@/components/game/OceanScene'
 import { SpaceScene } from '@/components/game/SpaceScene'
 import { NightForestScene } from '@/components/game/NightForestScene'
 import { useAppBg } from '@/components/game/useAppBg'
+import { WizardTowerScene } from '@/components/game/WizardTowerScene'
 import { PixelArtView } from '@/components/game/ItemIcon'
 import {
   ALCH_BRANCH,
@@ -35,7 +36,17 @@ import {
   LOG,
   ORANGE_FLOWER,
   RAIL_LANTERN,
+  LILAC_FLOWER,
+  LILAC_SPARKLE,
   SHIELD_SMALL,
+  SPELLBOOK,
+  STONE_SMALL,
+  TOWER_BRANCH,
+  TOWER_FERN,
+  TOWER_LEAF_ART,
+  TOWER_SPRIG,
+  TOWER_VINE,
+  TOWER_WREATH,
   TRAIN_BRANCH,
   TRAIN_FERN,
   TRAIN_LEAF_ART,
@@ -175,6 +186,7 @@ export function ThemeDecor() {
   if (palette === 'alchemist_lab') return <AlchemistLabDecor />
   if (palette === 'kingdom_village') return <KingdomVillageDecor />
   if (palette === 'forest_train') return <ForestTrainDecor />
+  if (palette === 'wizard_tower') return <WizardTowerDecor />
   return null
 }
 
@@ -1155,6 +1167,84 @@ function ForestTrainOrnaments({ still }: { still: boolean }) {
         <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
           <PixelArtView art={ORANGE_FLOWER} scale={2} />
           <PixelArtView art={RAIL_LANTERN} scale={2} />
+        </div>
+      </div>
+    </>
+  )
+}
+
+// Torre do mago: folhas, flores lilás e brilhos pousados nos cards, um livro
+// de feitiços em pé num card a cada oito.
+const TOWER_LANDINGS = [TOWER_LEAF_ART, LILAC_FLOWER, LILAC_SPARKLE, SPELLBOOK, LILAC_FLOWER]
+const TOWER_PIECES = { wreath: artDataUri(TOWER_WREATH), sprig: artDataUri(TOWER_SPRIG) }
+const TOWER_VINE_LEFT = vineArt(46, 11, TOWER_VINE)
+
+function WizardTowerDecor() {
+  const reduceMotion = useReducedMotion()
+  const background = useGameStore((s) => Boolean(s.profile?.themeBackground))
+  useLandings('wizard_tower', TOWER_LANDINGS)
+  usePieces(TOWER_PIECES)
+  return (
+    <div aria-hidden data-theme-decor-layer className="pointer-events-none">
+      {/* Aura, janelas, faíscas, flores, rio e nuvens presos à paisagem. */}
+      {background && <WizardTowerScene still={Boolean(reduceMotion)} />}
+      <WizardTowerOrnaments still={Boolean(reduceMotion)} />
+    </div>
+  )
+}
+
+// Trepadeira junto da sidebar, galho no canto, samambaias, flores lilás,
+// pedras e o livro de feitiços no chão, atrás do conteúdo. Só as flores e o
+// livro do celular ficam por cima, na barra inferior.
+function WizardTowerOrnaments({ still }: { still: boolean }) {
+  const host = useAppBg()
+  const sidebarRight = useSidebarRight()
+  const tabBarHeight = useTabBarHeight()
+  if (!host) return null
+  const sway = still ? undefined : 'decor-vine'
+  const plant = still ? undefined : 'decor-plant'
+  return (
+    <>
+      {createPortal(
+        <div aria-hidden data-tower-ornaments className="pointer-events-none -z-10">
+          {sidebarRight !== null && (
+            <div className="hidden lg:block">
+              <div className="fixed top-0 -z-10" style={{ left: sidebarRight - 13 }}>
+                <PixelArtView art={TOWER_VINE_LEFT} scale={3} className={sway} />
+              </div>
+              <div className="fixed bottom-0 -z-10 flex items-end gap-1" style={{ left: sidebarRight + 4 }}>
+                <PixelArtView art={TOWER_FERN} scale={3} className={plant} />
+                <PixelArtView art={LILAC_FLOWER} scale={4} className={plant} />
+                <PixelArtView art={STONE_SMALL} scale={4} />
+              </div>
+              <div className="fixed right-0 top-0 -z-10">
+                <PixelArtView art={TOWER_BRANCH} scale={4} className={plant} />
+              </div>
+              <div className="fixed bottom-0 right-4 -z-10 flex items-end gap-1">
+                <PixelArtView art={LILAC_FLOWER} scale={4} className={plant} />
+                <PixelArtView art={SPELLBOOK} scale={4} />
+                <PixelArtView art={STONE_SMALL} scale={4} />
+                <PixelArtView art={TOWER_FERN} scale={3} className={plant} />
+              </div>
+            </div>
+          )}
+          <div className="lg:hidden">
+            <div className="fixed right-0 -z-10" style={{ top: 'env(safe-area-inset-top)' }}>
+              <PixelArtView art={TOWER_BRANCH} scale={2} className={plant} />
+            </div>
+          </div>
+        </div>,
+        host,
+      )}
+      {/* Celular: flores e livro em cima da barra inferior. */}
+      <div className="lg:hidden">
+        <div className="fixed left-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={LILAC_FLOWER} scale={3} />
+          <PixelArtView art={STONE_SMALL} scale={2} />
+        </div>
+        <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={SPELLBOOK} scale={2} />
+          <PixelArtView art={LILAC_FLOWER} scale={3} />
         </div>
       </div>
     </>
