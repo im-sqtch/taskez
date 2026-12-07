@@ -31,10 +31,10 @@ const FRAMES: ArtSet = {
   sleep: ['sleep', 'sleep', 'sleep-breath', 'sleep-breath'],
 }
 
-const ART: Partial<Record<CompanionModel, ArtSet>> = { broto: FRAMES, musgo: FRAMES }
+const ART: Partial<Record<CompanionModel, ArtSet>> = { broto: FRAMES, musgo: FRAMES, brasa: FRAMES }
 
 // Largura da tela de cada modelo (os passos do Musgo, com o manto, são mais largos).
-const ART_WIDTH: Partial<Record<CompanionModel, number>> = { broto: 150, musgo: 180 }
+const ART_WIDTH: Partial<Record<CompanionModel, number>> = { broto: 150, musgo: 180, brasa: 180 }
 
 export function companionArtWidth(model: CompanionModel): number {
   return ART_WIDTH[model] ?? 150
@@ -48,6 +48,7 @@ export interface ArtBox { x: number; y: number; w: number; h: number }
 const HEAD: Partial<Record<CompanionModel, ArtBox>> = {
   broto: { x: 24, y: 2, w: 100, h: 76 },
   musgo: { x: 39, y: 4, w: 100, h: 70 },
+  brasa: { x: 40, y: 6, w: 100, h: 70 },
 }
 
 export function companionArtHead(model: CompanionModel): ArtBox {
