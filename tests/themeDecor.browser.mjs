@@ -230,6 +230,31 @@ try {
     await context.close()
   }
   for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {
+    const { context, page, errors } = await open({ palette: 'dragon_lair', viewport })
+    const scene = page.locator('[data-app-bg] > [data-dragon-scene]')
+    await scene.waitFor({ state: 'attached' })
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme-decor')), 'dragon_lair')
+    assert.equal(await page.locator('[data-dragon-eye]').count(), 2, 'olhos do dragão')
+    assert.equal(await page.locator('[data-firefly-glow]').count(), name === 'desktop' ? 16 : 7, 'vaga-lumes cintilando')
+    assert.equal(await page.locator('[data-lair-light]').count(), 9, 'luzinhas subindo')
+    assert.equal(await page.locator('[data-dragon-ornaments]').count(), 1, 'trepadeira, galho, samambaia, cogumelos e ovo')
+    const background = await page.locator('[data-app-bg]').evaluate((element) => getComputedStyle(element).backgroundImage)
+    assert.match(background, name === 'desktop' ? /dragon_lair-wide\.jpg/ : /dragon_lair-tall\.jpg/)
+    assert.equal(await scene.evaluate((element) => getComputedStyle(element).pointerEvents), 'none')
+    assert.deepEqual(errors, [])
+    console.log(`PASS Lar do dragão no ${name}: olhos, vaga-lumes, clareira e enfeites`)
+    await context.close()
+  }
+  {
+    const { context, page, errors } = await open({ palette: 'dragon_lair', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await page.locator('[data-dragon-scene]').waitFor({ state: 'attached' })
+    assert.equal(await page.locator('[data-dragon-eye], [data-firefly-glow], [data-lair-light], [data-dragonling], .decor-plant, .decor-vine').count(), 0, 'mata parada')
+    assert.equal(await page.locator('[data-dragon-scene] .decor-sun-still').count(), 1, 'só a luz da clareira, parada')
+    assert.deepEqual(errors, [])
+    console.log('PASS Lar do dragão com reduzir movimento: só a luz da clareira, parada')
+    await context.close()
+  }
+  for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {
     const { context, page, errors } = await open({ palette: 'forest', viewport })
     const scene = page.locator('[data-app-bg] > [data-forest-scene]')
     await scene.waitFor({ state: 'attached' })
@@ -252,7 +277,7 @@ try {
     await context.close()
   }
   {
-    const { context, page, errors } = await open({ palette: 'dragon_lair', viewport: { width: 1366, height: 820 } })
+    const { context, page, errors } = await open({ palette: 'alchemist_lab', viewport: { width: 1366, height: 820 } })
     await page.waitForTimeout(500)
     assert.equal(await page.locator('[data-theme-decor-layer]').count(), 0)
     assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-theme-decor')), false)

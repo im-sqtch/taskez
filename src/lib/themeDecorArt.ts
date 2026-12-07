@@ -779,3 +779,108 @@ export const GARDEN_SPRIG: PixelArt = sprigArt([GARDEN_LEAF, GARDEN_PETAL, GARDE
 export const GARDEN_LEAF_ART: PixelArt = GARDEN_LEAF
 export const GARDEN_FLOWER_ART: PixelArt = GARDEN_FLOWER
 export const GARDEN_PETAL_ART: PixelArt = GARDEN_PETAL
+
+// Lar do dragão: mata verde-azulada com vaga-lumes. Folhagem escura com
+// folhas verde-limão, cogumelos com pintas que brilham, ovo de dragão e um
+// dragãozinho que atravessa a tela.
+const LAIR_GREEN = { g: '#1f5a4a', G: '#123a32', l: '#2f7a62' }
+const LAIR_LIME = { c: '#c8e04a', C: '#7fae1c' }
+const LAIR_LEAF: PixelArt = { rows: LEAF_ROWS, palette: { L: LAIR_GREEN.g, l: LAIR_GREEN.l, D: LAIR_GREEN.G } }
+const LAIR_LEAF_LIME: PixelArt = { rows: LEAF_ROWS, palette: { L: LAIR_LIME.C, l: LAIR_LIME.c, D: '#4f7a12' } }
+const LAIR_BARK = { s: '#163430', S: '#0c2220' }
+const LAIR_MUSHROOM_PALETTE = { c: '#1a4a42', C: '#0f302b', w: '#e8f04a', S: '#2a5a50', t: '#18403a' }
+
+export const LAIR_VINE: VinePalette = { ...LAIR_GREEN, p: LAIR_LIME.c, P: LAIR_LIME.C, s: '#163430', w: '#f4f8a0', y: '#e8f04a' }
+export const LAIR_BRANCH: PixelArt = branchArt([LAIR_LEAF, LAIR_LEAF_LIME, LAIR_LEAF, LAIR_LEAF, LAIR_LEAF_LIME], 0, LAIR_BARK)
+export const LAIR_FERN: PixelArt = fernArt({ ...LAIR_GREEN, s: '#163430', S: '#0c2220' })
+export const LAIR_MUSHROOM: PixelArt = { rows: MUSHROOM_BIG_ROWS, palette: LAIR_MUSHROOM_PALETTE }
+export const LAIR_MUSHROOM_SMALL: PixelArt = { rows: MUSHROOM_SMALL_ROWS, palette: LAIR_MUSHROOM_PALETTE }
+
+// Vaga-lume parado (um pontinho amarelo com brilho em volta).
+export const FIREFLY_DOT: PixelArt = { rows: ['.y.', 'yYy', '.y.'], palette: { y: '#c8e04a', Y: '#fbff9a' } }
+
+// Ovo de dragão verde com pintas limão.
+export const DRAGON_EGG: PixelArt = {
+  rows: ['..ggg..', '.gGlgg.', 'gGgggyg', 'gggyggg', 'gyggGgg', 'ggggggG', 'gGgyggG', '.gggGG.', '..GGG..'],
+  palette: { g: '#2f7a62', G: '#1a4a42', l: '#6fc0a0', y: '#c8e04a' },
+}
+
+// Dragãozinho voando, batendo as asas (em cima, no meio e embaixo).
+export const DRAGONLING: PixelArt = {
+  rows: ['......W.........', '.....WW.........', '....WWW.....HH..', '...WWWW....HHHH.', 'T..BBBBBBBBHHeHh', '.TBBbbbbBBBH....', '..T.B..B........', '....L..L........'],
+  frames: [
+    ['................', '................', '............HH..', '..WWWWWWW..HHHH.', 'T..BBBBBBBBHHeHh', '.TBBbbbbBBBH....', '..T.B..B........', '....L..L........'],
+    ['................', '................', '............HH..', '...........HHHH.', 'T..BBBBBBBBHHeHh', '.TBBWWWWBBBH....', '..T.WWWW........', '....LWWL........'],
+  ],
+  palette: { W: '#3fa07a', B: '#2f7a62', H: '#2f7a62', T: '#2f7a62', b: '#c8e04a', L: '#1a4a42', e: '#fbff9a', h: '#1a4a42' },
+}
+
+// Asas de dragão abertas atrás da foto do perfil (no lugar da coroa), com
+// os ossos dos dedos, a membrana recortada e uma garrinha limão na ponta.
+function dragonWingsArt(): PixelArt {
+  const width = 76
+  const height = 36
+  const half = width / 2
+  const art = grid(width, height)
+  // Braço curvo do ombro (junto da foto) até a ponta, no alto.
+  const arm: Array<[number, number]> = Array.from({ length: 25 }, (_, k) => {
+    const t = k / 24
+    const x = (1 - t) ** 2 * 33 + 2 * (1 - t) * t * 20 + t * t * 2
+    const y = (1 - t) ** 2 * 17 + 2 * (1 - t) * t * 2 + t * t * 3
+    return [x, y]
+  })
+  const tip = arm[arm.length - 1]!
+  const knuckle = arm[17]!
+  const fingers: Array<[number, number]> = [[4, 23], [11, 31], [21, 31], [30, 26]]
+  // Contorno: da ponta até o ombro pelo braço, e de volta pelas pontas dos dedos.
+  const polygon: Array<[number, number]> = [...arm, ...fingers, [33, 22]]
+  const inside = (x: number, y: number) => {
+    let hit = false
+    for (let a = 0, b = polygon.length - 1; a < polygon.length; b = a++) {
+      const [xa, ya] = polygon[a]!
+      const [xb, yb] = polygon[b]!
+      if (ya > y !== yb > y && x < ((xb - xa) * (y - ya)) / (yb - ya) + xa) hit = !hit
+    }
+    return hit
+  }
+  // Recortes da borda de baixo, entre as pontas dos dedos.
+  const bites = fingers.slice(0, -1).map(([x0, y0], index) => {
+    const [x1, y1] = fingers[index + 1]!
+    const r = Math.hypot(x1 - x0, y1 - y0) / 2
+    return { x: (x0 + x1) / 2 + 1.5, y: (y0 + y1) / 2 + r * 0.75, r }
+  })
+  const near = (x: number, y: number) => Math.min(...arm.map(([ax, ay]) => Math.hypot(x - ax, y - ay)))
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < half; x++) {
+      if (!inside(x + 0.5, y + 0.5) || bites.some((b) => Math.hypot(x - b.x, y - b.y) < b.r)) continue
+      art.set(x, y, near(x, y) < 3 ? 'M' : 'm')
+    }
+  }
+  const line = (from: [number, number], to: [number, number], char: string) => {
+    const steps = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]))
+    for (let k = 0; k <= steps; k++) art.set(from[0] + ((to[0] - from[0]) * k) / steps, from[1] + ((to[1] - from[1]) * k) / steps, char)
+  }
+  // Braço com realce em cima e os dedos.
+  arm.forEach(([x, y]) => art.set(x, y, 'l'))
+  for (const finger of fingers) line(knuckle, finger, 'b')
+  art.set(tip[0], tip[1], 'c')
+  art.set(tip[0] - 1, tip[1] - 1, 'c')
+  art.set(knuckle[0], knuckle[1] - 2, 'c')
+  // Espelha a asa esquerda para a direita.
+  const rows = art.rows().map((row) => row.slice(0, half) + [...row.slice(0, half)].reverse().join(''))
+  return { rows, palette: { M: '#2f7a62', m: '#1a4a42', b: '#0c2a26', l: '#4fa080', c: '#c8e04a' } }
+}
+export const LAIR_WREATH: PixelArt = compose(
+  76,
+  36,
+  [
+    { art: FIREFLY_DOT, x: 22, y: 1 },
+    { art: FIREFLY_DOT, x: 51, y: 3 },
+    { art: FIREFLY_DOT, x: 6, y: 32 },
+    { art: FIREFLY_DOT, x: 67, y: 31 },
+  ],
+  dragonWingsArt(),
+)
+export const LAIR_SPRIG: PixelArt = sprigArt([LAIR_LEAF, LAIR_LEAF_LIME, LAIR_LEAF_LIME, LAIR_LEAF])
+export const LAIR_LEAF_ART: PixelArt = LAIR_LEAF
+export const LAIR_LEAF_LIME_ART: PixelArt = LAIR_LEAF_LIME

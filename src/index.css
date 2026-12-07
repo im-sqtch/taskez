@@ -227,7 +227,7 @@ button {
 
 /* Floresta: animações presas à paisagem do fundo (ForestScene). A camada
    fica dentro do [data-app-bg], atrás do conteúdo. */
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden']) [data-app-bg] {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair']) [data-app-bg] {
   position: relative;
   isolation: isolate;
 }
@@ -488,6 +488,29 @@ button {
 .decor-crystal-purple { --crystal: rgb(192 138 232 / 0.5); }
 /* Sonhos: brilho branco-azulado das borboletas de luz. */
 .decor-crystal-moth { --crystal: rgb(210 240 255 / 0.6); }
+/* Lar do dragão: olhos que brilham e piscam, clareira e vaga-lumes limão. */
+@keyframes decor-eye {
+  0%, 88%, 100% { opacity: 0.85; transform: scaleY(1); }
+  91%, 94% { opacity: 0.1; transform: scaleY(0.2); }
+  50% { opacity: 1; }
+}
+.decor-eye {
+  background: radial-gradient(circle, rgb(240 248 90 / 0.65) 0%, rgb(220 240 60 / 0.25) 30%, transparent 65%);
+  mix-blend-mode: screen;
+  animation: decor-eye 9s ease-in-out infinite;
+}
+.decor-sun.decor-clearing,
+.decor-sun-still.decor-clearing {
+  background: radial-gradient(circle, rgb(240 250 120 / 0.6) 0%, rgb(200 230 60 / 0.28) 24%, rgb(150 200 40 / 0.1) 45%, transparent 68%);
+}
+.decor-crystal-lime { --crystal: rgb(225 245 80 / 0.6); }
+.decor-firefly.decor-firefly-lime {
+  width: 3px;
+  height: 3px;
+  background: #f0ff8a;
+  box-shadow: 0 0 6px 2px rgb(200 230 60 / 0.6);
+}
+
 /* Jardim lo-fi: lanternas e luzinhas do varal tremeluzindo, como chama. */
 @keyframes decor-lantern {
   0%, 100% { opacity: 0.7; transform: scale(1); }
@@ -608,6 +631,7 @@ button {
   .decor-shooting,
   .decor-beam,
   .decor-lantern,
+  .decor-eye,
   .decor-crystal,
   .decor-cloud,
   .decor-zz,
@@ -677,11 +701,11 @@ button {
 /* Fundo ilustrado (opção nas configurações): paisagem no lugar dos
    quadradinhos, só no fundo do app (data-app-bg). Os cabeçalhos grudados
    ficam lisos, da cor da base (na Floresta, transparentes; veja abaixo).
-   Por enquanto, só a Floresta, a Floresta à noite, a Masmorra, o Oceano, o Moonlight, o Espaço sideral, o Sonhos e o Jardim lo-fi têm o seu (TEMAS.md). */
-[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean'], [data-game-palette='moonlight'], [data-game-palette='space'], [data-game-palette='dreams'], [data-game-palette='lofi_garden']) .bg-base {
+   Por enquanto, só a Floresta, a Floresta à noite, a Masmorra, o Oceano, o Moonlight, o Espaço sideral, o Sonhos, o Jardim lo-fi e o Lar do dragão têm o seu (TEMAS.md). */
+[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean'], [data-game-palette='moonlight'], [data-game-palette='space'], [data-game-palette='dreams'], [data-game-palette='lofi_garden'], [data-game-palette='dragon_lair']) .bg-base {
   background-image: none;
 }
-[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean'], [data-game-palette='moonlight'], [data-game-palette='space'], [data-game-palette='dreams'], [data-game-palette='lofi_garden']) [data-app-bg].bg-base {
+[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean'], [data-game-palette='moonlight'], [data-game-palette='space'], [data-game-palette='dreams'], [data-game-palette='lofi_garden'], [data-game-palette='dragon_lair']) [data-app-bg].bg-base {
   /* Um véu da cor da base por cima da paisagem, para o texto ficar legível. */
   --bg-veil: color-mix(in srgb, var(--color-base) 30%, transparent);
   background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/forest-tall.jpg');
@@ -753,9 +777,17 @@ button {
     background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/lofi_garden-wide.jpg');
   }
 }
+[data-theme='game'][data-theme-bg='on'][data-game-palette='dragon_lair'] [data-app-bg].bg-base {
+  background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/dragon_lair-tall.jpg');
+}
+@media (min-width: 1024px) {
+  [data-theme='game'][data-theme-bg='on'][data-game-palette='dragon_lair'] [data-app-bg].bg-base {
+    background-image: linear-gradient(var(--bg-veil), var(--bg-veil)), url('/themes/dragon_lair-wide.jpg');
+  }
+}
 /* Nas paletas com paisagem, os cabeçalhos grudados deixam ver a paisagem. O que rola
    por baixo deles some (máscara aplicada pelo ForestScene). */
-[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean'], [data-game-palette='moonlight'], [data-game-palette='space'], [data-game-palette='dreams'], [data-game-palette='lofi_garden']) .bg-base.sticky {
+[data-theme='game'][data-theme-bg='on']:is([data-game-palette='forest'], [data-game-palette='night_forest'], [data-game-palette='dungeon'], [data-game-palette='ocean'], [data-game-palette='moonlight'], [data-game-palette='space'], [data-game-palette='dreams'], [data-game-palette='lofi_garden'], [data-game-palette='dragon_lair']) .bg-base.sticky {
   background-color: transparent;
 }
 
@@ -790,7 +822,7 @@ button {
 }
 /* Floresta à noite: cogumelos em pé na borda dos cards, com brilho. */
 [data-theme='game'][data-theme-decor='night_forest'] .ui-card:nth-of-type(4n + 2)::after,
-[data-theme='game']:is([data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden']) .ui-card:nth-of-type(8n + 6)::after {
+[data-theme='game']:is([data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair']) .ui-card:nth-of-type(8n + 6)::after {
   top: -13px;
   transform: none;
   filter: drop-shadow(0 0 3px rgb(127 227 212 / 0.55));
@@ -841,7 +873,7 @@ button {
   transform: rotate(-8deg);
   pointer-events: none;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden']) [data-avatar-hero]::before {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair']) [data-avatar-hero]::before {
   content: '';
   position: absolute;
   inset: -20px;
@@ -850,10 +882,14 @@ button {
   image-rendering: pixelated;
   pointer-events: none;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden']) [data-tab-bar] div:has(> [data-create-button]) {
+/* Lar do dragão: asas abertas dos dois lados da foto, numa caixa mais larga. */
+[data-theme='game'][data-theme-decor='dragon_lair'] [data-avatar-hero]::before {
+  inset: -6px -84px;
+}
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair']) [data-tab-bar] div:has(> [data-create-button]) {
   position: relative;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden']) [data-tab-bar] div:has(> [data-create-button])::before {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair']) [data-tab-bar] div:has(> [data-create-button])::before {
   content: '';
   position: absolute;
   left: 50%;
@@ -865,10 +901,10 @@ button {
   background: var(--decor-sprig) center / contain no-repeat;
   pointer-events: none;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden']) [data-sidebar] [data-create-button] {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair']) [data-sidebar] [data-create-button] {
   position: relative;
 }
-[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden']) [data-sidebar] [data-create-button]::before {
+[data-theme='game']:is([data-theme-decor='forest'], [data-theme-decor='night_forest'], [data-theme-decor='dungeon'], [data-theme-decor='ocean'], [data-theme-decor='moonlight'], [data-theme-decor='space'], [data-theme-decor='dreams'], [data-theme-decor='lofi_garden'], [data-theme-decor='dragon_lair']) [data-sidebar] [data-create-button]::before {
   content: '';
   position: absolute;
   right: -10px;
@@ -1165,6 +1201,37 @@ button {
   /* Quase opaco, para as etiquetas não sumirem sobre o jardim. */
   --color-accent-soft: rgba(96, 52, 18, 0.9);
   --color-accent-deep: #b0641e;
+
+  --color-success: #5fc08a;
+  --color-success-soft: rgba(95, 192, 138, 0.16);
+  --color-warning: #f0a53a;
+  --color-warning-soft: rgba(240, 165, 58, 0.16);
+  --color-danger: #ff6464;
+  --color-danger-soft: rgba(255, 100, 100, 0.15);
+
+  --color-game-check: rgb(255 255 255 / 0.025);
+}
+
+[data-theme='game'][data-game-palette='dragon_lair'] {
+  /* Verde-azulado da mata do dragão, com o brilho dos vaga-lumes. */
+  color-scheme: dark;
+  --color-base: #061a1c;
+  --color-base-alt: #081f21;
+  --color-surface: #0f2c2e;
+  --color-surface-alt: #15393a;
+  --color-surface-hover: #1c4647;
+  --color-border: #020a0b;
+  --color-border-soft: #1f4a49;
+
+  --color-text: #eef7ea;
+  --color-text-muted: #bfd6c4;
+  --color-text-faint: #8fb09c;
+
+  --color-accent: #7fae1c;
+  --color-accent-hover: #93c22e;
+  /* Quase opaco, para as etiquetas não sumirem sobre a mata. */
+  --color-accent-soft: rgba(38, 60, 12, 0.9);
+  --color-accent-deep: #5f8a10;
 
   --color-success: #5fc08a;
   --color-success-soft: rgba(95, 192, 138, 0.16);
