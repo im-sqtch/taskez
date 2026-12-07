@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { DreamsScene } from '@/components/game/DreamsScene'
 import { DungeonScene } from '@/components/game/DungeonScene'
 import { ForestScene } from '@/components/game/ForestScene'
+import { LofiGardenScene } from '@/components/game/LofiGardenScene'
 import { MoonlightScene } from '@/components/game/MoonlightScene'
 import { OceanScene } from '@/components/game/OceanScene'
 import { SpaceScene } from '@/components/game/SpaceScene'
@@ -18,6 +19,16 @@ import {
   AUTUMN_VINE,
   AUTUMN_WREATH,
   COBWEB,
+  FLOWER_POT,
+  FLOWER_POT_SMALL,
+  GARDEN_BRANCH,
+  GARDEN_FERN,
+  GARDEN_FLOWER_ART,
+  GARDEN_LEAF_ART,
+  GARDEN_PETAL_ART,
+  GARDEN_SPRIG,
+  GARDEN_VINE,
+  GARDEN_WREATH,
   DREAM_BRANCH,
   DREAM_FERN,
   DREAM_LEAF_ART,
@@ -109,6 +120,7 @@ export function ThemeDecor() {
   if (palette === 'moonlight') return <MoonlightDecor />
   if (palette === 'space') return <SpaceDecor />
   if (palette === 'dreams') return <DreamsDecor />
+  if (palette === 'lofi_garden') return <LofiGardenDecor />
   return null
 }
 
@@ -700,6 +712,84 @@ function DreamsOrnaments({ still }: { still: boolean }) {
         <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
           <PixelArtView art={DREAM_MUSHROOM_SMALL_VIOLET} scale={2} className={violet} />
           <PixelArtView art={DREAM_MUSHROOM_SMALL} scale={3} className={blue} />
+        </div>
+      </div>
+    </>
+  )
+}
+
+// Jardim lo-fi: folhas e florzinhas pousadas nos cards, um lampião em pé num
+// card a cada oito e um vasinho no pé da sidebar.
+const GARDEN_LANDINGS = [GARDEN_LEAF_ART, GARDEN_FLOWER_ART, GARDEN_PETAL_ART, LANTERN, FLOWER_POT_SMALL]
+const GARDEN_PIECES = { wreath: artDataUri(GARDEN_WREATH), sprig: artDataUri(GARDEN_SPRIG) }
+const GARDEN_VINE_LEFT = vineArt(46, 5, GARDEN_VINE)
+
+function LofiGardenDecor() {
+  const reduceMotion = useReducedMotion()
+  const background = useGameStore((s) => Boolean(s.profile?.themeBackground))
+  useLandings('lofi_garden', GARDEN_LANDINGS)
+  usePieces(GARDEN_PIECES)
+  return (
+    <div aria-hidden data-theme-decor-layer className="pointer-events-none">
+      {/* Janela, lanternas, fontes e vaga-lumes presos à paisagem. */}
+      {background && <LofiGardenScene still={Boolean(reduceMotion)} />}
+      <LofiGardenOrnaments still={Boolean(reduceMotion)} />
+    </div>
+  )
+}
+
+// Trepadeira com florzinhas, galho florido no canto, samambaia, vasos de
+// flores e um lampião, atrás do conteúdo. Só os vasinhos e o lampião do
+// celular ficam por cima, na barra inferior.
+function LofiGardenOrnaments({ still }: { still: boolean }) {
+  const host = useAppBg()
+  const sidebarRight = useSidebarRight()
+  const tabBarHeight = useTabBarHeight()
+  if (!host) return null
+  const sway = still ? undefined : 'decor-vine'
+  const plant = still ? undefined : 'decor-plant'
+  const glow = still ? 'decor-glow-still decor-glow-warm' : 'decor-glow decor-glow-warm'
+  return (
+    <>
+      {createPortal(
+        <div aria-hidden data-lofi-ornaments className="pointer-events-none -z-10">
+          {sidebarRight !== null && (
+            <div className="hidden lg:block">
+              <div className="fixed top-0 -z-10" style={{ left: sidebarRight - 13 }}>
+                <PixelArtView art={GARDEN_VINE_LEFT} scale={3} className={sway} />
+              </div>
+              <div className="fixed bottom-0 -z-10 flex items-end gap-1" style={{ left: sidebarRight + 4 }}>
+                <PixelArtView art={GARDEN_FERN} scale={3} className={plant} />
+                <PixelArtView art={FLOWER_POT} scale={3} />
+                <PixelArtView art={LANTERN} scale={3} className={glow} />
+              </div>
+              <div className="fixed right-0 top-0 -z-10">
+                <PixelArtView art={GARDEN_BRANCH} scale={4} className={plant} />
+              </div>
+              <div className="fixed bottom-0 right-4 -z-10 flex items-end gap-1">
+                <PixelArtView art={FLOWER_POT_SMALL} scale={3} />
+                <PixelArtView art={FLOWER_POT} scale={3} />
+                <PixelArtView art={GARDEN_FERN} scale={3} className={plant} />
+              </div>
+            </div>
+          )}
+          <div className="lg:hidden">
+            <div className="fixed right-0 -z-10" style={{ top: 'env(safe-area-inset-top)' }}>
+              <PixelArtView art={GARDEN_BRANCH} scale={2} className={plant} />
+            </div>
+          </div>
+        </div>,
+        host,
+      )}
+      {/* Celular: vasinho e lampião em cima da barra inferior. */}
+      <div className="lg:hidden">
+        <div className="fixed left-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={FLOWER_POT_SMALL} scale={3} />
+          <PixelArtView art={LANTERN} scale={2} className={glow} />
+        </div>
+        <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={LANTERN} scale={2} className={glow} />
+          <PixelArtView art={FLOWER_POT_SMALL} scale={3} />
         </div>
       </div>
     </>
