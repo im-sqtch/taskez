@@ -315,7 +315,7 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="mb-1 w-[min(290px,calc(100vw-24px))]"
+              className="mb-3 w-[min(290px,calc(100vw-24px))]"
             >
               <CompanionBubble message={message} onAction={handleAction} onClose={leave} onSnooze={message.actions.length > 0 ? snooze : undefined} />
             </motion.div>

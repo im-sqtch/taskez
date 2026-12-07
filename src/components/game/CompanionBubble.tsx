@@ -9,13 +9,15 @@ interface CompanionBubbleProps {
   onClose?: () => void
   // "Agora não": o companheiro tira um cochilo e vai embora.
   onSnooze?: () => void
+  // Lado do rabinho do balão, apontando para o companheiro.
+  tail?: 'down' | 'up'
   className?: string
 }
 
 // Balão de fala no estilo do Inku: cartão creme com rabinho, texto na fonte pixelada.
-export function CompanionBubble({ message, onAction, onClose, onSnooze, className }: CompanionBubbleProps) {
+export function CompanionBubble({ message, onAction, onClose, onSnooze, tail = 'down', className }: CompanionBubbleProps) {
   return (
-    <div role="status" aria-live="polite" className={cn('ui-card relative rounded-xl border border-border bg-surface p-3.5 shadow-lg', className)}>
+    <div role="status" aria-live="polite" data-tail={tail} className={cn('speech-bubble rounded-2xl p-3.5 shadow-lg', className)}>
       {onClose && (
         <button
           type="button"

@@ -1,5 +1,6 @@
 import { LoaderCircle, Mic, Square, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { CompanionSprite } from '@/components/game/CompanionSprite'
 import { Card } from '@/components/ui/Card'
 import { MessageComposer } from '@/components/ui/MessageComposer'
 import { dateKey } from '@/lib/calendar'
@@ -39,7 +40,8 @@ export function CompanionChat() {
   const [transcribing, setTranscribing] = useState(false)
   const [canRecord] = useState(canRecordAudio)
   const list = useRef<HTMLDivElement>(null)
-  const name = COMPANIONS[profile?.avatar ?? 'broto'].name
+  const model = profile?.avatar ?? 'broto'
+  const name = COMPANIONS[model].name
   const recorder = useAudioRecorder(transcribe, recorderFailed)
 
   async function transcribe({ audio, mimeType }: RecordedAudio) {
@@ -172,19 +174,34 @@ export function CompanionChat() {
             </div>
           </>
         )}
-        {messages.map((item) => (
-          <p
-            key={item.id}
-            data-chat-role={item.role}
-            className={cn(
-              'max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm',
-              item.role === 'user' ? 'self-end bg-accent text-white' : 'self-start bg-surface-alt text-text',
-            )}
-          >
-            {item.text}
-          </p>
-        ))}
-        {pending && <p className="self-start text-xs text-text-faint">{name} está pensando…</p>}
+        {messages.map((item) =>
+          item.role === 'user' ? (
+            <p
+              key={item.id}
+              data-chat-role="user"
+              data-tail="right"
+              className="speech-bubble mr-2 max-w-[80%] self-end whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm text-white"
+              style={{ '--bubble-bg': 'var(--color-accent)', '--bubble-border': 'var(--color-accent)' } as React.CSSProperties}
+            >
+              {item.text}
+            </p>
+          ) : (
+            <div key={item.id} className="flex max-w-[88%] items-start gap-3 self-start">
+              <CompanionSprite model={model} anim="idle" scale={2.4} portrait className="shrink-0" />
+              <p data-chat-role="companion" data-tail="left" className="speech-bubble whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm text-text">
+                {item.text}
+              </p>
+            </div>
+          ),
+        )}
+        {pending && (
+          <div className="flex items-start gap-3 self-start">
+            <CompanionSprite model={model} anim="idle" scale={2.4} portrait className="shrink-0" />
+            <p data-tail="left" className="speech-bubble rounded-2xl px-3.5 py-2 text-sm text-text-faint">
+              {name} está pensando…
+            </p>
+          </div>
+        )}
       </div>
       {(recorder.recording || transcribing) && (
         <p className="flex items-center gap-2 text-xs text-text-muted" aria-live="polite">

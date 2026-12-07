@@ -1470,3 +1470,87 @@ button {
     radial-gradient(1px 1px at 38px 120px, rgb(255 255 255 / 0.3), transparent);
   background-size: 140px 140px;
 }
+
+/* ============================================================
+   Balão de fala do companheiro: caixa com rabinho apontando para
+   quem fala. data-tail diz o lado do rabinho; --tail-at, a posição.
+   ============================================================ */
+.speech-bubble {
+  --bubble-bg: var(--color-surface);
+  --bubble-border: var(--color-border);
+  --bw: 1px;
+  --tail: 11px;
+  position: relative;
+  background: var(--bubble-bg);
+  border: var(--bw) solid var(--bubble-border);
+}
+[data-theme='game'] .speech-bubble {
+  --bw: 2px;
+  --bubble-border: var(--color-game-ink);
+}
+.speech-bubble[data-tail]::before,
+.speech-bubble[data-tail]::after {
+  content: '';
+  position: absolute;
+  width: 0;
+  height: 0;
+  border: var(--tail) solid transparent;
+  pointer-events: none;
+}
+/* Para baixo (o companheiro está embaixo). */
+.speech-bubble[data-tail='down']::before,
+.speech-bubble[data-tail='down']::after {
+  right: var(--tail-at, 44px);
+  border-bottom: 0;
+}
+.speech-bubble[data-tail='down']::before {
+  top: 100%;
+  border-top-color: var(--bubble-border);
+}
+.speech-bubble[data-tail='down']::after {
+  top: calc(100% - var(--bw) * 1.5);
+  border-top-color: var(--bubble-bg);
+}
+/* Para cima (o companheiro está em cima). */
+.speech-bubble[data-tail='up']::before,
+.speech-bubble[data-tail='up']::after {
+  left: calc(50% - var(--tail));
+  border-top: 0;
+}
+.speech-bubble[data-tail='up']::before {
+  bottom: 100%;
+  border-bottom-color: var(--bubble-border);
+}
+.speech-bubble[data-tail='up']::after {
+  bottom: calc(100% - var(--bw) * 1.5);
+  border-bottom-color: var(--bubble-bg);
+}
+/* Para a esquerda e para a direita (mensagens do chat). */
+.speech-bubble:is([data-tail='left'], [data-tail='right'])::before,
+.speech-bubble:is([data-tail='left'], [data-tail='right'])::after {
+  top: var(--tail-at, 10px);
+}
+.speech-bubble[data-tail='left']::before,
+.speech-bubble[data-tail='left']::after {
+  border-left: 0;
+}
+.speech-bubble[data-tail='left']::before {
+  right: 100%;
+  border-right-color: var(--bubble-border);
+}
+.speech-bubble[data-tail='left']::after {
+  right: calc(100% - var(--bw) * 1.5);
+  border-right-color: var(--bubble-bg);
+}
+.speech-bubble[data-tail='right']::before,
+.speech-bubble[data-tail='right']::after {
+  border-right: 0;
+}
+.speech-bubble[data-tail='right']::before {
+  left: 100%;
+  border-left-color: var(--bubble-border);
+}
+.speech-bubble[data-tail='right']::after {
+  left: calc(100% - var(--bw) * 1.5);
+  border-left-color: var(--bubble-bg);
+}

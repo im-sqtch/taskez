@@ -126,7 +126,7 @@ export function CompanionPage() {
             ))}
           </div>
         </Card>
-        <CompanionBubble message={message} onAction={runAction} />
+        <CompanionBubble message={message} onAction={runAction} tail="up" className="mt-2 shadow-none" />
         {profile.aiChat && <CompanionChat />}
       </div>
 
