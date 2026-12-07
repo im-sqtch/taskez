@@ -101,6 +101,7 @@ const PALETTE_SWATCH: Record<string, string[]> = {
   dragon_lair: ['#061a1c', '#0f2c2e', '#7fae1c', '#eef7ea'],
   alchemist_lab: ['#14121e', '#221e33', '#3fae6a', '#f4efe6'],
   kingdom_village: ['#0d1822', '#172634', '#e0a03a', '#f3ede2'],
+  forest_train: ['#111b19', '#1b2a27', '#e8843a', '#eef2ea'],
 }
 
 // Ícone de qualquer item do jogo, do tamanho de um quadradinho de lista.

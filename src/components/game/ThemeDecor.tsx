@@ -7,6 +7,7 @@ import { DreamsScene } from '@/components/game/DreamsScene'
 import { DungeonScene } from '@/components/game/DungeonScene'
 import { KingdomVillageScene } from '@/components/game/KingdomVillageScene'
 import { ForestScene } from '@/components/game/ForestScene'
+import { ForestTrainScene } from '@/components/game/ForestTrainScene'
 import { LofiGardenScene } from '@/components/game/LofiGardenScene'
 import { MoonlightScene } from '@/components/game/MoonlightScene'
 import { OceanScene } from '@/components/game/OceanScene'
@@ -31,7 +32,17 @@ import {
   POTION_SMALL_AMBER,
   POTION_SMALL_GREEN,
   POTION_SMALL_PURPLE,
+  LOG,
+  ORANGE_FLOWER,
+  RAIL_LANTERN,
   SHIELD_SMALL,
+  TRAIN_BRANCH,
+  TRAIN_FERN,
+  TRAIN_LEAF_ART,
+  TRAIN_LEAF_DARK_ART,
+  TRAIN_SPRIG,
+  TRAIN_VINE,
+  TRAIN_WREATH,
   SPARKLE_GREEN_ART,
   VILLAGE_BRANCH,
   VILLAGE_FERN,
@@ -163,6 +174,7 @@ export function ThemeDecor() {
   if (palette === 'dragon_lair') return <DragonLairDecor />
   if (palette === 'alchemist_lab') return <AlchemistLabDecor />
   if (palette === 'kingdom_village') return <KingdomVillageDecor />
+  if (palette === 'forest_train') return <ForestTrainDecor />
   return null
 }
 
@@ -1065,6 +1077,84 @@ function KingdomVillageOrnaments({ still }: { still: boolean }) {
         <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
           <PixelArtView art={YELLOW_FLOWER} scale={2} />
           <PixelArtView art={BARREL} scale={2} />
+        </div>
+      </div>
+    </>
+  )
+}
+
+// Trem na floresta: folhas de pinheiro e florzinhas laranja pousadas nos
+// cards, uma lanterna de ferrovia em pé num card a cada oito.
+const TRAIN_LANDINGS = [TRAIN_LEAF_ART, ORANGE_FLOWER, TRAIN_LEAF_DARK_ART, RAIL_LANTERN, ORANGE_FLOWER]
+const TRAIN_PIECES = { wreath: artDataUri(TRAIN_WREATH), sprig: artDataUri(TRAIN_SPRIG) }
+const TRAIN_VINE_LEFT = vineArt(46, 9, TRAIN_VINE)
+
+function ForestTrainDecor() {
+  const reduceMotion = useReducedMotion()
+  const background = useGameStore((s) => Boolean(s.profile?.themeBackground))
+  useLandings('forest_train', TRAIN_LANDINGS)
+  usePieces(TRAIN_PIECES)
+  return (
+    <div aria-hidden data-theme-decor-layer className="pointer-events-none">
+      {/* Farol, postes, neblina, poça e passarinhos presos à paisagem. */}
+      {background && <ForestTrainScene still={Boolean(reduceMotion)} />}
+      <ForestTrainOrnaments still={Boolean(reduceMotion)} />
+    </div>
+  )
+}
+
+// Trepadeira com florzinhas laranja junto da sidebar, galho de pinheiro no
+// canto, samambaias, troncos e lanterna de ferrovia no chão, atrás do
+// conteúdo. Só o tronquinho e as flores do celular ficam por cima, na barra.
+function ForestTrainOrnaments({ still }: { still: boolean }) {
+  const host = useAppBg()
+  const sidebarRight = useSidebarRight()
+  const tabBarHeight = useTabBarHeight()
+  if (!host) return null
+  const sway = still ? undefined : 'decor-vine'
+  const plant = still ? undefined : 'decor-plant'
+  return (
+    <>
+      {createPortal(
+        <div aria-hidden data-train-ornaments className="pointer-events-none -z-10">
+          {sidebarRight !== null && (
+            <div className="hidden lg:block">
+              <div className="fixed top-0 -z-10" style={{ left: sidebarRight - 13 }}>
+                <PixelArtView art={TRAIN_VINE_LEFT} scale={3} className={sway} />
+              </div>
+              <div className="fixed bottom-0 -z-10 flex items-end gap-1" style={{ left: sidebarRight + 4 }}>
+                <PixelArtView art={TRAIN_FERN} scale={3} className={plant} />
+                <PixelArtView art={LOG} scale={3} />
+                <PixelArtView art={ORANGE_FLOWER} scale={3} className={plant} />
+              </div>
+              <div className="fixed right-0 top-0 -z-10">
+                <PixelArtView art={TRAIN_BRANCH} scale={4} className={plant} />
+              </div>
+              <div className="fixed bottom-0 right-4 -z-10 flex items-end gap-1">
+                <PixelArtView art={ORANGE_FLOWER} scale={3} className={plant} />
+                <PixelArtView art={RAIL_LANTERN} scale={4} />
+                <PixelArtView art={LOG} scale={3} />
+                <PixelArtView art={TRAIN_FERN} scale={3} className={plant} />
+              </div>
+            </div>
+          )}
+          <div className="lg:hidden">
+            <div className="fixed right-0 -z-10" style={{ top: 'env(safe-area-inset-top)' }}>
+              <PixelArtView art={TRAIN_BRANCH} scale={2} className={plant} />
+            </div>
+          </div>
+        </div>,
+        host,
+      )}
+      {/* Celular: tronquinho e florzinha em cima da barra inferior. */}
+      <div className="lg:hidden">
+        <div className="fixed left-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={LOG} scale={2} />
+          <PixelArtView art={ORANGE_FLOWER} scale={2} />
+        </div>
+        <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={ORANGE_FLOWER} scale={2} />
+          <PixelArtView art={RAIL_LANTERN} scale={2} />
         </div>
       </div>
     </>

@@ -20,6 +20,7 @@ Paletas (`GAME_PALETTES`, em `src/lib/gameShop.ts`):
 | Lar do dragão | `dragon_lair` | Pronta: mata com o dragão de olhos que brilham, vaga-lumes e asas no perfil |
 | Laboratório do alquimista | `alchemist_lab` | Pronta: prateleiras de poções, caldeirões com vapor e frascos no perfil |
 | Vila do reino | `kingdom_village` | Pronta: rua de pedra com lampiões, castelo no alto e estandartes no perfil |
+| Trem na floresta | `forest_train` | Pronta: trem nos trilhos da mata com neblina, farol e sinal de ferrovia no perfil |
 
 Ao terminar um tema, atualize esta tabela.
 
