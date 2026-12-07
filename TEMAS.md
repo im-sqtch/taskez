@@ -13,7 +13,7 @@ Paletas (`GAME_PALETTES`, em `src/lib/gameShop.ts`):
 | Floresta à noite | `night_forest` | Pronta: acampamento sob a Via Láctea |
 | Masmorra | `dungeon` | Pronta: ruínas com feixe de luz, cristais e morcegos |
 | Oceano | `ocean` | Pronta: praia à noite com ondas que brilham |
-| Moonlight | `moonlight` | A fazer |
+| Moonlight | `moonlight` | Pronta: céu estrelado no campo, com o gato na varanda |
 | Espaço sideral | `space` | A fazer |
 | Sonhos | `dreams` | A fazer |
 | Jardim lo-fi | `lofi_garden` | A fazer |
