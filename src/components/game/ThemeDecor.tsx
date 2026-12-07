@@ -1,6 +1,7 @@
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { DragonLairScene } from '@/components/game/DragonLairScene'
 import { DreamsScene } from '@/components/game/DreamsScene'
 import { DungeonScene } from '@/components/game/DungeonScene'
 import { ForestScene } from '@/components/game/ForestScene'
@@ -19,6 +20,17 @@ import {
   AUTUMN_VINE,
   AUTUMN_WREATH,
   COBWEB,
+  DRAGON_EGG,
+  FIREFLY_DOT,
+  LAIR_BRANCH,
+  LAIR_FERN,
+  LAIR_LEAF_ART,
+  LAIR_LEAF_LIME_ART,
+  LAIR_MUSHROOM,
+  LAIR_MUSHROOM_SMALL,
+  LAIR_SPRIG,
+  LAIR_VINE,
+  LAIR_WREATH,
   FLOWER_POT,
   FLOWER_POT_SMALL,
   GARDEN_BRANCH,
@@ -121,6 +133,7 @@ export function ThemeDecor() {
   if (palette === 'space') return <SpaceDecor />
   if (palette === 'dreams') return <DreamsDecor />
   if (palette === 'lofi_garden') return <LofiGardenDecor />
+  if (palette === 'dragon_lair') return <DragonLairDecor />
   return null
 }
 
@@ -790,6 +803,83 @@ function LofiGardenOrnaments({ still }: { still: boolean }) {
         <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
           <PixelArtView art={LANTERN} scale={2} className={glow} />
           <PixelArtView art={FLOWER_POT_SMALL} scale={3} />
+        </div>
+      </div>
+    </>
+  )
+}
+
+// Lar do dragão: folhas e vaga-lumes pousados nos cards, um ovo de dragão em
+// pé num card a cada oito e um cogumelinho no pé da sidebar.
+const LAIR_LANDINGS = [LAIR_LEAF_ART, FIREFLY_DOT, LAIR_LEAF_LIME_ART, DRAGON_EGG, LAIR_MUSHROOM_SMALL]
+const LAIR_PIECES = { wreath: artDataUri(LAIR_WREATH), sprig: artDataUri(LAIR_SPRIG) }
+const LAIR_VINE_LEFT = vineArt(46, 3, LAIR_VINE)
+
+function DragonLairDecor() {
+  const reduceMotion = useReducedMotion()
+  const background = useGameStore((s) => Boolean(s.profile?.themeBackground))
+  useLandings('dragon_lair', LAIR_LANDINGS)
+  usePieces(LAIR_PIECES)
+  return (
+    <div aria-hidden data-theme-decor-layer className="pointer-events-none">
+      {/* Olhos do dragão, clareira, vaga-lumes e o dragãozinho presos à paisagem. */}
+      {background && <DragonLairScene still={Boolean(reduceMotion)} />}
+      <DragonLairOrnaments still={Boolean(reduceMotion)} />
+    </div>
+  )
+}
+
+// Trepadeira com florzinhas que brilham, galho no canto, samambaia, cogumelos
+// e um ovo de dragão, atrás do conteúdo. Só os cogumelinhos e o ovo do
+// celular ficam por cima, na barra inferior.
+function DragonLairOrnaments({ still }: { still: boolean }) {
+  const host = useAppBg()
+  const sidebarRight = useSidebarRight()
+  const tabBarHeight = useTabBarHeight()
+  if (!host) return null
+  const sway = still ? undefined : 'decor-vine'
+  const plant = still ? undefined : 'decor-plant'
+  return (
+    <>
+      {createPortal(
+        <div aria-hidden data-dragon-ornaments className="pointer-events-none -z-10">
+          {sidebarRight !== null && (
+            <div className="hidden lg:block">
+              <div className="fixed top-0 -z-10" style={{ left: sidebarRight - 13 }}>
+                <PixelArtView art={LAIR_VINE_LEFT} scale={3} className={sway} />
+              </div>
+              <div className="fixed bottom-0 -z-10 flex items-end gap-1" style={{ left: sidebarRight + 4 }}>
+                <PixelArtView art={LAIR_FERN} scale={3} className={plant} />
+                <PixelArtView art={LAIR_MUSHROOM} scale={3} />
+                <PixelArtView art={DRAGON_EGG} scale={3} />
+              </div>
+              <div className="fixed right-0 top-0 -z-10">
+                <PixelArtView art={LAIR_BRANCH} scale={4} className={plant} />
+              </div>
+              <div className="fixed bottom-0 right-4 -z-10 flex items-end gap-1">
+                <PixelArtView art={LAIR_MUSHROOM_SMALL} scale={3} />
+                <PixelArtView art={LAIR_MUSHROOM} scale={3} />
+                <PixelArtView art={LAIR_FERN} scale={3} className={plant} />
+              </div>
+            </div>
+          )}
+          <div className="lg:hidden">
+            <div className="fixed right-0 -z-10" style={{ top: 'env(safe-area-inset-top)' }}>
+              <PixelArtView art={LAIR_BRANCH} scale={2} className={plant} />
+            </div>
+          </div>
+        </div>,
+        host,
+      )}
+      {/* Celular: cogumelinho e ovo de dragão em cima da barra inferior. */}
+      <div className="lg:hidden">
+        <div className="fixed left-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={LAIR_MUSHROOM_SMALL} scale={3} />
+          <PixelArtView art={DRAGON_EGG} scale={2} />
+        </div>
+        <div className="fixed right-2 z-30 flex items-end gap-0.5" style={{ bottom: tabBarHeight - 1 }}>
+          <PixelArtView art={DRAGON_EGG} scale={2} />
+          <PixelArtView art={LAIR_MUSHROOM_SMALL} scale={3} />
         </div>
       </div>
     </>

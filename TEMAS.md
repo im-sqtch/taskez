@@ -17,7 +17,7 @@ Paletas (`GAME_PALETTES`, em `src/lib/gameShop.ts`):
 | Espaço sideral | `space` | Pronta: planeta com borda neon, nebulosa e disco voador |
 | Sonhos | `dreams` | Pronta: floresta encantada com borboletas de luz e cogumelos |
 | Jardim lo-fi | `lofi_garden` | Pronta: quintal à noite com lanternas, fontes e vaga-lumes |
-| Lar do dragão | `dragon_lair` | A fazer |
+| Lar do dragão | `dragon_lair` | Pronta: mata com o dragão de olhos que brilham, vaga-lumes e asas no perfil |
 | Laboratório do alquimista | `alchemist_lab` | A fazer |
 
 Ao terminar um tema, atualize esta tabela.
