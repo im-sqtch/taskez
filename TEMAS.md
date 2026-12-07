@@ -15,7 +15,7 @@ Paletas (`GAME_PALETTES`, em `src/lib/gameShop.ts`):
 | Oceano | `ocean` | Pronta: praia à noite com ondas que brilham |
 | Moonlight | `moonlight` | Pronta: céu estrelado no campo, com o gato na varanda |
 | Espaço sideral | `space` | Pronta: planeta com borda neon, nebulosa e disco voador |
-| Sonhos | `dreams` | A fazer |
+| Sonhos | `dreams` | Pronta: floresta encantada com borboletas de luz e cogumelos |
 | Jardim lo-fi | `lofi_garden` | A fazer |
 | Lar do dragão | `dragon_lair` | A fazer |
 | Laboratório do alquimista | `alchemist_lab` | A fazer |
