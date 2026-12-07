@@ -736,3 +736,46 @@ export const DREAM_WREATH: PixelArt = compose(
 export const DREAM_SPRIG: PixelArt = sprigArt([DREAM_LEAF, DREAM_LEAF_CYAN, DREAM_LEAF_VIOLET, DREAM_LEAF])
 export const DREAM_LEAF_ART: PixelArt = DREAM_LEAF
 export const DREAM_LEAF_VIOLET_ART: PixelArt = DREAM_LEAF_VIOLET
+
+// Jardim lo-fi: quintal à noite. Folhagem verde com florzinhas rosa, vasos
+// de barro, lampiões e mariposas.
+const GARDEN_GREEN = { g: '#4f8f3a', G: '#2f5f2a', l: '#7fbf5a' }
+const GARDEN_PINK = { p: '#e86a8a', P: '#b8466a' }
+const GARDEN_LEAF: PixelArt = { rows: LEAF_ROWS, palette: { L: GARDEN_GREEN.g, l: GARDEN_GREEN.l, D: GARDEN_GREEN.G } }
+const GARDEN_LEAF_LIGHT: PixelArt = { rows: LEAF_ROWS, palette: { L: GARDEN_GREEN.l, l: '#b5e08a', D: GARDEN_GREEN.g } }
+const GARDEN_PETAL: PixelArt = { rows: LEAF_ROWS, palette: { L: GARDEN_PINK.p, l: '#f6a0b8', D: GARDEN_PINK.P } }
+const GARDEN_FLOWER: PixelArt = { rows: ['.p.', 'pyp', '.p.'], palette: { p: GARDEN_PINK.p, y: '#ffd36a' } }
+const GARDEN_BARK = { s: '#5a3e2a', S: '#3d2a1c' }
+const TERRACOTTA = { t: '#8f4a26', T: '#c8703a' }
+
+export const GARDEN_VINE: VinePalette = { ...GARDEN_GREEN, p: GARDEN_PINK.p, P: GARDEN_PINK.P, s: '#3d5a2a', w: '#f6a0b8', y: '#ffd36a' }
+export const GARDEN_BRANCH: PixelArt = branchArt([GARDEN_LEAF, GARDEN_PETAL, GARDEN_LEAF_LIGHT, GARDEN_LEAF, GARDEN_PETAL], 0, GARDEN_BARK)
+export const GARDEN_FERN: PixelArt = fernArt({ ...GARDEN_GREEN, s: '#3d5a2a', S: '#2a3f1e' })
+
+// Vaso de barro com flores (grande e pequeno).
+export const FLOWER_POT: PixelArt = {
+  rows: ['.pp...pp.', 'pyp.g.pyp', '.pp.g.pp.', 'g.Gggg..g', '.ggg.gGg.', 'tTTTTTTTt', '.tTTTTTt.', '.tTTTTTt.', '..tTTTt..'],
+  palette: { ...GARDEN_PINK, y: '#ffd36a', ...GARDEN_GREEN, ...TERRACOTTA },
+}
+export const FLOWER_POT_SMALL: PixelArt = { rows: ['.p.p.', 'pypyp', '.g.g.', 'tTTTt', '.tTt.'], palette: FLOWER_POT.palette }
+
+// Mariposa clarinha batendo as asas (mesmo desenho da borboleta do Sonhos).
+export const MOTH: PixelArt = { rows: BUTTERFLY.rows, frames: BUTTERFLY.frames, palette: { c: '#e8d9b8', w: '#fff4dc', k: '#6a5236' } }
+
+// Coroa de folhas com florzinhas rosa e raminho dos botões de criar.
+export const GARDEN_WREATH: PixelArt = compose(
+  44,
+  44,
+  [
+    { art: GARDEN_FLOWER, x: 5, y: 12 },
+    { art: GARDEN_FLOWER, x: 36, y: 12 },
+    { art: GARDEN_FLOWER, x: 9, y: 30 },
+    { art: GARDEN_FLOWER, x: 32, y: 30 },
+    { art: GARDEN_FLOWER, x: 20, y: 38 },
+  ],
+  wreathArt([GARDEN_LEAF, GARDEN_LEAF_LIGHT, GARDEN_PETAL, GARDEN_LEAF]),
+)
+export const GARDEN_SPRIG: PixelArt = sprigArt([GARDEN_LEAF, GARDEN_PETAL, GARDEN_LEAF_LIGHT, GARDEN_LEAF])
+export const GARDEN_LEAF_ART: PixelArt = GARDEN_LEAF
+export const GARDEN_FLOWER_ART: PixelArt = GARDEN_FLOWER
+export const GARDEN_PETAL_ART: PixelArt = GARDEN_PETAL

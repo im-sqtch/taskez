@@ -205,6 +205,31 @@ try {
     await context.close()
   }
   for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {
+    const { context, page, errors } = await open({ palette: 'lofi_garden', viewport })
+    const scene = page.locator('[data-app-bg] > [data-lofi-scene]')
+    await scene.waitFor({ state: 'attached' })
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme-decor')), 'lofi_garden')
+    assert.equal(await page.locator('[data-lantern-glow]').count(), name === 'desktop' ? 12 : 8, 'lanternas e luzinhas tremeluzindo')
+    assert.equal(await page.locator('[data-glint]').count(), 12, 'água das fontes cintilando')
+    assert.equal(await page.locator('[data-firefly]').count(), 7, 'vaga-lumes')
+    assert.equal(await page.locator('[data-lofi-ornaments]').count(), 1, 'trepadeira, galho, samambaia, vasos e lampião')
+    const background = await page.locator('[data-app-bg]').evaluate((element) => getComputedStyle(element).backgroundImage)
+    assert.match(background, name === 'desktop' ? /lofi_garden-wide\.jpg/ : /lofi_garden-tall\.jpg/)
+    assert.equal(await scene.evaluate((element) => getComputedStyle(element).pointerEvents), 'none')
+    assert.deepEqual(errors, [])
+    console.log(`PASS Jardim lo-fi no ${name}: janela, lanternas, fontes e enfeites`)
+    await context.close()
+  }
+  {
+    const { context, page, errors } = await open({ palette: 'lofi_garden', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await page.locator('[data-lofi-scene]').waitFor({ state: 'attached' })
+    assert.equal(await page.locator('[data-lantern-glow], [data-glint], [data-firefly], [data-moth], .decor-plant, .decor-vine, .decor-glow').count(), 0, 'jardim parado')
+    assert.equal(await page.locator('[data-lofi-scene] .decor-sun-still').count(), 1, 'só a luz da janela, parada')
+    assert.deepEqual(errors, [])
+    console.log('PASS Jardim lo-fi com reduzir movimento: só a luz da janela, parada')
+    await context.close()
+  }
+  for (const [name, viewport] of [['desktop', { width: 1366, height: 820 }], ['celular', { width: 390, height: 844 }]]) {
     const { context, page, errors } = await open({ palette: 'forest', viewport })
     const scene = page.locator('[data-app-bg] > [data-forest-scene]')
     await scene.waitFor({ state: 'attached' })
@@ -227,7 +252,7 @@ try {
     await context.close()
   }
   {
-    const { context, page, errors } = await open({ palette: 'lofi_garden', viewport: { width: 1366, height: 820 } })
+    const { context, page, errors } = await open({ palette: 'dragon_lair', viewport: { width: 1366, height: 820 } })
     await page.waitForTimeout(500)
     assert.equal(await page.locator('[data-theme-decor-layer]').count(), 0)
     assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-theme-decor')), false)
