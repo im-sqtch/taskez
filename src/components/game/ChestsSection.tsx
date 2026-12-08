@@ -56,7 +56,7 @@ export function ChestsSection() {
   )
 }
 
-function ChestOpenSheet({ chest, onClose }: { chest: GameChest | null; onClose: () => void }) {
+export function ChestOpenSheet({ chest, onClose }: { chest: GameChest | null; onClose: () => void }) {
   const openChest = useGameStore((s) => s.openChest)
   const equip = useGameStore((s) => s.equip)
   const equipment = useGameStore((s) => s.profile?.equipment)

@@ -22,9 +22,10 @@ interface MessageComposerProps {
   // Botões extras antes do enviar (ex.: microfone no chat do companheiro).
   actions?: ReactNode
   disabled?: boolean
+  autoFocus?: boolean
 }
 
-export function MessageComposer({ value, onChange, onSubmit, placeholder, sendLabel = 'Enviar', workspaceId, actions, disabled }: MessageComposerProps) {
+export function MessageComposer({ value, onChange, onSubmit, placeholder, sendLabel = 'Enviar', workspaceId, actions, disabled, autoFocus }: MessageComposerProps) {
   const ref = useRef<HTMLTextAreaElement>(null)
   const [touchKeyboard] = useState(hasTouchKeyboard)
   const mentions = useMentionAutocomplete({ value, onChange, workspaceId, textareaRef: ref })
@@ -61,6 +62,7 @@ export function MessageComposer({ value, onChange, onSubmit, placeholder, sendLa
         enterKeyHint={touchKeyboard ? 'enter' : 'send'}
         placeholder={placeholder}
         disabled={disabled}
+        autoFocus={autoFocus}
         className={cn(
           'min-h-11 min-w-0 flex-1 resize-none overflow-y-auto rounded-xl border border-border bg-surface px-3.5 py-[10px]',
           'text-sm leading-[22px] text-text placeholder:text-text-faint outline-none focus:border-accent disabled:opacity-60',

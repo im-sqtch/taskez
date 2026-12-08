@@ -1533,7 +1533,7 @@ button {
 /* Para a esquerda e para a direita (mensagens do chat). */
 .speech-bubble:is([data-tail='left'], [data-tail='right'])::before,
 .speech-bubble:is([data-tail='left'], [data-tail='right'])::after {
-  top: var(--tail-at, 10px);
+  top: var(--tail-at, 16px);
 }
 .speech-bubble[data-tail='left']::before,
 .speech-bubble[data-tail='left']::after {
@@ -1558,4 +1558,13 @@ button {
 .speech-bubble[data-tail='right']::after {
   left: calc(100% - var(--bw) * 1.5);
   border-left-color: var(--bubble-bg);
+}
+
+/* Balão do usuário: azul bebê, forte o bastante para não parecer branco. */
+.speech-bubble-user {
+  --bubble-bg: #9fd0f5;
+  --bubble-border: #6fb4e8;
+}
+[data-theme='game'] .speech-bubble-user {
+  --bubble-border: var(--color-game-ink);
 }

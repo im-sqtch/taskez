@@ -2,6 +2,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { CompanionBubble } from '@/components/game/CompanionBubble'
+import { ChatComposer, ChatMessages, useCompanionConversation } from '@/components/game/CompanionChat'
+import { ChestOpenSheet } from '@/components/game/ChestsSection'
 import { useCompanionAction } from '@/components/game/companionActions'
 import { CompanionSprite } from '@/components/game/CompanionSprite'
 import { dateKey } from '@/lib/calendar'
@@ -29,7 +31,7 @@ import { playChirp } from '@/lib/gameSound'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { useWorkspaceTasks } from '@/store/dataStore'
-import { useGameStore, type XpChange } from '@/store/gameStore'
+import { useGameStore, type GameChest, type XpChange } from '@/store/gameStore'
 
 // O companheiro que aparece sozinho de vez em quando: entra andando pelo canto
 // da tela, fala uma frase pronta (com atalhos) e vai embora. Quando aparece
@@ -94,6 +96,12 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
   // Indo embora: anda para a direita, de frente para onde vai (e não de ré).
   const [exiting, setExiting] = useState(false)
   const [snoozing, setSnoozing] = useState(false)
+  // Conversa aberta pelo botão "Responder": o companheiro fica e os balões sobem.
+  const [chatting, setChatting] = useState(false)
+  const chat = useCompanionConversation(false)
+  const chatList = useRef<HTMLDivElement>(null)
+  // Baú aberto ali mesmo, sem trocar de tela.
+  const [chestToOpen, setChestToOpen] = useState<GameChest | null>(null)
   const [hovered, setHovered] = useState(false)
   const pending = useRef<CompanionMessage | null>(null)
   // Espelho de `message` para o relógio (que não recomeça a cada fala).
@@ -130,7 +138,7 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
 
   const show = useCallback(
     (next: CompanionMessage) => {
-      if (blocked || onCompanionPage) {
+      if (blocked || onCompanionPage || chatting) {
         pending.current = next
         return
       }
@@ -155,6 +163,7 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
 
   const leave = useCallback(() => {
     setSnoozing(false)
+    setChatting(false)
     setExiting(true)
     setWalking(!reduceMotion)
     // Deixa o quadro de "andando" ser desenhado antes de sair de cena.
@@ -163,12 +172,12 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
 
   // Falas guardadas enquanto havia outra comemoração na tela.
   useEffect(() => {
-    if (blocked || onCompanionPage || !pending.current) return
+    if (blocked || onCompanionPage || chatting || !pending.current) return
     const next = pending.current
     pending.current = null
     const id = window.setTimeout(() => show(next), 600)
     return () => window.clearTimeout(id)
-  }, [blocked, onCompanionPage, show])
+  }, [blocked, onCompanionPage, chatting, show])
 
   // Escolhe o que dizer quando é hora de aparecer sozinho.
   const pickMessage = useCallback(async (): Promise<CompanionMessage | null> => {
@@ -282,12 +291,35 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
 
   // Some sozinho depois de um tempo, a menos que o mouse esteja em cima.
   useEffect(() => {
-    if (!message || hovered || walking) return
+    if (!message || hovered || walking || chatting) return
     const id = window.setTimeout(leave, message.actions.length > 0 ? STAY + 5000 : STAY)
     return () => window.clearTimeout(id)
-  }, [message, hovered, walking, leave])
+  }, [message, hovered, walking, chatting, leave])
+
+  // Novas falas da conversa: rola para a última, perto do companheiro.
+  useEffect(() => {
+    const element = chatList.current
+    if (element) element.scrollTop = element.scrollHeight
+  }, [chat.messages.length, chat.pending, chatting])
+
+  function startChat() {
+    if (!message) return
+    chat.setMessages([])
+    setChatting(true)
+    // A fala que abriu a conversa entra no histórico, para a IA saber do que se fala.
+    void supabase.functions.invoke('companion-chat', { body: { notes: [{ role: 'companion', text: message.text }] } })
+  }
 
   function handleAction(action: CompanionAction) {
+    if (action.kind === 'chests') {
+      // Abre o baú mais novo ali mesmo.
+      const newest = [...useGameStore.getState().chests].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+      if (newest) {
+        setChestToOpen(newest)
+        leave()
+        return
+      }
+    }
     runAction(action)
     leave()
   }
@@ -300,6 +332,7 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
   const anim = walking ? 'walk' : snoozing ? 'sleep' : message?.mood ?? 'idle'
 
   return (
+    <>
     <AnimatePresence>
       {message && !onCompanionPage && (
         <motion.div
@@ -319,9 +352,25 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="mb-3 w-[calc(100vw-24px)] sm:w-[340px]"
+              className={chatting ? 'mb-3 flex w-[calc(100vw-24px)] flex-col gap-2 sm:w-[380px]' : 'mb-3 w-[calc(100vw-24px)] sm:w-[340px]'}
             >
-              <CompanionBubble message={message} onAction={handleAction} onClose={leave} onSnooze={message.actions.length > 0 ? snooze : undefined} />
+              <div ref={chatList} className={chatting ? 'flex max-h-[min(55dvh,480px)] flex-col gap-2 overflow-y-auto overscroll-contain px-2 pb-3 pt-1' : undefined} aria-live="polite">
+                <CompanionBubble
+                  message={message}
+                  onAction={handleAction}
+                  onClose={leave}
+                  onSnooze={!chatting && message.actions.length > 0 ? snooze : undefined}
+                  onReply={profile?.aiChat && !chatting ? startChat : undefined}
+                  tail={chatting ? 'none' : 'down'}
+                  className={chatting ? 'shrink-0 shadow-none' : undefined}
+                />
+                {chatting && <ChatMessages chat={chat} heads={false} />}
+              </div>
+              {chatting && (
+                <div className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-2 shadow-lg" data-companion-floating-chat>
+                  <ChatComposer chat={chat} autoFocus />
+                </div>
+              )}
             </motion.div>
           )}
           <button
@@ -339,5 +388,7 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
         </motion.div>
       )}
     </AnimatePresence>
+    <ChestOpenSheet chest={chestToOpen} onClose={() => setChestToOpen(null)} />
+    </>
   )
 }

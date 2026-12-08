@@ -36,7 +36,9 @@ const SUGGESTIONS = ['O que faço agora?', 'Como está meu dia?', 'Me ajuda a pr
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
-export function CompanionChat() {
+// Estado e envio da conversa, usado no cartão da tela do companheiro e no
+// balão que aparece sozinho (este começa vazio, sem o histórico).
+export function useCompanionConversation(loadHistory = true) {
   const userId = useAuthStore((s) => s.currentUserId)
   const firstName = useAuthStore((s) => s.currentUser()?.name.split(' ')[0] ?? '')
   const profile = useGameStore((s) => s.profile)
@@ -47,7 +49,6 @@ export function CompanionChat() {
   const [error, setError] = useState('')
   const [transcribing, setTranscribing] = useState(false)
   const [canRecord] = useState(canRecordAudio)
-  const list = useRef<HTMLDivElement>(null)
   const model = profile?.avatar ?? 'broto'
   const name = COMPANIONS[model].name
   const recorder = useAudioRecorder(transcribe, recorderFailed)
@@ -79,7 +80,7 @@ export function CompanionChat() {
   }
 
   useEffect(() => {
-    if (!userId) return
+    if (!userId || !loadHistory) return
     let cancelled = false
     void supabase
       .from('game_companion_chat')
@@ -93,13 +94,7 @@ export function CompanionChat() {
     return () => {
       cancelled = true
     }
-  }, [userId])
-
-  // Sempre mostra a última fala.
-  useEffect(() => {
-    const element = list.current
-    if (element) element.scrollTop = element.scrollHeight
-  }, [messages.length, pending])
+  }, [userId, loadHistory])
 
   // Guarda na conversa as falas que não passaram pela IA (o "sim" e o "feito").
   function saveNotes(notes: Omit<ChatMessage, 'id'>[]) {
@@ -165,6 +160,22 @@ export function CompanionChat() {
     }
   }
 
+  return { userId, messages, setMessages, draft, setDraft, pending, error, transcribing, canRecord, recorder, toggleRecording, send, settle, saveNotes, model, name }
+}
+
+export type CompanionConversation = ReturnType<typeof useCompanionConversation>
+
+export function CompanionChat() {
+  const chat = useCompanionConversation()
+  const { userId, messages, setMessages, pending, send, name } = chat
+  const list = useRef<HTMLDivElement>(null)
+
+  // Sempre mostra a última fala.
+  useEffect(() => {
+    const element = list.current
+    if (element) element.scrollTop = element.scrollHeight
+  }, [messages.length, pending])
+
   function clear() {
     if (!userId) return
     confirmAction({
@@ -212,87 +223,107 @@ export function CompanionChat() {
             </div>
           </>
         )}
-        {messages.map((item) =>
-          item.role === 'user' ? (
-            <p
-              key={item.id}
-              data-chat-role="user"
-              data-tail="right"
-              className="speech-bubble mr-2 max-w-[80%] self-end whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm"
-              style={{ '--bubble-bg': '#cfe8ff', '--bubble-border': '#a9d3f5' } as React.CSSProperties}
-            >
-              {item.text}
-            </p>
-          ) : (
-            <div key={item.id} className="flex max-w-full items-start gap-3 self-start sm:max-w-[88%]">
-              <CompanionSprite model={model} anim="idle" scale={2.4} portrait className="shrink-0" />
-              <div data-chat-role="companion" data-tail="left" className="speech-bubble rounded-2xl px-3.5 py-2 text-sm text-text">
-                <p className="whitespace-pre-wrap">{item.text}</p>
-                {item.pendingAction && (
-                  <div className="mt-2.5 flex flex-wrap gap-2">
-                    <Button size="sm" onClick={() => settle(item.id, true)}>
-                      Confirmar
-                    </Button>
-                    <Button size="sm" variant="secondary" onClick={() => settle(item.id, false)}>
-                      Cancelar
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </div>
-          ),
-        )}
-        {pending && (
-          <div className="flex items-start gap-3 self-start">
-            <CompanionSprite model={model} anim="idle" scale={2.4} portrait className="shrink-0" />
-            <p data-tail="left" className="speech-bubble rounded-2xl px-3.5 py-2 text-sm text-text-faint">
-              {name} está pensando…
-            </p>
-          </div>
-        )}
+        <ChatMessages chat={chat} />
       </div>
-      {(recorder.recording || transcribing) && (
-        <p className="flex items-center gap-2 text-xs text-text-muted" aria-live="polite">
-          {recorder.recording ? (
-            <>
-              <span className="h-2 w-2 rounded-full bg-danger motion-safe:animate-pulse" aria-hidden />
-              Gravando {clock(recorder.seconds)} de {clock(MAX_RECORDING_SECONDS)} · toque no quadrado para parar
-            </>
-          ) : (
-            'Transcrevendo o áudio…'
-          )}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-xs text-danger">
-          {error}
-        </p>
-      )}
-      <MessageComposer
-        value={draft}
-        onChange={setDraft}
-        onSubmit={() => void send()}
-        placeholder={`Fale com ${name}…`}
-        disabled={recorder.recording || transcribing}
-        actions={
-          canRecord && (
-            <button
-              type="button"
-              onClick={toggleRecording}
-              disabled={transcribing}
-              aria-label={recorder.recording ? 'Parar gravação' : 'Gravar áudio'}
-              title={recorder.recording ? 'Parar gravação' : 'Gravar áudio'}
-              data-voice-button
-              className={cn(
-                'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60',
-                recorder.recording ? 'bg-danger text-white' : 'bg-surface-alt text-text-muted hover:text-accent',
-              )}
-            >
-              {transcribing ? <LoaderCircle size={16} className="motion-safe:animate-spin" /> : recorder.recording ? <Square size={14} fill="currentColor" /> : <Mic size={16} />}
-            </button>
-          )
-        }
-      />
+      <ChatComposer chat={chat} />
     </Card>
+  )
+}
+
+// Falas em balões: as do companheiro com a cabeça dele ao lado, as do usuário em azul.
+export function ChatMessages({ chat, heads = true }: { chat: CompanionConversation; heads?: boolean }) {
+  const { messages, pending, settle, model, name } = chat
+  return (
+    <>
+      {messages.map((item) =>
+        item.role === 'user' ? (
+          <p
+            key={item.id}
+            data-chat-role="user"
+            data-tail="right"
+            className="speech-bubble speech-bubble-user mr-2 max-w-[80%] self-end whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm"
+          >
+            {item.text}
+          </p>
+        ) : (
+          <div key={item.id} className={cn("flex max-w-full items-start gap-3 self-start sm:max-w-[88%]", !heads && "ml-3 mr-2")}>
+            {heads && <CompanionSprite model={model} anim="idle" scale={2.4} portrait className="shrink-0" />}
+            <div data-chat-role="companion" data-tail="left" className="speech-bubble rounded-2xl px-3.5 py-2 text-sm text-text">
+              <p className="whitespace-pre-wrap">{item.text}</p>
+              {item.pendingAction && (
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  <Button size="sm" onClick={() => settle(item.id, true)}>
+                    Confirmar
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={() => settle(item.id, false)}>
+                    Cancelar
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        ),
+      )}
+      {pending && (
+        <div className="flex items-start gap-3 self-start">
+          {heads && <CompanionSprite model={model} anim="idle" scale={2.4} portrait className="shrink-0" />}
+          <p data-tail="left" className="speech-bubble rounded-2xl px-3.5 py-2 text-sm text-text-faint">
+            {name} está pensando…
+          </p>
+        </div>
+      )}
+    </>
+  )
+}
+
+// Campo de mensagem com o microfone, avisos de gravação e erros.
+export function ChatComposer({ chat, autoFocus }: { chat: CompanionConversation; autoFocus?: boolean }) {
+  const { draft, setDraft, send, error, transcribing, canRecord, recorder, toggleRecording, name } = chat
+  return (
+    <>
+    {(recorder.recording || transcribing) && (
+      <p className="flex items-center gap-2 text-xs text-text-muted" aria-live="polite">
+        {recorder.recording ? (
+          <>
+            <span className="h-2 w-2 rounded-full bg-danger motion-safe:animate-pulse" aria-hidden />
+            Gravando {clock(recorder.seconds)} de {clock(MAX_RECORDING_SECONDS)} · toque no quadrado para parar
+          </>
+        ) : (
+          'Transcrevendo o áudio…'
+        )}
+      </p>
+    )}
+    {error && (
+      <p role="alert" className="text-xs text-danger">
+        {error}
+      </p>
+    )}
+    <MessageComposer
+      value={draft}
+      onChange={setDraft}
+      onSubmit={() => void send()}
+      placeholder={`Fale com ${name}…`}
+      autoFocus={autoFocus}
+      disabled={recorder.recording || transcribing}
+      actions={
+        canRecord && (
+          <button
+            type="button"
+            onClick={toggleRecording}
+            disabled={transcribing}
+            aria-label={recorder.recording ? 'Parar gravação' : 'Gravar áudio'}
+            title={recorder.recording ? 'Parar gravação' : 'Gravar áudio'}
+            data-voice-button
+            className={cn(
+              'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60',
+              recorder.recording ? 'bg-danger text-white' : 'bg-surface-alt text-text-muted hover:text-accent',
+            )}
+          >
+            {transcribing ? <LoaderCircle size={16} className="motion-safe:animate-spin" /> : recorder.recording ? <Square size={14} fill="currentColor" /> : <Mic size={16} />}
+          </button>
+        )
+      }
+    />
+    </>
   )
 }
