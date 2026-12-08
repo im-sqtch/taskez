@@ -99,7 +99,7 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
       data-companion-call
       className="-my-2 -mr-1 shrink-0 rounded-lg outline-none transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-accent"
     >
-      <CompanionSprite model={avatar} anim="idle" accessory={accessory} equipment={equipment} scale={variant === 'card' ? 2 : variant === 'sidebar' ? 3 : 1.5} portrait />
+      <CompanionSprite model={avatar} anim="idle" accessory={accessory} equipment={equipment} scale={variant === 'card' ? 2 : variant === 'sidebar' ? 2.2 : 1.5} portrait />
     </button>
   )
 
@@ -135,7 +135,7 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
   // identidade, barra, XP e, por último, sequência, moedas e água.
   if (variant === 'sidebar') {
     return (
-      <div onClick={openGame} className="mb-2 flex cursor-pointer flex-col gap-2 rounded-xl bg-surface px-3 pb-2.5 pt-2.5">
+      <div onClick={openGame} className="mb-2 flex cursor-pointer flex-col gap-1.5 rounded-xl bg-surface px-3 pb-2 pt-2">
         <div className="flex items-center gap-2.5">
           <LevelBadge level={progress.level} size="sm" />
           <p className="min-w-0 flex-1 truncate text-sm font-bold text-text">{progress.name}</p>
