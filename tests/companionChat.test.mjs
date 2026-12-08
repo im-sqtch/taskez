@@ -47,3 +47,28 @@ test('transcrição: tipo de áudio, tamanho do áudio e limpeza do texto', asyn
   assert.equal(cleanTranscript('**Lembrar** do boleto'), 'Lembrar do boleto')
   assert.match(TRANSCRIBE_PROMPT, /apenas transcreva/)
 })
+
+test('ações do companheiro: códigos viram ids e campos são conferidos', async () => {
+  const { resolveAction, parseModelOutput } = await import('../supabase/functions/companion-chat/actions.ts')
+  const refs = { tasks: new Map([['T1', { id: 'task-1', title: 'Comprar pão' }]]), projects: new Map([['P1', { id: 'proj-1', name: 'Casa' }]]) }
+  assert.deepEqual(resolveAction({ kind: 'create_task', title: ' Lavar o carro ', project: 'P1', due_date: '2026-12-08', due_time: '25:00', priority: 'high' }, refs), {
+    kind: 'create_task',
+    title: 'Lavar o carro',
+    projectId: 'proj-1',
+    priority: 'high',
+    dueDate: '2026-12-08',
+  })
+  assert.equal(resolveAction({ kind: 'create_task', title: 'X', project: 'P9' }, refs), null)
+  assert.equal(resolveAction({ kind: 'create_task', project: 'P1' }, refs), null)
+  assert.deepEqual(resolveAction({ kind: 'edit_task', target: '[t1]', project: 'none', subtasks: ['a', ''] }, refs), {
+    kind: 'edit_task',
+    taskId: 'task-1',
+    label: 'Comprar pão',
+    patch: { projectId: null },
+    addSubtasks: ['a'],
+  })
+  assert.deepEqual(resolveAction({ kind: 'delete_project', target: 'P1' }, refs), { kind: 'delete_project', projectId: 'proj-1', label: 'Casa' })
+  assert.equal(resolveAction({ kind: 'none' }, refs), null)
+  assert.deepEqual(parseModelOutput('{"reply":"Oi","action":{"kind":"none"}}'), { reply: 'Oi', action: { kind: 'none' } })
+  assert.deepEqual(parseModelOutput('Oi solto'), { reply: 'Oi solto', action: null })
+})

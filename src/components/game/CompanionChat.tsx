@@ -2,7 +2,9 @@ import { LoaderCircle, Mic, Square, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { CompanionSprite } from '@/components/game/CompanionSprite'
 import { Card } from '@/components/ui/Card'
+import { Button } from '@/components/ui/Button'
 import { MessageComposer } from '@/components/ui/MessageComposer'
+import { applyCompanionAction, confirmationAnswer, needsConfirmation, type CompanionChatAction } from '@/lib/companionChatActions'
 import { dateKey } from '@/lib/calendar'
 import { COMPANIONS } from '@/lib/companionSprites'
 import { levelForXp, levelName } from '@/lib/game'
@@ -10,6 +12,7 @@ import { supabase } from '@/lib/supabase'
 import { canRecordAudio, MAX_RECORDING_SECONDS, useAudioRecorder, type RecordedAudio, type RecorderError } from '@/lib/useAudioRecorder'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
+import { useDataStore } from '@/store/dataStore'
 import { confirmAction } from '@/store/confirmStore'
 import { useGameStore } from '@/store/gameStore'
 
@@ -18,11 +21,15 @@ import { useGameStore } from '@/store/gameStore'
 // (game_companion_chat). Só aparece para contas com a conversa liberada.
 // O microfone grava um áudio que a mesma função transcreve (Gemini); o texto
 // entra no campo para a pessoa revisar antes de enviar.
+// O companheiro também cria na hora e, depois do "Confirmar" (botão ou um "sim"
+// digitado), edita e manda para a lixeira tarefas e projetos do workspace atual.
 
 interface ChatMessage {
   id: string
   role: 'user' | 'companion'
   text: string
+  // Edição ou exclusão esperando o "Confirmar".
+  pendingAction?: CompanionChatAction
 }
 
 const SUGGESTIONS = ['O que faço agora?', 'Como está meu dia?', 'Me ajuda a priorizar a semana']
@@ -33,6 +40,7 @@ export function CompanionChat() {
   const userId = useAuthStore((s) => s.currentUserId)
   const firstName = useAuthStore((s) => s.currentUser()?.name.split(' ')[0] ?? '')
   const profile = useGameStore((s) => s.profile)
+  const workspaceId = useDataStore((s) => s.currentWorkspaceId)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState(false)
@@ -93,9 +101,34 @@ export function CompanionChat() {
     if (element) element.scrollTop = element.scrollHeight
   }, [messages.length, pending])
 
+  // Guarda na conversa as falas que não passaram pela IA (o "sim" e o "feito").
+  function saveNotes(notes: Omit<ChatMessage, 'id'>[]) {
+    const local = notes.map((note) => ({ ...note, id: `note-${crypto.randomUUID()}` }))
+    setMessages((current) => [...current, ...local])
+    void supabase.functions.invoke('companion-chat', { body: { notes: notes.map(({ role, text }) => ({ role, text })) } })
+  }
+
+  function settle(messageId: string, confirmed: boolean, typed?: string) {
+    const target = messages.find((item) => item.id === messageId)
+    if (!target?.pendingAction) return
+    setMessages((current) => current.map((item) => (item.id === messageId ? { ...item, pendingAction: undefined } : item)))
+    const result = confirmed ? applyCompanionAction(target.pendingAction) : { text: 'Tudo bem, deixei como estava.' }
+    saveNotes([...(typed ? [{ role: 'user' as const, text: typed }] : []), { role: 'companion', text: result.text }])
+  }
+
   async function send(text = draft) {
     const message = text.trim()
     if (!message || pending || !profile) return
+    // Resposta curta a um pedido de confirmação: resolve aqui, sem a IA.
+    const awaiting = [...messages].reverse().find((item) => item.role === 'companion')
+    const answer = awaiting?.pendingAction ? confirmationAnswer(message) : null
+    if (awaiting && answer) {
+      setDraft('')
+      setError('')
+      settle(awaiting.id, answer === 'yes', message)
+      return
+    }
+    if (awaiting?.pendingAction) setMessages((current) => current.map((item) => (item.id === awaiting.id ? { ...item, pendingAction: undefined } : item)))
     const temp: ChatMessage = { id: `temp-${crypto.randomUUID()}`, role: 'user', text: message }
     setMessages((current) => [...current, temp])
     setDraft('')
@@ -109,6 +142,7 @@ export function CompanionChat() {
         today: dateKey(now),
         localNow: now.toLocaleString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
         firstName,
+        workspaceId,
         level,
         levelName: levelName(level),
       },
@@ -121,10 +155,14 @@ export function CompanionChat() {
       setError(`${name} não conseguiu responder agora. Tente de novo em instantes.`)
       return
     }
-    setMessages((current) => [
-      ...current.filter((item) => item.id !== temp.id),
-      ...(saved.length === 2 ? saved : [temp, { id: `reply-${crypto.randomUUID()}`, role: 'companion' as const, text: data.reply as string }]),
-    ])
+    const action = (data.action ?? null) as CompanionChatAction | null
+    const turn: ChatMessage[] = saved.length === 2 ? saved : [temp, { id: `reply-${crypto.randomUUID()}`, role: 'companion', text: data.reply as string }]
+    if (action && needsConfirmation(action)) turn[turn.length - 1] = { ...turn[turn.length - 1]!, pendingAction: action }
+    setMessages((current) => [...current.filter((item) => item.id !== temp.id), ...turn])
+    if (action && !needsConfirmation(action)) {
+      const result = applyCompanionAction(action)
+      if (!result.ok) saveNotes([{ role: 'companion', text: result.text }])
+    }
   }
 
   function clear() {
@@ -188,9 +226,19 @@ export function CompanionChat() {
           ) : (
             <div key={item.id} className="flex max-w-full items-start gap-3 self-start sm:max-w-[88%]">
               <CompanionSprite model={model} anim="idle" scale={2.4} portrait className="shrink-0" />
-              <p data-chat-role="companion" data-tail="left" className="speech-bubble whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm text-text">
-                {item.text}
-              </p>
+              <div data-chat-role="companion" data-tail="left" className="speech-bubble rounded-2xl px-3.5 py-2 text-sm text-text">
+                <p className="whitespace-pre-wrap">{item.text}</p>
+                {item.pendingAction && (
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    <Button size="sm" onClick={() => settle(item.id, true)}>
+                      Confirmar
+                    </Button>
+                    <Button size="sm" variant="secondary" onClick={() => settle(item.id, false)}>
+                      Cancelar
+                    </Button>
+                  </div>
+                )}
+              </div>
             </div>
           ),
         )}
