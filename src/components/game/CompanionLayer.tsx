@@ -10,6 +10,7 @@ import { dateKey } from '@/lib/calendar'
 import { achievementByCode, liveStreak } from '@/lib/gameAchievements'
 import {
   achievementMessage,
+  callMessage,
   chestMessage,
   greetingMessage,
   levelUpMessage,
@@ -32,6 +33,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { useWorkspaceTasks } from '@/store/dataStore'
 import { useGameStore, type GameChest, type XpChange } from '@/store/gameStore'
+import { useUiStore } from '@/store/uiStore'
 
 // O companheiro que aparece sozinho de vez em quando: entra andando pelo canto
 // da tela, fala uma frase pronta (com atalhos) e vai embora. Quando aparece
@@ -302,13 +304,38 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
     if (element) element.scrollTop = element.scrollHeight
   }, [chat.messages.length, chat.pending, chatting])
 
-  function startChat() {
-    if (!message) return
+  function openChat(opening: string) {
     chat.setMessages([])
     setChatting(true)
     // A fala que abriu a conversa entra no histórico, para a IA saber do que se fala.
-    void supabase.functions.invoke('companion-chat', { body: { notes: [{ role: 'companion', text: message.text }] } })
+    void supabase.functions.invoke('companion-chat', { body: { notes: [{ role: 'companion', text: opening }] } })
   }
+
+  function startChat() {
+    if (message) openChat(message.text)
+  }
+
+  // Toque na cabeça do companheiro no card: ele entra (ou, se já está na tela,
+  // abre a conversa ali mesmo). Na tela dele, só leva ao campo da conversa.
+  const companionCall = useUiStore((s) => s.companionCall)
+  const handledCall = useRef(companionCall)
+  useEffect(() => {
+    if (companionCall === handledCall.current) return
+    handledCall.current = companionCall
+    if (onCompanionPage) {
+      document.querySelector<HTMLTextAreaElement>('[data-companion-chat] textarea')?.focus()
+      return
+    }
+    const canChat = !!profile?.aiChat
+    if (message) {
+      if (canChat && !chatting) openChat(message.text)
+      return
+    }
+    const next = callMessage(firstName, canChat)
+    show(next)
+    if (canChat && !blocked) openChat(next.text)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [companionCall])
 
   function handleAction(action: CompanionAction) {
     if (action.kind === 'chests') {

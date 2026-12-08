@@ -22,6 +22,7 @@ import { chestArt } from '@/lib/gameItemArt'
 import { CHEST_LABELS, paletteVeil, type ItemRarity } from '@/lib/gameShop'
 import { cn } from '@/lib/utils'
 import { useGameStore } from '@/store/gameStore'
+import { useUiStore } from '@/store/uiStore'
 
 // Tudo o que é visual do modo game mora neste módulo, carregado sob demanda
 // (ver ./index.tsx): quem não ativou o modo nunca baixa este código.
@@ -68,7 +69,14 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
   const coins = useGameStore((s) => s.profile?.coins ?? 0)
   const streakState = useGameStore((s) => s.profile?.streak)
   const navigate = useNavigate()
+  const callCompanion = useUiStore((s) => s.callCompanion)
   const progress = levelProgress(xp)
+  // O card todo leva à tela do game; os botões dentro dele (loja, conquistas,
+  // água, a cabeça do companheiro) fazem o que é deles.
+  const openGame = (event: React.MouseEvent) => {
+    if ((event.target as HTMLElement).closest('button, a')) return
+    navigate('/companion')
+  }
   const streak = streakState ? liveStreak(streakState, dateKey(new Date())) : null
 
   if (variant === 'sidebar' && collapsed) {
@@ -81,13 +89,14 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
     )
   }
 
-  // O companheiro em miniatura leva à tela dele.
+  // A cabeça do companheiro chama ele para conversar, na mesma tela.
   const companionButton = (
     <button
       type="button"
-      onClick={() => navigate('/companion')}
-      aria-label="Abrir companheiro"
-      title="Abrir companheiro"
+      onClick={callCompanion}
+      aria-label="Chamar o companheiro para conversar"
+      title="Conversar com o companheiro"
+      data-companion-call
       className="-my-2 -mr-1 shrink-0 rounded-lg outline-none transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-accent"
     >
       <CompanionSprite model={avatar} anim="idle" accessory={accessory} equipment={equipment} scale={variant === 'card' ? 2 : variant === 'sidebar' ? 3 : 1.5} portrait />
@@ -126,7 +135,7 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
   // identidade, barra, XP e, por último, sequência, moedas e água.
   if (variant === 'sidebar') {
     return (
-      <div className="mb-2 flex flex-col gap-2 rounded-xl bg-surface px-3 pb-2.5 pt-2.5">
+      <div onClick={openGame} className="mb-2 flex cursor-pointer flex-col gap-2 rounded-xl bg-surface px-3 pb-2.5 pt-2.5">
         <div className="flex items-center gap-2.5">
           <LevelBadge level={progress.level} size="sm" />
           <p className="min-w-0 flex-1 truncate text-sm font-bold text-text">{progress.name}</p>
@@ -149,7 +158,7 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
   }
 
   const body = (
-    <div className={cn('flex flex-col', variant === 'card' ? 'gap-3.5' : 'gap-2.5')}>
+    <div onClick={openGame} className={cn('flex cursor-pointer flex-col', variant === 'card' ? 'gap-3.5' : 'gap-2.5')}>
       <div className="flex items-center gap-2.5">
         <LevelBadge level={progress.level} size={variant === 'card' ? 'md' : 'sm'} />
         <div className="min-w-0 flex-1">

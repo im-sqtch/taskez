@@ -17,7 +17,8 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY') ?? ''
-// Trava de segurança: a cota grátis do Gemini é por projeto.
+// Trava de segurança: a cota grátis do Gemini é por projeto. Contas em
+// game_ai_unlimited (o dono) não têm limite.
 const MAX_PER_DAY = 200
 
 const corsHeaders = {
@@ -82,9 +83,10 @@ Deno.serve(async (req) => {
     return json({ messages: saved ?? [] })
   }
 
+  const { data: unlimited } = await admin.from('game_ai_unlimited').select('user_id').eq('user_id', userId).maybeSingle()
   const since = new Date(Date.now() - 86_400_000).toISOString()
   const { count } = await admin.from('game_companion_chat').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('role', 'user').gte('created_at', since)
-  if ((count ?? 0) >= MAX_PER_DAY) return json({ error: 'limit' }, 429)
+  if (!unlimited && (count ?? 0) >= MAX_PER_DAY) return json({ error: 'limit' }, 429)
 
   if (transcribing) {
     try {

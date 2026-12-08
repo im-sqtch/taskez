@@ -29,6 +29,9 @@ interface UiState {
   closeNotifications: () => void
   toggleDesktopNotifications: () => void
   closeDesktopNotifications: () => void
+  // Toque na cabeça do companheiro (card do modo game): ele entra para conversar.
+  companionCall: number
+  callCompanion: () => void
 }
 
 export const useUiStore = create<UiState>((set) => ({
@@ -42,6 +45,8 @@ export const useUiStore = create<UiState>((set) => ({
   openWorkspaceSwitcher: () => set({ workspaceSwitcherOpen: true }),
   closeWorkspaceSwitcher: () => set({ workspaceSwitcherOpen: false }),
   desktopNotificationsOpen: false,
+  companionCall: 0,
+  callCompanion: () => set((s) => ({ companionCall: s.companionCall + 1 })),
   quickCreateDueDate: undefined,
   setQuickCreateDueDate: (date) => set({ quickCreateDueDate: date }),
   openQuickCreate: () => set({ quickCreateOpen: true }),

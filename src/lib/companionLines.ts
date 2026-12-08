@@ -32,7 +32,7 @@ export type CompanionMood = 'idle' | 'celebrate' | 'sleep'
 
 export interface CompanionMessage {
   // Identifica o tipo de fala (para não repetir e para os testes).
-  topic: 'greeting' | 'overdue' | 'suggestion' | 'allDone' | 'xp' | 'levelUp' | 'weekly' | 'tip' | 'achievement' | 'streak' | 'chest' | 'water'
+  topic: 'greeting' | 'overdue' | 'suggestion' | 'allDone' | 'xp' | 'levelUp' | 'weekly' | 'tip' | 'achievement' | 'streak' | 'chest' | 'water' | 'call'
   mood: CompanionMood
   text: string
   actions: CompanionAction[]
@@ -313,4 +313,10 @@ export function chestMessage(rarity: string): CompanionMessage {
 export function waterReminderMessage(cups: number, goal: number, seed: number): CompanionMessage {
   const text = say('water', { copos: `${cups} de ${plural(goal, 'copo', 'copos')}` }, seed)
   return { topic: 'water', mood: 'idle', text, actions: [{ kind: 'drink', label: 'Bebi um copo' }] }
+}
+
+// Chamado pela cabeça no card: entra para conversar.
+export function callMessage(firstName: string, canChat: boolean): CompanionMessage {
+  const hello = `Oi${firstName ? `, ${firstName}` : ''}!`
+  return { topic: 'call', mood: 'idle', text: canChat ? `${hello} Quer conversar? Pode falar.` : `${hello} Estou por aqui.`, actions: [] }
 }
