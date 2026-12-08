@@ -26,13 +26,15 @@ interface CompanionSpriteProps {
   scale?: number
   // Mostra só a cabeça (chapéu e rosto), recortada.
   portrait?: boolean
+  // Para onde olha ao andar (os passos foram desenhados virados para a direita).
+  facing?: 'left' | 'right'
   className?: string
 }
 
 // Linhas da grade antiga que cobrem chapéu e rosto.
 const GRID_HEAD_ROWS = 14
 
-export function CompanionSprite({ model, anim, accessory, equipment, scale = 3, portrait = false, className }: CompanionSpriteProps) {
+export function CompanionSprite({ model, anim, accessory, equipment, scale = 3, portrait = false, facing = 'left', className }: CompanionSpriteProps) {
   const reduceMotion = useReducedMotion()
   const [frame, setFrame] = useState(0)
 
@@ -76,7 +78,7 @@ export function CompanionSprite({ model, anim, accessory, equipment, scale = 3, 
   if (art) {
     // No retrato só a cabeça aparece: fica parado (respira e pisca), já que as
     // outras poses mudam a cabeça de lugar.
-    const sprite = <ArtSprite model={model} anim={portrait ? 'idle' : anim} frame={shown} scale={scale} className={portrait ? undefined : className} />
+    const sprite = <ArtSprite model={model} anim={portrait ? 'idle' : anim} frame={shown} scale={scale} facing={facing} className={portrait ? undefined : className} />
     if (!portrait) return sprite
     const zoom = scale / ART_PER_GRID_PIXEL
     const head = companionArtHead(model)
@@ -111,8 +113,9 @@ export function CompanionSprite({ model, anim, accessory, equipment, scale = 3, 
 
 // Companheiro detalhado (imagens). Todos os quadros ficam montados, só o atual
 // visível: assim a troca de quadro não pisca esperando a imagem carregar.
-function ArtSprite({ model, anim, frame, scale, className }: { model: CompanionModel; anim: CompanionAnim; frame: number; scale: number; className?: string }) {
-  const current = companionArtFrame(model, anim, frame)!
+function ArtSprite({ model, anim, frame, scale, facing, className }: { model: CompanionModel; anim: CompanionAnim; frame: number; scale: number; facing: 'left' | 'right'; className?: string }) {
+  const art = companionArtFrame(model, anim, frame)!
+  const current = { ...art, flip: art.flip && facing === 'left' }
   const zoom = scale / ART_PER_GRID_PIXEL
   const width = companionArtWidth(model) * zoom
   const height = ART_HEIGHT * zoom

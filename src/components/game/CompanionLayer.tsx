@@ -91,6 +91,8 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
 
   const [message, setMessage] = useState<CompanionMessage | null>(null)
   const [walking, setWalking] = useState(false)
+  // Indo embora: anda para a direita, de frente para onde vai (e não de ré).
+  const [exiting, setExiting] = useState(false)
   const [snoozing, setSnoozing] = useState(false)
   const [hovered, setHovered] = useState(false)
   const pending = useRef<CompanionMessage | null>(null)
@@ -138,6 +140,7 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
       const memory = readMemory(memoryKey)
       remember({ lastShownAt: Date.now(), day: today, shownToday: (memory.day === today ? memory.shownToday ?? 0 : 0) + 1 })
       setSnoozing(false)
+      setExiting(false)
       setWalking(!reduceMotion && !message)
       setMessage(next)
       if (profile?.soundEnabled) playChirp()
@@ -152,6 +155,7 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
 
   const leave = useCallback(() => {
     setSnoozing(false)
+    setExiting(true)
     setWalking(!reduceMotion)
     // Deixa o quadro de "andando" ser desenhado antes de sair de cena.
     window.setTimeout(() => setMessage(null), 30)
@@ -330,7 +334,7 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
             title="Abrir companheiro"
             className="rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <CompanionSprite model={model} anim={anim} accessory={profile?.accessory} equipment={profile?.equipment} scale={3} />
+            <CompanionSprite model={model} anim={anim} accessory={profile?.accessory} equipment={profile?.equipment} scale={3} facing={exiting ? 'right' : 'left'} />
           </button>
         </motion.div>
       )}
