@@ -180,13 +180,13 @@ export function CompanionChat() {
               key={item.id}
               data-chat-role="user"
               data-tail="right"
-              className="speech-bubble mr-2 max-w-[80%] self-end whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm text-white"
-              style={{ '--bubble-bg': 'var(--color-accent)', '--bubble-border': 'var(--color-accent)' } as React.CSSProperties}
+              className="speech-bubble mr-2 max-w-[80%] self-end whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm"
+              style={{ '--bubble-bg': '#cfe8ff', '--bubble-border': '#a9d3f5' } as React.CSSProperties}
             >
               {item.text}
             </p>
           ) : (
-            <div key={item.id} className="flex max-w-[88%] items-start gap-3 self-start">
+            <div key={item.id} className="flex max-w-full items-start gap-3 self-start sm:max-w-[88%]">
               <CompanionSprite model={model} anim="idle" scale={2.4} portrait className="shrink-0" />
               <p data-chat-role="companion" data-tail="left" className="speech-bubble whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm text-text">
                 {item.text}

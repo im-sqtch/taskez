@@ -1476,8 +1476,13 @@ button {
    quem fala. data-tail diz o lado do rabinho; --tail-at, a posição.
    ============================================================ */
 .speech-bubble {
-  --bubble-bg: var(--color-surface);
-  --bubble-border: var(--color-border);
+  /* Sempre branco com texto escuro, em qualquer tema. */
+  --bubble-bg: #ffffff;
+  --bubble-border: #d5dbe3;
+  --color-text: #001929;
+  --color-text-muted: #34495a;
+  --color-text-faint: #56687a;
+  color: var(--color-text);
   --bw: 1px;
   --tail: 11px;
   position: relative;
