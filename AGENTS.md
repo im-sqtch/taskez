@@ -35,8 +35,9 @@
 - Para aplicar: `supabase db push --remote`.
 
 ## Fluxo de trabalho e deploy
-- **Nunca faça push direto na `main`.** Ela é protegida: só aceita PR com as verificações do GitHub Actions passando (`.github/workflows/verificacao.yml`: lint, build, testes unitários e de navegador).
-- Trabalhe numa branch, abra PR e confira o **preview da Vercel**, que é criado automaticamente para cada branch. Atenção: o preview usa o **mesmo banco de produção**.
-- Fazer merge na `main` publica em produção.
+- **Não crie branch nem PR.** Trabalhe direto na `main`.
+- **Rode só os testes ligados à alteração que vai subir**, e não a suíte inteira. Exemplo: para a tela Tarefas, os testes de navegador que abrem essa tela (`npm run test:browser -- <nome>`) e, se houver, os unitários da lógica alterada. Rode também `npm run build` (tipos) quando mexer em TypeScript.
+- **Mostre ao usuário o que vai subir e espere a aprovação dele.** Só depois de aprovado, faça o commit e o push na `main`.
+- Fazer push na `main` publica em produção (a Vercel publica sozinha).
 - **Nunca publique pela CLI da Vercel (`vercel deploy`) código que não está commitado**, porque o GitHub fica para trás da produção.
-- Migrations entram em produção com `supabase db push --remote` e não passam pelo PR. Aplique-as só quando forem compatíveis com o código que já está publicado: colunas e tabelas novas e opcionais.
+- Migrations entram em produção com `supabase db push --remote`. Aplique-as só quando forem compatíveis com o código que já está publicado: colunas e tabelas novas e opcionais.
