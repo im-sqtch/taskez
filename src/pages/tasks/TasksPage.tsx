@@ -12,12 +12,13 @@ import { useCurrentWorkspace, useWorkspaceProjects, useWorkspaceTasks } from '@/
 import type { Task, TaskStatus } from '@/types'
 
 type ViewMode = 'list' | 'kanban'
-type FilterMode = 'all' | 'today' | 'overdue' | 'done'
+type FilterMode = 'all' | 'today' | 'overdue' | 'nodate' | 'done'
 
 const filters: { value: FilterMode; label: string }[] = [
   { value: 'all', label: 'Todas' },
   { value: 'today', label: 'Hoje' },
   { value: 'overdue', label: 'Atrasadas' },
+  { value: 'nodate', label: 'Sem prazo' },
   { value: 'done', label: 'Concluídas' },
 ]
 
@@ -88,6 +89,7 @@ export function TasksPage({ selectedId }: { selectedId?: string } = {}) {
         if (!t.dueDate || t.status === 'done') return false
         return dueDateToLocalDate(t.dueDate) < today
       }
+      if (filter === 'nodate') return !t.dueDate
       if (filter === 'done') return t.status === 'done'
       return true
     })
