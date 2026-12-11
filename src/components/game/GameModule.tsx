@@ -36,7 +36,7 @@ const PIXEL_FRAME = [
   '0 9px 0 0 rgb(0 0 0 / 0.25)',
 ].join(', ')
 
-const NOTCHED = 'polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px))'
+export const NOTCHED = 'polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px))'
 
 export function LevelBadge({ level, size = 'md' }: { level: number; size?: 'sm' | 'md' }) {
   const tier = levelTier(level)
@@ -57,7 +57,9 @@ export function LevelBadge({ level, size = 'md' }: { level: number; size?: 'sm' 
 }
 
 interface GameHudProps {
-  variant: 'card' | 'compact' | 'sidebar'
+  // lobby: placa do jogador na própria tela do companheiro (sem a cabeça
+  // dele e sem levar de volta à mesma tela).
+  variant: 'card' | 'compact' | 'sidebar' | 'lobby'
   collapsed?: boolean
 }
 
@@ -74,7 +76,7 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
   // O card todo leva à tela do game; os botões dentro dele (loja, conquistas,
   // água, a cabeça do companheiro) fazem o que é deles.
   const openGame = (event: React.MouseEvent) => {
-    if ((event.target as HTMLElement).closest('button, a')) return
+    if (variant === 'lobby' || (event.target as HTMLElement).closest('button, a')) return
     navigate('/companion')
   }
   const streak = streakState ? liveStreak(streakState, dateKey(new Date())) : null
@@ -157,26 +159,27 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
     )
   }
 
+  const big = variant === 'card' || variant === 'lobby'
   const body = (
-    <div onClick={openGame} className={cn('flex cursor-pointer flex-col', variant === 'card' ? 'gap-3.5' : 'gap-2.5')}>
+    <div onClick={openGame} className={cn('flex flex-col', variant !== 'lobby' && 'cursor-pointer', big ? 'gap-3.5' : 'gap-2.5')}>
       <div className="flex items-center gap-2.5">
-        <LevelBadge level={progress.level} size={variant === 'card' ? 'md' : 'sm'} />
+        <LevelBadge level={progress.level} size={big ? 'md' : 'sm'} />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
-            <p className={cn('truncate font-bold text-text', variant === 'card' ? 'text-[16px]' : 'text-sm')}>{progress.name}</p>
+            <p className={cn('truncate font-bold text-text', big ? 'text-[16px]' : 'text-sm')}>{progress.name}</p>
             {streakButton}
             <WaterChip />
           </div>
           <div className="flex items-center gap-1.5">
             <p className="min-w-0 truncate text-[11px] font-medium text-text-faint">
-              {variant === 'card' ? `${xp} XP · faltam ${progress.toNext} para o nível ${progress.level + 1}` : `${xp} XP · faltam ${progress.toNext}`}
+              {big ? `${xp} XP · faltam ${progress.toNext} para o nível ${progress.level + 1}` : `${xp} XP · faltam ${progress.toNext}`}
             </p>
-            {coinsButton}
+            {variant !== 'lobby' && coinsButton}
           </div>
         </div>
-        {companionButton}
+        {variant !== 'lobby' && companionButton}
       </div>
-      <LiquidXpBar xp={xp} size={variant === 'card' ? 'md' : 'sm'} />
+      <LiquidXpBar xp={xp} size={big ? 'md' : 'sm'} />
     </div>
   )
 

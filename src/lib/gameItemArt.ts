@@ -314,6 +314,26 @@ export const COIN_ART: PixelArt = {
   palette: { o: '#6b2412', h: '#fff6dc', y: '#f5c542', Y: '#fff06a', d: '#e0963a', t: '#a8581a', s: '#c97a2a' },
 }
 
+// Medalha com fita: atalho das conquistas no lobby do companheiro.
+export const MEDAL_ART: PixelArt = {
+  rows: [
+    'oRRRo.oBBBo',
+    '.oRRRoBBBo.',
+    '..oRRBBBo..',
+    '...ooooo...',
+    '..oyyyyyo..',
+    '.oyYyyyddo.',
+    'oyYyytyydyo',
+    'oyyyttyydyo',
+    'oyyyytyydyo',
+    'oyyyytyydyo',
+    '.oyytttydo.',
+    '..oyyyyyo..',
+    '...ooooo...',
+  ],
+  palette: { o: '#6b2412', y: '#f5c542', Y: '#fff06a', d: '#e0963a', t: '#a8581a', R: '#d94a4a', B: '#3c8fe0' },
+}
+
 // Fita cassete das músicas do modo foco, na cor da raridade.
 const CASSETTE_COLORS: Record<string, string> = { common: '#8a96a8', rare: '#3c8fe0', mystic: '#9b6cff' }
 

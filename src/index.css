@@ -1042,6 +1042,11 @@ button {
   box-shadow: 0 3px 0 0 var(--color-game-ink), inset 0 -3px 0 0 var(--color-accent-deep);
 }
 
+/* Botões do menu do lobby (tela do companheiro): moldura de tinta. */
+[data-theme='game'] .ui-lobby-frame {
+  background-color: var(--color-game-ink);
+}
+
 /* Sheets, diálogos e menus: moldura de tinta e sombra dura. */
 [data-theme='game'] .ui-sheet {
   border: 2px solid var(--color-game-ink);
