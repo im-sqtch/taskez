@@ -145,7 +145,7 @@ export function TasksPage({ selectedId }: { selectedId?: string } = {}) {
             )}
           >
             {f.label}
-            {filter === f.value && <span className="ml-1.5 opacity-80">{filtered.length}</span>}
+            {filter === f.value && <span aria-hidden="true" className="ml-1.5 opacity-80">{filtered.length}</span>}
           </button>
         ))}
       </div>
