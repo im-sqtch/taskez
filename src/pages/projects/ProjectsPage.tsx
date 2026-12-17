@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { FolderKanban, MoreHorizontal, Plus, SlidersHorizontal, Upload } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ProjectFormSheet } from '@/components/projects/ProjectFormSheet'
 import { ProjectCardContent } from '@/components/projects/ProjectCardContent'
@@ -34,19 +34,9 @@ export function ProjectsPage({ selectedId }: { selectedId?: string } = {}) {
   const [formOpen, setFormOpen] = useState(false)
   const [reorderOpen, setReorderOpen] = useState(false)
   const [isDesktop, setIsDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches)
-  const [cardLayoutEnabled, setCardLayoutEnabled] = useState(false)
   const navigate = useNavigate()
-  const listRef = useRef<HTMLDivElement>(null)
 
-  const filtered = useMemo(() => {
-    const list = projects.filter((p) => p.status === filter)
-    const selectedIndex = selectedId ? list.findIndex((p) => p.id === selectedId) : -1
-    if (selectedIndex <= 0) return list
-    const reordered = [...list]
-    const [selected] = reordered.splice(selectedIndex, 1)
-    reordered.unshift(selected)
-    return reordered
-  }, [projects, filter, selectedId])
+  const filtered = useMemo(() => projects.filter((p) => p.status === filter), [projects, filter])
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(min-width: 1024px)')
@@ -54,25 +44,6 @@ export function ProjectsPage({ selectedId }: { selectedId?: string } = {}) {
     mediaQuery.addEventListener('change', updateViewport)
     return () => mediaQuery.removeEventListener('change', updateViewport)
   }, [])
-
-  // A projeção de layout do Framer Motion tenta compensar a posição dos cards
-  // enquanto o AppShell ainda move a página no eixo Y, fazendo-os parecer andar
-  // no sentido contrário. Ela só é necessária depois da entrada, para animar a
-  // reordenação do projeto selecionado no desktop.
-  useEffect(() => {
-    if (!isDesktop) return
-    const timer = window.setTimeout(() => setCardLayoutEnabled(true), 240)
-    return () => window.clearTimeout(timer)
-  }, [isDesktop])
-
-  // No desktop, escolher um projeto reordena a lista (ele vai pro topo).
-  // Rola a tela pro topo junto, pra o usuário acompanhar o item que "subiu"
-  // em vez de a mudança acontecer fora da área visível.
-  useEffect(() => {
-    if (!selectedId) return
-    if (!isDesktop) return
-    listRef.current?.closest('[data-scroll-pane]')?.scrollTo({ top: 0, behavior: 'smooth' })
-  }, [selectedId, isDesktop])
 
   function progressFor(projectId: string) {
     const projectTasks = tasks.filter((t) => t.projectId === projectId)
@@ -90,7 +61,7 @@ export function ProjectsPage({ selectedId }: { selectedId?: string } = {}) {
   }
 
   return (
-    <div ref={listRef} className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <div className="sticky top-0 z-20 -mb-4 flex flex-col gap-5 bg-base pb-4">
       <header className="flex items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+16px)]">
         <div className="min-w-0">
@@ -173,9 +144,6 @@ export function ProjectsPage({ selectedId }: { selectedId?: string } = {}) {
               return (
                 <motion.button
                   key={p.id}
-                  layout={isDesktop && cardLayoutEnabled}
-                  layoutId={isDesktop && cardLayoutEnabled ? p.id : undefined}
-                  transition={{ type: 'spring', stiffness: 500, damping: 40, mass: 0.8 }}
                   // No desktop, o AppShell já anima a página inteira no eixo Y.
                   // Um segundo deslocamento vertical no card competia com essa
                   // direção ao entrar em Projetos. No mobile ele continua útil
