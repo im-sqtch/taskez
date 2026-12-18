@@ -92,6 +92,14 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
   const navigate = useNavigate()
   const runAction = useCompanionAction()
   const reduceMotion = useReducedMotion()
+  // No computador o companheiro aparece 50% maior; no celular fica como está.
+  const [isDesktop, setIsDesktop] = useState(() => window.matchMedia('(min-width: 1024px)').matches)
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(min-width: 1024px)')
+    const update = () => setIsDesktop(mediaQuery.matches)
+    mediaQuery.addEventListener('change', update)
+    return () => mediaQuery.removeEventListener('change', update)
+  }, [])
 
   const [message, setMessage] = useState<CompanionMessage | null>(null)
   const [walking, setWalking] = useState(false)
@@ -365,9 +373,9 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
         <motion.div
           key="companion"
           className="fixed bottom-[calc(env(safe-area-inset-bottom)+92px)] right-3 z-[45] flex flex-col items-end lg:bottom-6 lg:right-6"
-          initial={reduceMotion ? { opacity: 0 } : { x: 160 }}
+          initial={reduceMotion ? { opacity: 0 } : { x: isDesktop ? 260 : 160 }}
           animate={reduceMotion ? { opacity: 1 } : { x: 0 }}
-          exit={reduceMotion ? { opacity: 0 } : { x: 180 }}
+          exit={reduceMotion ? { opacity: 0 } : { x: isDesktop ? 280 : 180 }}
           transition={{ duration: reduceMotion ? 0.2 : 1.1, ease: 'linear' }}
           onAnimationComplete={() => setWalking(false)}
           onPointerEnter={() => setHovered(true)}
@@ -410,7 +418,7 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
             title="Abrir companheiro"
             className="rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <CompanionSprite model={model} anim={anim} accessory={profile?.accessory} equipment={profile?.equipment} scale={3} facing={exiting ? 'right' : 'left'} />
+            <CompanionSprite model={model} anim={anim} accessory={profile?.accessory} equipment={profile?.equipment} scale={isDesktop ? 4.5 : 3} facing={exiting ? 'right' : 'left'} />
           </button>
         </motion.div>
       )}
