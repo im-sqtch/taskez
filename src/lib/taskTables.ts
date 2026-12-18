@@ -1,4 +1,5 @@
 import type { TableCellValue, TableColumn, TableColumnType, TableSelectOption, TaskTable } from '@/types'
+import { parseStoredLink } from './textLinks.ts'
 
 // Lógica pura das tabelas das tarefas: tipos de coluna, formatação dos valores,
 // texto copiado e conversão ao trocar o tipo de uma coluna.
@@ -162,6 +163,9 @@ export function cellTexts(column: TableColumn, value: TableCellValue | undefined
       return [formatDateKey(asText(value))]
     case 'checkbox':
       return CHECKBOX_LABELS[asText(value)] ? [CHECKBOX_LABELS[asText(value)]!] : []
+    case 'link':
+      // O link pode ter nome (`[Nome](url)`); copiar e converter usam a URL.
+      return [parseStoredLink(asText(value)).url]
     default:
       return [asText(value)]
   }
@@ -198,6 +202,10 @@ function sortKey(column: TableColumn, value: TableCellValue | undefined, lookup:
     }
     case 'checkbox':
       return asText(value) === 'done' ? 0 : asText(value) === 'failed' ? 1 : null
+    case 'link': {
+      const link = parseStoredLink(asText(value))
+      return link.label ?? link.url
+    }
     default:
       return cellText(column, value, lookup) || null
   }

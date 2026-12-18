@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { CompletionButton } from '@/components/tasks/CompletionButton'
-import { Check, Circle, CircleCheck, CircleX, Copy, ExternalLink, Paperclip, Plus, Upload, X } from 'lucide-react'
+import { Check, Circle, CircleCheck, CircleX, Copy, ExternalLink, Paperclip, Pencil, Plus, Upload, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { cellMoveFor, moveFromCell } from '@/lib/tableKeyboard'
 import { FilePreviewDialog } from '@/components/files/FilePreviewDialog'
@@ -11,6 +11,7 @@ import { DatePickerSheet } from '@/components/ui/DatePickerSheet'
 import { DropdownMenu } from '@/components/ui/DropdownMenu'
 import { Sheet } from '@/components/ui/Sheet'
 import { uploadTaskFile } from '@/lib/taskAttachments'
+import { formatStoredLink, parseStoredLink } from '@/lib/textLinks'
 import {
   CHECKBOX_LABELS, asList, checkboxState, checkboxValue, asText, columnType, formatDateKey, formatNumber, nextCheckbox, numberDraft, parseNumber, toHref, withOption,
 } from '@/lib/taskTables'
@@ -220,7 +221,7 @@ export function TableCell({ column, value, context, onChange, wrap }: TableCellP
         </CompletionButton>
       )
     case 'link':
-      return <TextCell value={text} label={label} link wrap={wrap} onChange={onChange} />
+      return <LinkCell value={text} label={label} wrap={wrap} onChange={onChange} />
     default:
       return <TextCell value={text} label={label} wrap={wrap} onChange={onChange} />
   }
@@ -228,62 +229,106 @@ export function TableCell({ column, value, context, onChange, wrap }: TableCellP
 
 const inlineInputClass = 'block w-full min-w-0 bg-transparent p-0 text-sm leading-5 text-text outline-none placeholder:text-text-faint'
 
-// Texto e link: mostra o valor; ao clicar, vira campo de digitação no mesmo
-// lugar. No texto, Shift+Enter pula linha e Enter conclui.
+// Texto: mostra o valor; ao clicar, vira campo de digitação no mesmo lugar.
+// Shift+Enter pula linha e Enter conclui.
 // Enquanto edita, o texto fica só no rascunho local e é salvo ao concluir
 // (ver DraftInput): salvar a cada tecla fazia letras sumirem e a célula piscar.
-function TextCell({ value, label, link, wrap, onChange }: { value: string; label: string; link?: boolean; wrap: boolean; onChange: (value: string) => void }) {
+function TextCell({ value, label, wrap, onChange }: { value: string; label: string; wrap: boolean; onChange: (value: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
-  const editing = draft !== null
   function commit() {
     if (draft !== null && draft !== value) onChange(draft)
     setDraft(null)
   }
-  const setEditing = (on: boolean) => (on ? setDraft(value) : commit())
-  if (editing && link) {
+  if (draft !== null) return <TextAreaCell value={draft} label={label} onChange={setDraft} onDone={commit} />
+  return (
+    <div className="flex min-h-5 min-w-0 items-center gap-1">
+      <button
+        type="button"
+        data-cell-edit
+        onClick={() => setDraft(value)}
+        aria-label={`Editar ${label}${value ? `: ${value}` : ''}`}
+        className={cn(
+          'block min-h-5 min-w-0 flex-1 text-left text-sm leading-5 text-text outline-none focus-visible:outline-2 focus-visible:outline-accent',
+          wrap ? 'whitespace-pre-wrap break-words' : 'truncate',
+        )}
+      >
+        {value}
+      </button>
+    </div>
+  )
+}
+
+// Link: o valor fica salvo como `[Nome](url)` ou só a URL (ver textLinks).
+// Clicar no valor edita a URL; o lápis dá ou troca o nome mostrado.
+function LinkCell({ value, label, wrap, onChange }: { value: string; label: string; wrap: boolean; onChange: (value: string) => void }) {
+  const link = parseStoredLink(value)
+  const [editing, setEditing] = useState<{ field: 'url' | 'name'; draft: string } | null>(null)
+  function commit() {
+    if (!editing) return
+    const draft = editing.draft.trim()
+    const next = editing.field === 'url'
+      ? (draft ? formatStoredLink(draft, link.label ?? '') : '')
+      : formatStoredLink(link.url, draft)
+    if (next !== value) onChange(next)
+    setEditing(null)
+  }
+  if (editing) {
+    const isUrl = editing.field === 'url'
     return (
       <input
         autoFocus
-        type="url"
-        inputMode="url"
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
+        type={isUrl ? 'url' : 'text'}
+        inputMode={isUrl ? 'url' : 'text'}
+        value={editing.draft}
+        onChange={(event) => setEditing({ ...editing, draft: event.target.value })}
         onBlur={commit}
         onKeyDown={(event) => {
           const move = cellMoveFor(event)
           if (move || event.key === 'Escape') {
             event.preventDefault()
             const input = event.currentTarget
+            if (event.key === 'Escape') setEditing(null)
             if (move) moveFromCell(input, move)
             input.blur()
           }
         }}
-        placeholder="https://"
-        aria-label={`${label}, linha`}
+        placeholder={isUrl ? 'https://' : 'Nome do link'}
+        aria-label={isUrl ? `${label}, linha` : `Nome do link, ${label}`}
         className={inlineInputClass}
       />
     )
   }
-  if (editing) return <TextAreaCell value={draft} label={label} onChange={setDraft} onDone={commit} />
+  const shown = link.label ?? link.url
   return (
-    <div className="flex min-h-5 min-w-0 items-center gap-1">
+    <div className="group/link flex min-h-5 min-w-0 items-center gap-1">
       <button
         type="button"
         data-cell-edit
-        onClick={() => setEditing(true)}
-        aria-label={`Editar ${label}${value ? `: ${value}` : ''}`}
+        onClick={() => setEditing({ field: 'url', draft: link.url })}
+        aria-label={`Editar ${label}${value ? `: ${link.url}` : ''}`}
+        title={link.label ? link.url : undefined}
         className={cn(
-          'block min-h-5 min-w-0 flex-1 text-left text-sm leading-5 outline-none focus-visible:outline-2 focus-visible:outline-accent',
-          link ? 'text-accent' : 'text-text',
-          wrap ? (link ? 'break-all' : 'whitespace-pre-wrap break-words') : 'truncate',
+          'block min-h-5 min-w-0 flex-1 text-left text-sm leading-5 text-accent outline-none focus-visible:outline-2 focus-visible:outline-accent',
+          wrap ? (link.label ? 'break-words' : 'break-all') : 'truncate',
         )}
       >
-        {value}
+        {shown}
       </button>
-      {link && value && (
-        <a href={toHref(value)} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${value}`} title="Abrir link" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-text-faint hover:text-accent">
-          <ExternalLink size={13} />
-        </a>
+      {value && (
+        <>
+          <button
+            type="button"
+            onClick={() => setEditing({ field: 'name', draft: link.label ?? '' })}
+            aria-label={link.label ? `Renomear link ${link.label}` : 'Dar nome ao link'}
+            title="Renomear link"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-text-faint opacity-0 hover:text-accent focus-visible:opacity-100 group-hover/link:opacity-100 [@media(hover:none)]:opacity-100"
+          >
+            <Pencil size={12} />
+          </button>
+          <a href={toHref(link.url)} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${link.url}`} title="Abrir link" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-text-faint hover:text-accent">
+            <ExternalLink size={13} />
+          </a>
+        </>
       )}
     </div>
   )

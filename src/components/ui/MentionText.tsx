@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { parseMentions } from '@/lib/mentions'
+import { splitTextLinks, toLinkHref } from '@/lib/textLinks'
 import type { MentionEntity } from '@/lib/mentions'
 import { useMentionEntities } from '@/components/ui/useMentionAutocomplete'
 
@@ -12,9 +13,39 @@ interface MentionTextProps {
   variant?: 'default' | 'onAccent'
 }
 
-// Renderiza o texto salvo destacando as menções. Não usa nenhum elemento de
-// bloco: quem chama controla o wrapper (e o `whitespace-pre-wrap`).
+// Renderiza o texto salvo destacando as menções e deixando os links clicáveis
+// (`[Nome](url)` mostra só o nome). Não usa nenhum elemento de bloco: quem chama
+// controla o wrapper (e o `whitespace-pre-wrap`).
 export function MentionText({ text, workspaceId, variant = 'default' }: MentionTextProps) {
+  return (
+    <>
+      {splitTextLinks(text).map((part, index) =>
+        part.kind === 'text' ? (
+          <MentionSegments key={index} text={part.value} workspaceId={workspaceId} variant={variant} />
+        ) : (
+          <a
+            key={index}
+            href={toLinkHref(part.url)}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={part.url}
+            // Linhas e cards em volta costumam abrir algo ao clicar.
+            onClick={(event) => event.stopPropagation()}
+            className={cn(
+              'underline underline-offset-2',
+              part.label ? 'break-words' : 'break-all',
+              variant === 'onAccent' ? 'text-white decoration-white/60' : 'text-accent decoration-accent/40 hover:decoration-accent',
+            )}
+          >
+            {part.label ?? part.url}
+          </a>
+        ),
+      )}
+    </>
+  )
+}
+
+function MentionSegments({ text, workspaceId, variant = 'default' }: MentionTextProps) {
   const entities = useMentionEntities(workspaceId)
   const navigate = useNavigate()
   const segments = parseMentions(text, entities)

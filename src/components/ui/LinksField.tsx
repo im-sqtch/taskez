@@ -1,9 +1,7 @@
-import { Link2, Plus, X } from 'lucide-react'
+import { Link2, Plus } from 'lucide-react'
 import { FieldLabel } from '@/components/ui/Input'
-
-function toHref(link: string) {
-  return /^https?:\/\//i.test(link) ? link : `https://${link}`
-}
+import { LinkRow } from '@/components/ui/LinkRow'
+import { formatStoredLink, parseStoredLink, toLinkHref } from '@/lib/textLinks'
 
 interface LinksFieldProps {
   links: string[]
@@ -33,15 +31,19 @@ export function LinksField({ links, onChange, draft, onDraftChange }: LinksField
   return (
     <div className="flex flex-col gap-2">
       <FieldLabel>Links (opcional)</FieldLabel>
-      {links.map((link, i) => (
-        <div key={i} className="flex items-center gap-2 rounded-xl bg-surface px-3.5 py-2.5">
-          <Link2 size={14} className="shrink-0 text-text-faint" />
-          <span className="min-w-0 flex-1 truncate text-sm text-text">{link}</span>
-          <button onClick={() => remove(i)} className="shrink-0 text-text-faint hover:text-danger" aria-label="Remover link">
-            <X size={15} />
-          </button>
-        </div>
-      ))}
+      {links.map((link, i) => {
+        // Cada link fica salvo como `[Nome](url)` ou só a URL (ver textLinks).
+        const { url, label } = parseStoredLink(link)
+        return (
+          <LinkRow
+            key={i}
+            url={url}
+            label={label}
+            onRename={(name) => onChange(links.map((item, j) => (j === i ? formatStoredLink(url, name) : item)))}
+            onRemove={() => remove(i)}
+          />
+        )
+      })}
       <div className="flex gap-2">
         <input
           value={draft}
@@ -78,18 +80,22 @@ export function LinksList({ links }: { links: string[] }) {
   if (links.length === 0) return null
   return (
     <div className="flex flex-col gap-1.5">
-      {links.map((link, i) => (
-        <a
-          key={i}
-          href={toHref(link)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 text-sm text-accent hover:underline"
-        >
-          <Link2 size={14} className="shrink-0" />
-          <span className="min-w-0 flex-1 truncate">{link}</span>
-        </a>
-      ))}
+      {links.map((link, i) => {
+        const { url, label } = parseStoredLink(link)
+        return (
+          <a
+            key={i}
+            href={toLinkHref(url)}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={url}
+            className="flex items-center gap-2 text-sm text-accent hover:underline"
+          >
+            <Link2 size={14} className="shrink-0" />
+            <span className="min-w-0 flex-1 truncate">{label ?? url}</span>
+          </a>
+        )
+      })}
     </div>
   )
 }
