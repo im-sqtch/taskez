@@ -140,14 +140,14 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
       <div onClick={openGame} className="mb-2 flex cursor-pointer flex-col gap-1.5 rounded-xl bg-surface px-3 pb-2 pt-2">
         <div className="flex items-center gap-2.5">
           <LevelBadge level={progress.level} size="sm" />
-          <p className="min-w-0 flex-1 truncate text-sm font-bold text-text">{progress.name}</p>
+          <p title={progress.name} className="min-w-0 flex-1 truncate text-sm font-bold text-text">{progress.name}</p>
           {companionButton}
         </div>
         <div className="flex flex-col gap-1">
           <LiquidXpBar xp={xp} size="sm" />
           <div className="flex items-center justify-between text-[11px] font-medium text-text-faint">
             <span>{xp} XP</span>
-            <span>faltam {progress.toNext}</span>
+            <span>{progress.max ? 'nível máximo' : `faltam ${progress.toNext}`}</span>
           </div>
         </div>
         <div className="flex items-center justify-between">
@@ -172,7 +172,7 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
           </div>
           <div className="flex items-center gap-1.5">
             <p className="min-w-0 truncate text-[11px] font-medium text-text-faint">
-              {big ? `${xp} XP · faltam ${progress.toNext} para o nível ${progress.level + 1}` : `${xp} XP · faltam ${progress.toNext}`}
+              {progress.max ? `${xp} XP · nível máximo` : big ? `${xp} XP · faltam ${progress.toNext} para o nível ${progress.level + 1}` : `${xp} XP · faltam ${progress.toNext}`}
             </p>
             {variant !== 'lobby' && coinsButton}
           </div>

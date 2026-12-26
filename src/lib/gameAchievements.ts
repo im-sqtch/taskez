@@ -58,6 +58,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { code: 'level_5', name: 'Explorador', description: 'Chegue ao nível 5.', category: 'level', target: 5, value: (s) => s.level },
   { code: 'level_10', name: 'Alquimista', description: 'Chegue ao nível 10.', category: 'level', target: 10, value: (s) => s.level },
   { code: 'level_20', name: 'Imortal', description: 'Chegue ao nível 20.', category: 'level', target: 20, value: (s) => s.level },
+  { code: 'level_50', name: 'Rei dos Dragões', description: 'Chegue ao nível 50.', category: 'level', target: 50, value: (s) => s.level },
+  { code: 'level_100', name: 'Absoluto', description: 'Chegue ao nível 100.', category: 'level', target: 100, value: (s) => s.level },
 ]
 
 export const CATEGORY_LABELS: Record<AchievementCategory, string> = {

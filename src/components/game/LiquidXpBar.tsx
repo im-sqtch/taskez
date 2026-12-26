@@ -246,7 +246,7 @@ export function LiquidXpBar({ xp, size = 'md', className }: LiquidXpBarProps) {
       ref={wrapperRef}
       role="progressbar"
       tabIndex={0}
-      aria-label={`Nível ${progress.level}: ${progress.into} de ${progress.span} XP`}
+      aria-label={progress.max ? `Nível ${progress.level}: nível máximo` : `Nível ${progress.level}: ${progress.into} de ${progress.span} XP`}
       aria-valuemin={0}
       aria-valuemax={progress.span}
       aria-valuenow={progress.into}
@@ -281,7 +281,7 @@ export function LiquidXpBar({ xp, size = 'md', className }: LiquidXpBarProps) {
           className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap bg-game-ink px-2.5 py-1 text-[11px] font-semibold text-game-cream"
           style={{ clipPath: 'polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px))' }}
         >
-          {progress.into} / {progress.span} XP · faltam {progress.toNext}
+          {progress.max ? 'Nível máximo' : `${progress.into} / ${progress.span} XP · faltam ${progress.toNext}`}
         </div>
       )}
     </div>

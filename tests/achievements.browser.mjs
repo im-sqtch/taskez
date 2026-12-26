@@ -51,7 +51,7 @@ try {
   await page.getByText('Hoje já contou.', { exact: false }).waitFor()
   await page.getByText('Recorde: 9 dias').waitFor()
   await page.getByText('1 congelamento').waitFor()
-  await page.getByText('2 de 25 conquistas').waitFor()
+  await page.getByText('2 de 27 conquistas').waitFor()
   assert.equal(await page.locator('[data-achievement="first_task"]').getAttribute('data-unlocked'), 'true')
   assert.equal(await page.locator('[data-achievement="tasks_10"]').getAttribute('data-unlocked'), 'false')
   await page.locator('[data-achievement="tasks_10"]').getByText('2/10').waitFor()
@@ -64,7 +64,7 @@ try {
     useGameStore.setState((s) => ({ achievements: [...s.achievements, { code: 'urgent_1', unlockedAt: new Date().toISOString() }], lastAchievement: { id: 99, code: 'urgent_1' } }))
   })
   await page.getByRole('status').filter({ hasText: 'Conquista: Apagando incêndio' }).waitFor()
-  await page.getByText('3 de 25 conquistas').waitFor()
+  await page.getByText('3 de 27 conquistas').waitFor()
   assert.equal(await page.locator('[data-achievement="urgent_1"]').getAttribute('data-unlocked'), 'true')
   console.log('PASS conquista nova aparece no topo e na lista')
 

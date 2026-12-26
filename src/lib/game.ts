@@ -6,6 +6,9 @@ import type { Priority } from '@/types'
 
 export const XP_BY_PRIORITY: Record<Priority, number> = { low: 10, medium: 25, high: 50, urgent: 100 }
 
+// Nível máximo (o mesmo de game_level_for_xp no banco).
+export const MAX_LEVEL = 100
+
 // XP para passar de `level` para `level + 1`: 100 no nível 1 e 10% a mais a cada nível.
 export function levelCost(level: number): number {
   return Math.round(100 * 1.1 ** (level - 1))
@@ -21,7 +24,7 @@ export function levelFloor(level: number): number {
 export function levelForXp(xp: number): number {
   let level = 1
   let floor = 0
-  while (floor + levelCost(level) <= xp) {
+  while (level < MAX_LEVEL && floor + levelCost(level) <= xp) {
     floor += levelCost(level)
     level++
   }
@@ -33,7 +36,7 @@ export function applyGain(xp: number, amount: number): number {
   return Math.min(xp + amount, levelFloor(levelForXp(xp) + 2) - 1)
 }
 
-// Começa aconchegante e vai ficando épico.
+// Começa aconchegante e vai ficando épico. Um nome por nível, sem repetir.
 const LEVEL_NAMES = [
   'Rascunho',
   'Aprendiz',
@@ -55,11 +58,98 @@ const LEVEL_NAMES = [
   'Lenda',
   'Mito',
   'Imortal',
+  // 21 a 30
+  'Renascido',
+  'Vidente',
+  'Oráculo',
+  'Druida Ancestral',
+  'Caçador de Relíquias',
+  'Domador de Feras',
+  'Montador de Dragões',
+  'Quebra-Feitiços',
+  'Lâmina Rúnica',
+  'Semideus',
+  // 31 a 40
+  'Andarilho das Brumas',
+  'Voz dos Ventos',
+  'Coração de Fogo',
+  'Punho de Pedra',
+  'Filho da Tempestade',
+  'Portador do Trovão',
+  'Regente das Marés',
+  'Alma de Gelo',
+  'Fúria Vulcânica',
+  'Titã',
+  // 41 a 50
+  'Colosso',
+  'Fênix',
+  'Leviatã',
+  'Quimera',
+  'Grifo Dourado',
+  'Basilisco',
+  'Behemoth',
+  'Hidra',
+  'Dragão Ancião',
+  'Rei dos Dragões',
+  // 51 a 60
+  'Sombra da Lua',
+  'Arauto da Aurora',
+  'Crepúsculo Vivo',
+  'Eclipse',
+  'Caminhante Lunar',
+  'Lança Solar',
+  'Cometa',
+  'Estrela Cadente',
+  'Chuva de Meteoros',
+  'Domador de Estrelas',
+  // 61 a 70
+  'Navegante Astral',
+  'Constelação',
+  'Supernova',
+  'Nebulosa',
+  'Pulsar',
+  'Quasar',
+  'Buraco Negro',
+  'Viajante do Vazio',
+  'Horizonte de Eventos',
+  'Soberano das Galáxias',
+  // 71 a 80
+  'Ferreiro de Mundos',
+  'Escultor de Planetas',
+  'Tecelão do Destino',
+  'Juiz das Almas',
+  'Arquiteto do Cosmos',
+  'Relojoeiro das Eras',
+  'Dobrador da Realidade',
+  'Devorador de Sóis',
+  'Sonhador de Universos',
+  'Divindade',
+  // 81 a 90
+  'Serafim',
+  'Arcanjo',
+  'Trono Celeste',
+  'Chama Sagrada',
+  'Verbo Criador',
+  'Luz Primeira',
+  'Panteão',
+  'Imperador do Olimpo',
+  'Eternidade',
+  'Primordial',
+  // 91 a 100
+  'Caos Original',
+  'Silêncio Cósmico',
+  'Paradoxo',
+  'Infinito',
+  'Além do Tempo',
+  'Origem de Tudo',
+  'Último Enigma',
+  'Onisciente',
+  'Onipotente',
+  'Absoluto',
 ]
 
 export function levelName(level: number): string {
-  if (level <= LEVEL_NAMES.length) return LEVEL_NAMES[Math.max(1, level) - 1]!
-  return `Imortal ${level - LEVEL_NAMES.length + 1}`
+  return LEVEL_NAMES[Math.min(MAX_LEVEL, Math.max(1, level)) - 1]!
 }
 
 // Cor do líquido da barra por faixa de nível.
@@ -81,11 +171,14 @@ export interface LevelProgress {
   span: number
   toNext: number
   ratio: number
+  // Nível máximo: barra cheia, sem próximo nível.
+  max: boolean
 }
 
 export function levelProgress(xp: number): LevelProgress {
   const level = levelForXp(Math.max(0, xp))
-  const into = Math.max(0, xp) - levelFloor(level)
   const span = levelCost(level)
-  return { level, name: levelName(level), tier: levelTier(level), into, span, toNext: span - into, ratio: into / span }
+  const max = level === MAX_LEVEL
+  const into = max ? span : Math.max(0, xp) - levelFloor(level)
+  return { level, name: levelName(level), tier: levelTier(level), into, span, toNext: span - into, ratio: into / span, max }
 }

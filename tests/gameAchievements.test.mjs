@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { ACHIEVEMENTS, achievementProgress, liveStreak, statsFromEvents, utcOffsetHours } from '../src/lib/gameAchievements.ts'
 
 test('o catálogo tem os mesmos códigos que o banco libera', () => {
-  const sql = readFileSync(new URL('../supabase/migrations/20261205130000_game_water.sql', import.meta.url), 'utf8')
+  const sql = readFileSync(new URL('../supabase/migrations/20261226204606_game_max_level.sql', import.meta.url), 'utf8')
   const codes = [...sql.matchAll(/\('([a-z0-9_]+)', v_/g)].map((m) => m[1])
   assert.deepEqual(ACHIEVEMENTS.map((a) => a.code).sort(), codes.sort())
   assert.equal(new Set(ACHIEVEMENTS.map((a) => a.code)).size, ACHIEVEMENTS.length)

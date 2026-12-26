@@ -295,6 +295,8 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
       if (Date.now() - (memory.xpAt ?? 0) < XP_EVERY) return
       remember({ xpAt: Date.now() })
       const progress = levelProgress(lastChange.to)
+      // No nível máximo não há "faltam X para o próximo".
+      if (progress.max) return
       show(xpMessage(gained, progress.toNext, progress.level + 1, lastChange.id))
     }
   }, [auto, memoryKey, remember, show])
