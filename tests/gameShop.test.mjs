@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { ACCESSORIES, COMPANION_MODELS } from '../src/lib/companionSprites.ts'
 import { ARMOR_STYLES, HELMET_ART, ICON_ART, SHIELD_ART, WEAPON_ART, armorIcon, cassetteArt, chestArt } from '../src/lib/gameItemArt.ts'
-import { CHEST_ODDS, GAME_ITEMS, SHOP_ITEMS, dismantleValue, equipmentPower, isSoundPack, itemByCode } from '../src/lib/gameShop.ts'
+import { CHEST_ODDS, GAME_ITEMS, SHOP_ITEMS, dismantleValue, equipmentPower, groupLoot, isSoundPack, itemByCode } from '../src/lib/gameShop.ts'
 import { FOCUS_TRACKS, GAME_FOCUS_TRACKS, availableFocusTracks, nextFocusTrack } from '../src/lib/focusMusic.ts'
 
 const dir = new URL('../supabase/migrations/', import.meta.url)
@@ -59,6 +59,12 @@ test('chances somam 100% e desmontar devolve 10%', () => {
   assert.equal(dismantleValue(itemByCode('weapon:short_sword')), 6)
   assert.equal(dismantleValue(itemByCode('weapon:rune_blade')), 150)
   assert.equal(equipmentPower({ weapon: 'weapon:short_sword', shield: 'shield:wooden', helmet: null }), 13)
+})
+
+test('itens iguais dos baús são somados, do mais raro para o mais comum', () => {
+  const loot = groupLoot(['weapon:short_sword', 'shield:wooden', 'weapon:rune_blade', 'weapon:short_sword', 'item:desconhecido', 'weapon:short_sword'])
+  assert.deepEqual(loot.map(({ item, quantity }) => [item.code, quantity]), [['weapon:rune_blade', 1], ['shield:wooden', 1], ['weapon:short_sword', 3]])
+  assert.deepEqual(groupLoot([]), [])
 })
 
 test('músicas da loja têm arquivo e só entram no foco depois de compradas', () => {

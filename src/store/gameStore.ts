@@ -76,10 +76,11 @@ interface ChestRow {
   opened_at: string | null
 }
 
-export interface ChestContents {
-  rarity: ItemRarity
+// O que saiu de um baú ou de vários (um código por item, com repetidos).
+export interface ChestLoot {
+  count: number
   coins: number
-  item: string | null
+  items: string[]
 }
 
 export interface ShopOffer {
@@ -169,7 +170,8 @@ interface GameState {
   setPalette: (palette: GamePalette) => void
   setSoundPack: (pack: SoundPack) => void
   buy: (item: string) => Promise<BuyResult>
-  openChest: (id: string) => Promise<ChestContents | null>
+  openChest: (id: string) => Promise<ChestLoot | null>
+  openAllChests: () => Promise<ChestLoot | null>
   dismantle: (item: string) => Promise<number | null>
   equip: (slot: EquipSlot, item: string | null) => Promise<boolean>
   loadOffers: () => Promise<void>
@@ -298,6 +300,31 @@ export const useGameStore = create<GameState>()((set, get) => {
         applyWaterDay(mapWaterDay(payload.new as WaterDayRow))
       })
       .subscribe()
+  }
+
+  // Tira da tela, na hora, os baús que estão sendo abertos: assim um segundo
+  // toque não tenta abrir o mesmo baú.
+  function takeChests(match: (chest: GameChest) => boolean): GameChest[] {
+    const taken = get().chests.filter(match)
+    set((state) => ({ chests: state.chests.filter((chest) => !match(chest)) }))
+    return taken
+  }
+
+  // Não abriu: devolve os baús e confere com o banco o que ainda está fechado.
+  function returnChests(taken: GameChest[]): null {
+    set((state) => ({ chests: [...taken.filter((chest) => !state.chests.some((item) => item.id === chest.id)), ...state.chests] }))
+    void get().refresh()
+    return null
+  }
+
+  async function keepLoot(loot: ChestLoot): Promise<ChestLoot> {
+    set((state) => {
+      const inventory = { ...state.inventory }
+      for (const code of loot.items) inventory[code] = (inventory[code] ?? 0) + 1
+      return { inventory }
+    })
+    await get().refresh()
+    return loot
   }
 
   // Um dia de água mudou (por este aparelho ou por outro).
@@ -481,15 +508,19 @@ export const useGameStore = create<GameState>()((set, get) => {
     },
 
     openChest: async (id) => {
+      const taken = takeChests((chest) => chest.id === id)
       const { data, error } = await supabase.rpc('game_open_chest', { p_id: id })
-      const result = data as { ok: boolean; rarity: ItemRarity; coins: number; item: string | null } | null
-      if (error || !result?.ok) return null
-      set((state) => ({
-        chests: state.chests.filter((chest) => chest.id !== id),
-        inventory: result.item ? { ...state.inventory, [result.item]: (state.inventory[result.item] ?? 0) + 1 } : state.inventory,
-      }))
-      await get().refresh()
-      return { rarity: result.rarity, coins: result.coins, item: result.item }
+      const result = data as { ok: boolean; coins: number; item: string | null } | null
+      if (error || !result?.ok) return returnChests(taken)
+      return keepLoot({ count: 1, coins: result.coins, items: result.item ? [result.item] : [] })
+    },
+
+    openAllChests: async () => {
+      const taken = takeChests(() => true)
+      const { data, error } = await supabase.rpc('game_open_all_chests')
+      const result = data as { ok: boolean; count: number; coins: number; items: string[] } | null
+      if (error || !result?.ok) return returnChests(taken)
+      return keepLoot({ count: result.count, coins: result.coins, items: result.items })
     },
 
     dismantle: async (item) => {

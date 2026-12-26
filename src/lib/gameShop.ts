@@ -131,6 +131,9 @@ export const CATEGORY_LABELS: Record<ItemCategory, string> = {
 
 export const RARITY_LABELS: Record<ItemRarity, string> = { common: 'Comum', rare: 'Raro', mystic: 'Místico', legendary: 'Lendário' }
 
+// Do mais raro para o mais comum.
+export const RARITY_ORDER: ItemRarity[] = ['legendary', 'mystic', 'rare', 'common']
+
 // Cor de cada raridade (texto, borda e brilho).
 export const RARITY_COLORS: Record<ItemRarity, string> = {
   common: '#8a96a8',
@@ -180,6 +183,23 @@ export const CHEST_ODDS = {
   high: { none: 10, common: 55, rare: 25, mystic: 8.5, legendary: 1.5 },
   urgent: { none: 0, common: 45, rare: 35, mystic: 16, legendary: 4 },
 } as const
+
+export interface LootItem {
+  item: GameItem
+  quantity: number
+}
+
+// Junta os itens iguais que saíram dos baús, do mais raro para o mais comum.
+export function groupLoot(codes: string[]): LootItem[] {
+  const quantities = new Map<string, number>()
+  for (const code of codes) quantities.set(code, (quantities.get(code) ?? 0) + 1)
+  return [...quantities]
+    .flatMap(([code, quantity]) => {
+      const item = itemByCode(code)
+      return item ? [{ item, quantity }] : []
+    })
+    .sort((a, b) => RARITY_ORDER.indexOf(a.item.rarity) - RARITY_ORDER.indexOf(b.item.rarity) || a.item.name.localeCompare(b.item.name, 'pt-BR'))
+}
 
 export const CHEST_LABELS: Record<ItemRarity, string> = { common: 'Baú comum', rare: 'Baú raro', mystic: 'Baú místico', legendary: 'Baú lendário' }
 

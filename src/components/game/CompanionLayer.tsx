@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { CompanionBubble } from '@/components/game/CompanionBubble'
 import { ChatComposer, ChatMessages, useCompanionConversation } from '@/components/game/CompanionChat'
-import { ChestOpenSheet } from '@/components/game/ChestsSection'
+import { ChestOpenSheet, type ChestTarget } from '@/components/game/ChestsSection'
 import { useCompanionAction } from '@/components/game/companionActions'
 import { CompanionSprite } from '@/components/game/CompanionSprite'
 import { dateKey } from '@/lib/calendar'
@@ -32,7 +32,7 @@ import { playChirp } from '@/lib/gameSound'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { useWorkspaceTasks } from '@/store/dataStore'
-import { useGameStore, type GameChest, type XpChange } from '@/store/gameStore'
+import { useGameStore, type XpChange } from '@/store/gameStore'
 import { useUiStore } from '@/store/uiStore'
 
 // O companheiro que aparece sozinho de vez em quando: entra andando pelo canto
@@ -111,7 +111,7 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
   const chat = useCompanionConversation(false)
   const chatList = useRef<HTMLDivElement>(null)
   // Baú aberto ali mesmo, sem trocar de tela.
-  const [chestToOpen, setChestToOpen] = useState<GameChest | null>(null)
+  const [chestToOpen, setChestToOpen] = useState<ChestTarget | null>(null)
   const [hovered, setHovered] = useState(false)
   const pending = useRef<CompanionMessage | null>(null)
   // Espelho de `message` para o relógio (que não recomeça a cada fala).
@@ -350,7 +350,7 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
       // Abre o baú mais novo ali mesmo.
       const newest = [...useGameStore.getState().chests].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
       if (newest) {
-        setChestToOpen(newest)
+        setChestToOpen({ id: newest.id, rarity: newest.rarity, count: 1 })
         leave()
         return
       }
@@ -423,7 +423,7 @@ export function CompanionLayer({ blocked }: CompanionLayerProps) {
         </motion.div>
       )}
     </AnimatePresence>
-    <ChestOpenSheet chest={chestToOpen} onClose={() => setChestToOpen(null)} />
+    <ChestOpenSheet target={chestToOpen} onClose={() => setChestToOpen(null)} />
     </>
   )
 }

@@ -25,6 +25,7 @@ try {
   let profile = { enabled: true, xp: 300, coins: 300, sound_enabled: false, avatar: 'broto', accessory: null, palette: 'forest', sound_pack: 'classic', companion_auto: false, streak_current: 0, streak_best: 0, streak_last_day: null, streak_freezes: 0, equip_weapon: null, equip_shield: null, equip_helmet: null, equip_armor: null }
   const inventory = { 'sound:bell': 1, 'weapon:short_sword': 2 }
   let chests = [{ id: 'chest-1', rarity: 'rare', source: 'task', created_at: createdAt, opened_at: null }]
+  let failOpenAll = false
   const patches = []
   const calls = []
   await context.route('**/*.supabase.co/**', (route) => {
@@ -45,6 +46,15 @@ try {
       profile = { ...profile, coins: profile.coins + 30 }
       inventory['shield:wooden'] = 1
       return json({ ok: true, rarity: 'rare', coins: 30, item: 'shield:wooden' })
+    }
+    if (rpc === 'game_open_all_chests') {
+      if (failOpenAll) return json({ ok: false, error: 'unknown' })
+      const count = chests.length
+      chests = []
+      profile = { ...profile, coins: profile.coins + 214 }
+      inventory['armor:leather'] = 3
+      inventory['shield:griffin'] = 1
+      return json({ ok: true, count, coins: 214, items: ['armor:leather', 'shield:griffin', 'armor:leather', 'armor:leather'] })
     }
     if (rpc === 'game_equip') {
       const { p_slot: slot, p_item: item } = request.postDataJSON()
@@ -107,20 +117,41 @@ try {
   await page.locator('[data-shop-item="sound:harp"]').getByRole('button', { name: 'Ouvir Harpa' }).waitFor()
   console.log('PASS música do foco comprada na loja e sons novos')
 
-  // Baú guardado no companheiro: abrir mostra TC e item, e dá para equipar.
+  // Baú guardado no companheiro: um toque já abre, guarda e mostra o que saiu.
   await page.goto(`${base}/companion`)
+  assert.equal(await page.getByRole('button', { name: 'Abrir todos' }).count(), 0, 'com um baú só não há "Abrir todos"')
   await page.locator('[data-chest="rare"]').click()
-  await page.getByRole('button', { name: 'Abrir baú', exact: true }).click()
   await page.locator('[data-chest-coins]').getByText('30').waitFor()
   const loot = page.locator('[data-chest-item="shield:wooden"]')
   await loot.getByText('Escudo de madeira').waitFor()
   await loot.getByRole('button', { name: 'Equipar' }).click()
   assert.deepEqual(calls.filter((call) => call.rpc === 'game_equip').at(-1).body, { p_slot: 'shield', p_item: 'shield:wooden' })
-  await page.getByRole('button', { name: 'Pegar' }).click()
+  assert.equal(calls.filter((call) => call.rpc === 'game_open_chest').length, 1, 'abre uma vez só')
+  await page.mouse.click(5, 5)
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
   await page.getByRole('button', { name: 'Escudo: Escudo de madeira' }).waitFor()
   assert.equal(await page.locator('[data-chest]').count(), 0)
   await page.locator('[data-power]').getByText('Poder 5').waitFor()
   console.log('PASS abrir baú, equipar o item e somar o poder')
+
+  // Abrir todos: um pedido só, com itens iguais somados e o total de moedas.
+  chests = ['common', 'legendary', 'common', 'mystic', 'rare'].map((rarity, index) => ({ id: `all-${index}`, rarity, source: 'task', created_at: createdAt, opened_at: null }))
+  failOpenAll = true
+  await page.reload()
+  await page.getByRole('button', { name: 'Abrir todos' }).click()
+  await page.getByText('Não foi possível abrir os baús.').waitFor()
+  assert.equal(await page.locator('[data-chest]').count(), 5, 'com erro, os baús voltam')
+  failOpenAll = false
+  await page.getByRole('button', { name: 'Tentar de novo' }).click()
+  await page.getByRole('heading', { name: '5 baús abertos' }).waitFor()
+  await page.locator('[data-chest-coins]').getByText('214').waitFor()
+  await page.locator('[data-chest-total]').getByText('Itens · 4').waitFor()
+  assert.deepEqual(await page.locator('[data-chest-item]').evaluateAll((rows) => rows.map((row) => row.dataset.chestItem)), ['shield:griffin', 'armor:leather'])
+  assert.equal(await page.locator('[data-chest-item="armor:leather"] [data-chest-quantity]').innerText(), '×3')
+  await page.mouse.click(5, 5)
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
+  assert.equal(await page.locator('[data-chest]').count(), 0)
+  console.log('PASS abrir todos os baús, com itens somados')
 
   // Aviso na tela quando um baú chega.
   await page.evaluate(async () => {
