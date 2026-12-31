@@ -11,7 +11,7 @@ const responses = {
   workspace_members: [{ workspace_id: 'workspace-1', role: 'owner', workspaces: { id: 'workspace-1', name: 'Meu workspace', color: '#7c5cff', default_assignee_id: null, created_by: 'test-user', created_at: createdAt } }],
   team_members: [{ id: 'member-1', workspace_id: 'workspace-1', name: 'Teste', role: 'Organizador', avatar_color: '#123456', avatar_url: null, status: 'online', workload: 0, linked_user_id: 'test-user', created_at: createdAt }],
 }
-const PRICES = { 'accessory:mustache': 40, 'music:fireplace-loop': 80 }
+const PRICES = { 'sound:marimba': 60, 'music:fireplace-loop': 80 }
 
 try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
@@ -22,7 +22,7 @@ try {
       export const useAuthStore = create((set, get) => ({ currentUserId: user.id, profile: user, authReady: true, hasHydrated: true,
         hasSeenOnboarding: true, currentUser: () => get().profile, updateProfile: async () => {} }));`,
   }))
-  let profile = { enabled: true, xp: 300, coins: 300, sound_enabled: false, avatar: 'broto', accessory: null, palette: 'forest', sound_pack: 'classic', companion_auto: false, streak_current: 0, streak_best: 0, streak_last_day: null, streak_freezes: 0, equip_weapon: null, equip_shield: null, equip_helmet: null, equip_armor: null }
+  let profile = { enabled: true, xp: 300, coins: 300, sound_enabled: false, avatar: 'broto', palette: 'forest', sound_pack: 'classic', companion_auto: false, streak_current: 0, streak_best: 0, streak_last_day: null, streak_freezes: 0, equip_weapon: null, equip_shield: null, equip_helmet: null, equip_armor: null }
   const inventory = { 'sound:bell': 1, 'weapon:short_sword': 2 }
   let chests = [{ id: 'chest-1', rarity: 'rare', source: 'task', created_at: createdAt, opened_at: null }]
   let failOpenAll = false
@@ -92,14 +92,15 @@ try {
   const plate = page.locator('[data-shop-item="armor:plate"]').getByRole('button', { name: 'Faltam 250' })
   assert.equal(await plate.isDisabled(), true)
   assert.equal(await page.locator('[data-shop-item="weapon:rune_blade"]').count(), 0, 'lendário não está à venda')
+  assert.equal(await page.locator('[data-shop-item^="accessory:"]').count(), 0, 'acessórios saíram da loja')
   console.log('PASS loja em TC, ofertas do dia e lendários fora da venda')
 
-  await page.locator('[data-shop-item="accessory:mustache"]').getByRole('button', { name: 'Comprar' }).click()
-  await page.getByText('Custa 40 TC. Você fica com 260 TC. Ele já entra em uso.').waitFor()
+  await page.locator('[data-shop-item="sound:marimba"]').getByRole('button', { name: 'Comprar' }).click()
+  await page.getByText('Custa 60 TC. Você fica com 240 TC. Ele já entra em uso.').waitFor()
   await page.getByRole('button', { name: 'Comprar', exact: true }).last().click()
-  await page.locator('[data-shop-balance]').getByText('260').waitFor()
-  await page.locator('[data-shop-item="accessory:mustache"]').getByRole('button', { name: 'Tirar' }).waitFor()
-  assert.deepEqual(patches.at(-1), { accessory: 'mustache' })
+  await page.locator('[data-shop-balance]').getByText('240').waitFor()
+  await page.locator('[data-shop-item="sound:marimba"]').getByRole('button', { name: 'Tirar' }).waitFor()
+  assert.deepEqual(patches.at(-1), { sound_pack: 'marimba' })
   assert.equal(profile.xp, 300, 'o XP não é gasto')
   console.log('PASS compra com TC, sem tocar no XP, e já usa o item')
 
@@ -109,7 +110,7 @@ try {
   const music = page.locator('[data-shop-item="music:fireplace-loop"]')
   await music.getByRole('button', { name: 'Ouvir um trecho de Fireplace Loop' }).waitFor()
   await music.getByRole('button', { name: 'Comprar' }).click()
-  await page.getByText('Custa 80 TC. Você fica com 180 TC. Ela entra na lista de músicas do modo foco.').waitFor()
+  await page.getByText('Custa 80 TC. Você fica com 160 TC. Ela entra na lista de músicas do modo foco.').waitFor()
   await page.getByRole('button', { name: 'Comprar', exact: true }).last().click()
   await music.getByText('No foco').waitFor()
   assert.ok((await playable()).includes('fireplace-loop'))

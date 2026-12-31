@@ -5,7 +5,7 @@
 
 import { GAME_FOCUS_TRACKS } from './focusMusic.ts'
 
-export type ItemCategory = 'weapon' | 'shield' | 'helmet' | 'armor' | 'relic' | 'utility' | 'consumable' | 'companion' | 'accessory' | 'palette' | 'sound' | 'music'
+export type ItemCategory = 'weapon' | 'shield' | 'helmet' | 'armor' | 'relic' | 'utility' | 'consumable' | 'companion' | 'palette' | 'sound' | 'music'
 export type ItemRarity = 'common' | 'rare' | 'mystic' | 'legendary'
 export type EquipSlot = 'weapon' | 'shield' | 'helmet' | 'armor'
 
@@ -20,7 +20,7 @@ export interface GameItem {
   power: number
   name: string
   description: string
-  // Valor que o item liga no perfil (modelo, acessório, paleta ou som).
+  // Valor que o item liga no perfil (modelo, paleta, som ou música).
   value_key?: string
 }
 
@@ -78,9 +78,6 @@ export const GAME_ITEMS: GameItem[] = [
   item('companion:ferro', 'companion', 'common', 100, 100, 0, 'Ferro', 'Um pequeno cavaleiro de pluma vermelha.'),
   item('companion:lume', 'companion', 'rare', 120, 120, 0, 'Lume', 'Mineiro de capacete com lanterna.'),
   item('companion:coral', 'companion', 'rare', 120, 120, 0, 'Coral', 'Pirata de bandana vermelha.'),
-  item('accessory:glasses', 'accessory', 'common', 50, 50, 0, 'Óculos redondos', 'Para ler as tarefas com atenção.'),
-  item('accessory:mustache', 'accessory', 'common', 40, 40, 0, 'Bigode', 'Elegância instantânea.'),
-  item('accessory:brooch', 'accessory', 'rare', 60, 60, 0, 'Broche dourado', 'Um brilho no peito do companheiro.'),
   item('palette:dungeon', 'palette', 'rare', 150, 150, 0, 'Masmorra', 'Tema game escuro, à luz de tochas.'),
   item('palette:ocean', 'palette', 'rare', 100, 100, 0, 'Oceano', 'Tema game escuro: praia à noite com ondas que brilham.'),
   item('palette:moonlight', 'palette', 'rare', 150, 150, 0, 'Moonlight', 'Tema escuro lavanda: céu estrelado sob a lua cheia.'),
@@ -123,7 +120,6 @@ export const CATEGORY_LABELS: Record<ItemCategory, string> = {
   utility: 'Utilidades',
   consumable: 'Proteção',
   companion: 'Companheiros',
-  accessory: 'Acessórios',
   palette: 'Paletas do tema',
   sound: 'Sons',
   music: 'Músicas de foco',

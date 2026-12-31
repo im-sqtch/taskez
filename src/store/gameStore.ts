@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { fireAndForget, supabase } from '@/lib/supabase'
 import { useThemeStore } from '@/store/themeStore'
-import { isCompanionAccessory, isCompanionModel, type CompanionAccessory, type CompanionEquipment, type CompanionModel } from '@/lib/companionSprites'
+import { isCompanionModel, type CompanionEquipment, type CompanionModel } from '@/lib/companionSprites'
 import { isGamePalette, isSoundPack, type EquipSlot, type GamePalette, type ItemRarity, type SoundPack } from '@/lib/gameShop'
 import type { StreakState } from '@/lib/gameAchievements'
 import { DEFAULT_WATER, type WaterSettings } from '@/lib/gameWater'
@@ -28,7 +28,6 @@ interface GameProfileRow {
   streak_best?: number
   streak_last_day?: string | null
   streak_freezes?: number
-  accessory?: string | null
   palette?: string
   sound_pack?: string
   coins?: number
@@ -101,7 +100,6 @@ export interface GameProfile {
   // O companheiro aparece sozinho de vez em quando.
   companionAuto: boolean
   streak: StreakState
-  accessory: CompanionAccessory | null
   palette: GamePalette
   soundPack: SoundPack
   // Task coins: a moeda da loja (vem dos baús).
@@ -166,7 +164,6 @@ interface GameState {
   setThemeEffects: (enabled: boolean) => void
   setThemeBackground: (enabled: boolean) => void
   setBgVeil: (veil: number | null) => void
-  setAccessory: (accessory: CompanionAccessory | null) => void
   setPalette: (palette: GamePalette) => void
   setSoundPack: (pack: SoundPack) => void
   buy: (item: string) => Promise<BuyResult>
@@ -212,7 +209,6 @@ function mapProfile(row: GameProfileRow): GameProfile {
       lastDay: row.streak_last_day ?? null,
       freezes: row.streak_freezes ?? 0,
     },
-    accessory: isCompanionAccessory(row.accessory) ? row.accessory : null,
     palette: isGamePalette(row.palette) ? row.palette : 'forest',
     soundPack: isSoundPack(row.sound_pack) ? row.sound_pack : 'classic',
     coins: row.coins ?? 0,
@@ -472,13 +468,6 @@ export const useGameStore = create<GameState>()((set, get) => {
       veilTimer = window.setTimeout(() => {
         fireAndForget(supabase.from('game_profiles').update({ bg_veil: bgVeil }).eq('user_id', userId))
       }, 400)
-    },
-
-    setAccessory: (accessory) => {
-      const { userId, profile } = get()
-      if (!userId || !profile) return
-      set({ profile: { ...profile, accessory } })
-      fireAndForget(supabase.from('game_profiles').update({ accessory }).eq('user_id', userId))
     },
 
     setPalette: (palette) => {

@@ -9,7 +9,6 @@ import { ARMOR_STYLES, HELMET_ART, SHIELD_ART, WEAPON_ART, type PixelArt } from 
 // tokens de interface.
 
 export type CompanionModel = 'musgo' | 'brasa' | 'ferro' | 'broto' | 'lume' | 'coral'
-export type CompanionAccessory = 'glasses' | 'mustache' | 'brooch'
 export type CompanionAnim = 'idle' | 'walk' | 'celebrate' | 'sleep'
 
 export const SPRITE_WIDTH = 16
@@ -31,11 +30,6 @@ export const SHARED_PALETTE: Record<string, string> = {
   e: '#1b1f2e',
   w: '#ffffff',
   m: '#b5544a',
-  // Acessórios da loja.
-  g: '#3b3045',
-  u: '#4a3020',
-  k: '#f2b22a',
-  K: '#c2850c',
 }
 
 export const COMPANIONS: Record<CompanionModel, ModelDef> = {
@@ -135,25 +129,6 @@ export const COMPANION_MODELS = Object.keys(COMPANIONS) as CompanionModel[]
 
 export function isCompanionModel(value: unknown): value is CompanionModel {
   return typeof value === 'string' && value in COMPANIONS
-}
-
-export const ACCESSORIES: Record<CompanionAccessory, { name: string; pixels: [row: number, col: number, char: string][] }> = {
-  glasses: {
-    name: 'Óculos redondos',
-    // Dois aros em volta dos olhos (linhas 8 a 11), unidos no meio.
-    pixels: [
-      [8, 5, 'g'], [8, 6, 'g'], [8, 9, 'g'], [8, 10, 'g'],
-      [9, 4, 'g'], [9, 7, 'g'], [9, 8, 'g'], [9, 11, 'g'],
-      [10, 4, 'g'], [10, 7, 'g'], [10, 8, 'g'], [10, 11, 'g'],
-      [11, 5, 'g'], [11, 6, 'g'], [11, 9, 'g'], [11, 10, 'g'],
-    ],
-  },
-  mustache: { name: 'Bigode', pixels: [5, 6, 7, 8, 9, 10].map((col) => [11, col, 'u'] as [number, number, string]) },
-  brooch: { name: 'Broche dourado', pixels: [[14, 9, 'k'], [14, 10, 'k'], [15, 9, 'K'], [15, 10, 'K']] },
-}
-
-export function isCompanionAccessory(value: unknown): value is CompanionAccessory {
-  return typeof value === 'string' && value in ACCESSORIES
 }
 
 const FACE_OPEN = [
@@ -283,7 +258,6 @@ export function companionFrame(
   model: CompanionModel,
   anim: CompanionAnim,
   frame: number,
-  accessory?: CompanionAccessory | null,
   equipment?: CompanionEquipment,
 ): SpriteFrame {
   const base = baseFrame(model, anim, frame)
@@ -309,12 +283,6 @@ export function companionFrame(
     palette.C = armor.C
     palette.a = armor.a
     rows = armorPattern(rows, armor.pattern)
-  }
-
-  if (accessory) {
-    for (const [row, col, char] of ACCESSORIES[accessory].pixels) {
-      rows[row] = rows[row]!.slice(0, col) + char + rows[row]!.slice(col + 1)
-    }
   }
 
   const hands = anim === 'celebrate' ? HANDS.up : HANDS.down

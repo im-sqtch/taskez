@@ -2,8 +2,8 @@ import type { CompanionAnim, CompanionModel } from './companionSprites.ts'
 
 // Companheiros detalhados, desenhados em imagens (PNG) em vez da grade 16×24.
 // Os quadros ficam em public/companions/<modelo>/, todos na mesma tela por
-// modelo (ART_SIZE), com os pés na borda de baixo. Equipamentos e acessórios
-// não são desenhados sobre eles.
+// modelo (ART_SIZE), com os pés na borda de baixo. Equipamentos não
+// são desenhados sobre eles.
 
 export const ART_HEIGHT = 262
 

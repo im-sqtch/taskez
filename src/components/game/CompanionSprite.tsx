@@ -1,7 +1,7 @@
 import { useReducedMotion } from 'framer-motion'
 import { useEffect, useMemo, useState } from 'react'
 import { ART_HEIGHT, ART_PER_GRID_PIXEL, companionArtFrame, companionArtHead, companionArtSources, companionArtWidth, hasCompanionArt } from '@/lib/companionArt'
-import { COMPANIONS, companionFrame, SHARED_PALETTE, SPRITE_HEIGHT, SPRITE_WIDTH, type CompanionAccessory, type CompanionAnim, type CompanionEquipment, type CompanionModel } from '@/lib/companionSprites'
+import { COMPANIONS, companionFrame, SHARED_PALETTE, SPRITE_HEIGHT, SPRITE_WIDTH, type CompanionAnim, type CompanionEquipment, type CompanionModel } from '@/lib/companionSprites'
 
 // Desenha um companheiro em pixels (SVG) e anima os 4 quadros da animação.
 
@@ -20,7 +20,6 @@ const SPARK_GLYPH = ['.#.', '###', '.#.']
 interface CompanionSpriteProps {
   model: CompanionModel
   anim: CompanionAnim
-  accessory?: CompanionAccessory | null
   equipment?: CompanionEquipment
   // Tamanho de cada pixel na tela.
   scale?: number
@@ -34,7 +33,7 @@ interface CompanionSpriteProps {
 // Linhas da grade antiga que cobrem chapéu e rosto.
 const GRID_HEAD_ROWS = 14
 
-export function CompanionSprite({ model, anim, accessory, equipment, scale = 3, portrait = false, facing = 'left', className }: CompanionSpriteProps) {
+export function CompanionSprite({ model, anim, equipment, scale = 3, portrait = false, facing = 'left', className }: CompanionSpriteProps) {
   const reduceMotion = useReducedMotion()
   const [frame, setFrame] = useState(0)
 
@@ -48,7 +47,7 @@ export function CompanionSprite({ model, anim, accessory, equipment, scale = 3, 
   const art = hasCompanionArt(model)
   const pixels = useMemo(() => {
     if (art) return []
-    const frameData = companionFrame(model, anim, shown, accessory, equipment)
+    const frameData = companionFrame(model, anim, shown, equipment)
     const { rows, dy, particles, overlay } = frameData
     const palette = { ...SHARED_PALETTE, ...COMPANIONS[model].palette, ...frameData.palette }
     const rects: { x: number; y: number; w: number; fill: string }[] = []
@@ -73,7 +72,7 @@ export function CompanionSprite({ model, anim, accessory, equipment, scale = 3, 
       )
     }
     return rects
-  }, [art, model, anim, shown, accessory, equipment])
+  }, [art, model, anim, shown, equipment])
 
   if (art) {
     // No retrato só a cabeça aparece: fica parado (respira e pisca), já que as

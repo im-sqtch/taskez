@@ -66,7 +66,6 @@ interface GameHudProps {
 export function GameHud({ variant, collapsed }: GameHudProps) {
   const xp = useGameStore((s) => s.profile?.xp ?? 0)
   const avatar = useGameStore((s) => s.profile?.avatar ?? 'broto')
-  const accessory = useGameStore((s) => s.profile?.accessory)
   const equipment = useGameStore((s) => s.profile?.equipment)
   const coins = useGameStore((s) => s.profile?.coins ?? 0)
   const streakState = useGameStore((s) => s.profile?.streak)
@@ -101,7 +100,7 @@ export function GameHud({ variant, collapsed }: GameHudProps) {
       data-companion-call
       className="-my-2 -mr-1 shrink-0 rounded-lg outline-none transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-accent"
     >
-      <CompanionSprite model={avatar} anim="idle" accessory={accessory} equipment={equipment} scale={variant === 'card' ? 2 : variant === 'sidebar' ? 2.2 : 1.5} portrait />
+      <CompanionSprite model={avatar} anim="idle" equipment={equipment} scale={variant === 'card' ? 2 : variant === 'sidebar' ? 2.2 : 1.5} portrait />
     </button>
   )
 

@@ -1,11 +1,10 @@
 import { Music } from 'lucide-react'
 import { useId } from 'react'
 import { CompanionSprite } from '@/components/game/CompanionSprite'
-import type { CompanionAccessory, CompanionModel } from '@/lib/companionSprites'
+import type { CompanionModel } from '@/lib/companionSprites'
 import { ARMOR_STYLES, armorIcon, cassetteArt, FLAME_ART, HELMET_ART, ICON_ART, SHIELD_ART, WEAPON_ART, type PixelArt } from '@/lib/gameItemArt'
 import { itemByCode } from '@/lib/gameShop'
 import { cn } from '@/lib/utils'
-import { useGameStore } from '@/store/gameStore'
 
 type Pixel = { char: string; x: number; y: number }
 
@@ -108,7 +107,6 @@ const PALETTE_SWATCH: Record<string, string[]> = {
 // Ícone de qualquer item do jogo, do tamanho de um quadradinho de lista.
 export function ItemIcon({ code, size = 'md', muted }: { code: string; size?: 'sm' | 'md' | 'lg'; muted?: boolean }) {
   const entry = itemByCode(code)
-  const avatar = useGameStore((s) => s.profile?.avatar ?? 'broto')
   const scale = size === 'lg' ? 4 : size === 'md' ? 3 : 2
   if (!entry) return null
   const filter = muted ? 'grayscale(1) brightness(0.55) opacity(0.6)' : undefined
@@ -121,7 +119,6 @@ export function ItemIcon({ code, size = 'md', muted }: { code: string; size?: 's
   if (entry.category === 'relic' || entry.category === 'utility' || entry.category === 'consumable') return wrap(<PixelArtView art={ICON_ART[code]!} scale={scale} />)
   if (entry.category === 'music') return wrap(<PixelArtView art={cassetteArt(entry.rarity)} scale={scale} />)
   if (entry.category === 'companion') return wrap(<CompanionSprite model={entry.value_key as CompanionModel} anim="idle" scale={scale - 1 || 1} portrait />)
-  if (entry.category === 'accessory') return wrap(<CompanionSprite model={avatar} anim="idle" accessory={entry.value_key as CompanionAccessory} scale={scale - 1 || 1} portrait />)
   if (entry.category === 'palette')
     return wrap(
       <span className="grid grid-cols-2 overflow-hidden rounded-md border-2 border-game-ink">

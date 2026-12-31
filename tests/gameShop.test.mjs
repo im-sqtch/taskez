@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { ACCESSORIES, COMPANION_MODELS } from '../src/lib/companionSprites.ts'
+import { COMPANION_MODELS } from '../src/lib/companionSprites.ts'
 import { ARMOR_STYLES, HELMET_ART, ICON_ART, SHIELD_ART, WEAPON_ART, armorIcon, cassetteArt, chestArt } from '../src/lib/gameItemArt.ts'
 import { CHEST_ODDS, GAME_ITEMS, SHOP_ITEMS, dismantleValue, equipmentPower, groupLoot, isSoundPack, itemByCode } from '../src/lib/gameShop.ts'
 import { FOCUS_TRACKS, GAME_FOCUS_TRACKS, availableFocusTracks, nextFocusTrack } from '../src/lib/focusMusic.ts'
@@ -13,11 +13,14 @@ test('catálogo igual ao do banco', () => {
   const rows = [...sql.matchAll(/\('([a-z0-9_:-]+)', '([a-z]+)', '([a-z]+)', (null|\d+), (\d+), (\d+)\)/g)].map((m) => ({
     code: m[1], category: m[2], rarity: m[3], price: m[4] === 'null' ? null : Number(m[4]), value: Number(m[5]), power: Number(m[6]),
   }))
-  assert.ok(rows.length >= 40)
+  // Categorias tiradas do catálogo por uma migration posterior.
+  const removed = [...sql.matchAll(/delete from public\.game_items where category = '([a-z]+)'/g)].map((m) => m[1])
+  const current = rows.filter((row) => !removed.includes(row.category))
+  assert.ok(current.length >= 40)
   const byCode = (a, b) => a.code.localeCompare(b.code)
   assert.deepEqual(
     GAME_ITEMS.map(({ code, category, rarity, price, value, power }) => ({ code, category, rarity, price, value, power })).sort(byCode),
-    rows.sort(byCode),
+    current.sort(byCode),
   )
 })
 
@@ -40,7 +43,6 @@ test('todo item tem arte, e as artes são grades retangulares', () => {
     assert.ok(art, `sem arte: ${entry.code}`)
     if (art !== true) grids.push([entry.code, art])
     if (entry.category === 'companion') assert.ok(COMPANION_MODELS.includes(entry.value_key), entry.code)
-    if (entry.category === 'accessory') assert.ok(entry.value_key in ACCESSORIES, entry.code)
   }
   for (const rarity of ['common', 'rare', 'mystic', 'legendary']) grids.push([rarity, chestArt(rarity)], [rarity, chestArt(rarity, true)])
   for (const [code, art] of grids) {

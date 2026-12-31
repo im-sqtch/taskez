@@ -5,7 +5,7 @@ import { CoinAmount } from '@/components/game/CoinAmount'
 import { ItemIcon } from '@/components/game/ItemIcon'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import type { CompanionAccessory, CompanionModel } from '@/lib/companionSprites'
+import type { CompanionModel } from '@/lib/companionSprites'
 import {
   CATEGORY_LABELS,
   MAX_FREEZES,
@@ -28,7 +28,7 @@ import { usePomodoroStore } from '@/store/pomodoroStore'
 // Loja do modo game. A moeda é a task coin (TC), que vem dos baús; o XP não
 // é mais gasto. Lendários não são vendidos: só saem de baú.
 
-const CATEGORY_ORDER: ItemCategory[] = ['weapon', 'shield', 'helmet', 'armor', 'relic', 'utility', 'consumable', 'companion', 'accessory', 'palette', 'sound', 'music']
+const CATEGORY_ORDER: ItemCategory[] = ['weapon', 'shield', 'helmet', 'armor', 'relic', 'utility', 'consumable', 'companion', 'palette', 'sound', 'music']
 const EQUIP: ItemCategory[] = ['weapon', 'shield', 'helmet', 'armor']
 // Prévia das músicas: os primeiros 30 segundos.
 const PREVIEW_SECONDS = 30
@@ -50,7 +50,6 @@ export function ShopPage() {
   const buy = useGameStore((s) => s.buy)
   const equip = useGameStore((s) => s.equip)
   const setAvatar = useGameStore((s) => s.setAvatar)
-  const setAccessory = useGameStore((s) => s.setAccessory)
   const setPalette = useGameStore((s) => s.setPalette)
   const setSoundPack = useGameStore((s) => s.setSoundPack)
   const focusTrack = usePomodoroStore((s) => (s.musicSource === 'lofi' ? s.trackId : null))
@@ -102,7 +101,6 @@ export function ShopPage() {
     if (!profile) return false
     if (EQUIP.includes(entry.category)) return profile.equipment[entry.category as EquipSlot] === entry.code
     if (entry.category === 'companion') return profile.avatar === entry.value_key
-    if (entry.category === 'accessory') return profile.accessory === entry.value_key
     if (entry.category === 'palette') return profile.palette === entry.value_key
     if (entry.category === 'sound') return profile.soundPack === entry.value_key
     if (entry.category === 'music') return focusTrack === entry.value_key
@@ -114,7 +112,6 @@ export function ShopPage() {
     const on = forceOn || !inUse(entry)
     if (EQUIP.includes(entry.category)) void equip(entry.category as EquipSlot, on ? entry.code : null)
     else if (entry.category === 'companion') setAvatar(entry.value_key as CompanionModel)
-    else if (entry.category === 'accessory') setAccessory(on ? (entry.value_key as CompanionAccessory) : null)
     else if (entry.category === 'palette') setPalette(on ? (entry.value_key as GamePalette) : 'forest')
     else if (entry.category === 'sound') setSoundPack(on ? (entry.value_key as SoundPack) : 'classic')
     else if (entry.category === 'music' && on) {
